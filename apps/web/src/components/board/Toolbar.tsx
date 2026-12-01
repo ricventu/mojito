@@ -1,4 +1,4 @@
-import { Plus, Settings, SquareTerminal } from "lucide-react";
+import { Container, Plus, Settings, SquareTerminal } from "lucide-react";
 import { Link } from "react-router";
 import type { SessionMeta } from "@mojito/shared";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
@@ -42,6 +42,12 @@ export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props
         </Button>
         <Button variant="outline" size="sm" onClick={onNewSession}>
           <SquareTerminal size={14} /> Session
+        </Button>
+        {/* From `sm` only: at 320px this row already squeezes the host name; the sidebar's header has it at every width. */}
+        <Button asChild variant="ghost" size="icon-sm" className="max-sm:hidden">
+          <Link to="/docker" aria-label="Docker" title="Docker">
+            <Container size={16} />
+          </Link>
         </Button>
         <Button asChild variant="ghost" size="icon-sm">
           <Link to="/settings" aria-label="Settings">

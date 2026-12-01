@@ -59,6 +59,10 @@ describe("surfaces that touch an edge pay for it", () => {
     ["src/components/docs/DocsPage.tsx", "var(--sab)"],
     ["src/components/docs/DocsPage.tsx", "var(--sal)"],
     ["src/components/git/DiffView.tsx", "var(--sab)"],
+    ["src/components/docker/DockerPage.tsx", "var(--sat)"],
+    ["src/components/docker/DockerPage.tsx", "var(--sar)"],
+    ["src/components/docker/DockerPage.tsx", "var(--sab)"],
+    ["src/components/docker/DockerPage.tsx", "var(--sal)"],
   ])("%s spends %s", (file, token) => {
     expect(code(file)).toContain(token);
   });
@@ -76,6 +80,7 @@ describe("surfaces that touch an edge pay for it", () => {
     "src/components/git/GitGraphPage.tsx",
     "src/components/docs/DocsPage.tsx",
     "src/components/settings/SettingsPage.tsx",
+    "src/components/docker/DockerPage.tsx",
   ])("%s starts after a docked sidebar", (file) => {
     expect(code(file)).toContain("[var(--dock-width)]");
   });

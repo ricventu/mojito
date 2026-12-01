@@ -31,7 +31,9 @@ app's state, left in place.
   `DEFAULT_COMMANDS`, `CLEAN_PROMPT`, `COMMAND_PROMPT_MAX`, `effectiveCommands`, `commandsFor`, `importCommands`,
   `sanitizeCommand`, `readCommandsSetting`, `AssistBody`), the docs
   types (`DocEntry`, `DocList`, `DocFile`, `DOC_MAX_BYTES`) and `isDocPath`, the peer types
-  (`PeerSnapshot`, `PeersAnswer`), the folder picker's `DirEntry`/`DirList`, and
+  (`PeerSnapshot`, `PeersAnswer`), the folder picker's `DirEntry`/`DirList`, the Docker panel's
+  (`DockerContainer`, `DockerAnswer`, `DockerTarget`, `DockerActionResult`, `isDockerId`,
+  `isStackName`, `isLive`; `RemoveBody` in `api.ts`), and
   `openEventStream` (used by the web and by the server's peer links; `schedule` is required — the package has no timer typings). Consumed as source, no build; zod **4** everywhere (the Agent
   SDK's peer). A module that builds a schema at load keeps zod in every bundle importing it, so
   schemas live apart from what the board imports (`commandSchemas.ts`; `PriorityBody` in `api.ts`):
@@ -539,6 +541,16 @@ app's state, left in place.
   from `sm` (`sheets/styles.ts`, pure CSS: a resize never remounts an open modal), centred on the
   column beside a docked sidebar: the `aside` carries `data-sidebar-docked`, which sets
   `--dock-width` (`index.css`, must equal its `w-72`). The filter sheet stays a right drawer.
+- **Docker page** (RIC-637, `/docker`, `components/docker`, `lib/docker.ts`, `hooks/useDocker.ts`):
+  entered from the sidebar header's `Container` icon (every width; the overlay closes) and the
+  board toolbar's (from `sm` only: at 320px that row already squeezes the host name). With peers a
+  band per host, this one first, an offline peer its band alone and never asked; without, no band.
+  One query per host (`dockerKeys.list(host)`, outside `qk` like `gitKeys`), polled every 5 s while
+  visible, no retry. `available: false` shows its reason; a peer's catch-all 404 reads "runs an older
+  Mojito" (`dockerError`). Stacks (`groupContainers`: live first, then by name; closed
+  `Collapsible`s showing the `workdir`) then "No stack". Actions per `containerActions`/
+  `stackActions`; Delete opens `DeleteDockerDialog` (the board's sheet styles) with an unticked
+  "Also delete volumes" listing `volumePlan` (a volume another container mounts says "in use, kept").
 - Settings → Projects: the Path field's Browse swaps the dialog's form for `FolderPicker` (same
   dialog, the other fields kept). It opens at the typed path, else HOME — a typed path that fails
   opens HOME with the error shown — and writes the pick as `~/…` under HOME (`lib/folderPicker.ts`).

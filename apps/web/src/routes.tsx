@@ -50,6 +50,15 @@ export const router = createBrowserRouter([
                 return { Component: m.DocsPage };
               }),
           },
+          // Lazy: only the Docker page needs its rows and the delete dialog.
+          {
+            path: "/docker",
+            lazy: () =>
+              import("@/components/docker/DockerPage").then((m) => {
+                chunkLoaded(sessionStore());
+                return { Component: m.DockerPage };
+              }),
+          },
           { path: "*", element: <Navigate to="/" replace /> },
         ],
       },
