@@ -26,8 +26,7 @@ situation; the human confirmed "every peer" and "both" container and stack actio
 ## Non-goals
 
 - Logs, exec/shell, inspect, restart, pause, creating or running a container.
-- Images, volumes, and pruning. **Volumes are never removed**: a Supabase stack's database lives
-  in one, and deleting containers must never lose data.
+- Images, pruning, and a volumes page. Volumes appear only in a Delete's confirmation (below).
 - Links that open a published port (on the Mac most bind to localhost, which the phone cannot
   reach).
 - Mapping a stack to a Mojito project or ticket.
@@ -36,8 +35,11 @@ situation; the human confirmed "every peer" and "both" container and stack actio
 
 ## Anti-goals
 
-- Losing data: no volume removal, and no deleting a running container (no force).
-- A one-tap Delete. It is the first destructive control Mojito offers, so it takes two taps.
+- Losing data by accident. A Supabase stack's database lives in a volume, so volumes go only
+  when the human ticks it in the Delete confirmation, which names them; it is unticked by default.
+  A volume another container still uses is never removed. A running container is never deleted
+  (no force).
+- A one-tap Delete. It is the first destructive control Mojito offers, so it asks first.
 - A daemon that is off showing up as an error. On the Mac, Docker is often not running: that is
   a normal state shown quietly in that host's band.
 
@@ -91,6 +93,7 @@ type DockerContainer = {
   stack: string | null;  // label com.docker.compose.project
   workdir: string | null;// label com.docker.compose.project.working_dir, else com.supabase.cli.workdir; a HOME prefix sent as "~"
   ports: { public: number; private: number; type: string }[]; // published only, deduped across IPv4/IPv6
+  volumes: string[];     // names of its Mounts of Type "volume" (named or anonymous); never binds
 };
 ```
 
@@ -105,10 +108,10 @@ started/stopped") counts as success:
 |---|---|
 | `POST /api/docker/containers/:id/start` | `POST /containers/:id/start` |
 | `POST /api/docker/containers/:id/stop` | `POST /containers/:id/stop` (Docker's default grace) |
-| `POST /api/docker/containers/:id/remove` | `DELETE /containers/:id` (no `force`, no `v`); a running container is a 409 `{error}` |
+| `POST /api/docker/containers/:id/remove` | `DELETE /containers/:id` (no `force`); a running container is a 409 `{error}`; then its volumes, if asked |
 | `POST /api/docker/stacks/:stack/start` | start every stopped container of the stack, in parallel |
 | `POST /api/docker/stacks/:stack/stop` | stop every running container of the stack, in parallel |
-| `POST /api/docker/stacks/:stack/remove` | 409 if any is running; else remove each container, then (best effort) each network labelled with the stack that is now unused |
+| `POST /api/docker/stacks/:stack/remove` | 409 if any is running; else remove each container, then (best effort) each network labelled with the stack that is now unused; then its volumes, if asked |
 
 - `:id` must be 12–64 lowercase hex (`isDockerId`), checked before any call; Docker resolves a
   short id. `:stack` must match the Compose project name rule `^[a-z0-9][a-z0-9_-]*$`
@@ -120,6 +123,16 @@ started/stopped") counts as success:
   stacks set `restart: unless-stopped` on every service but edge-runtime, so a service that exits
   before the db is ready is restarted by Docker. A stack that still comes back partly exited is
   shown that way by the next poll, and Start is offered again.
+- **Volumes on remove.** Both removes take an optional JSON body `RemoveBody { volumes: boolean }`
+  (absent or empty = `false`, so a bodyless call keeps nothing but the containers). With
+  `volumes: true`, once the containers are gone the server removes each volume they mounted (the
+  union of `volumes` over the removed containers) with `DELETE /volumes/:name`, but skips one that
+  any other container still mounts, running or not. It reads a fresh `containers/json?all=1` for
+  that check; Docker's own 409 on an in-use volume counts as a skip too. The answer becomes
+  `{ ok: true, keptVolumes: string[] }`, naming the volumes left because they are in use. A volume
+  that fails for any other reason makes it a 502 naming it; the containers stay removed. Labels
+  are not used to find volumes, because `cerca-partner_mongodata` carries none: mounts are what
+  belongs to a container. Binds (host folders) are never touched.
 - Remove is a POST, not a DELETE. The relay has never carried DELETE, and a uniform `…/:verb`
   keeps the allowlist to plain entries.
 - Nothing is stored, and no `MojitoEvent` is emitted. Each acting client refetches its list, and
@@ -131,7 +144,7 @@ doc comment says this is the first destructive entry, and why: the panel exists 
 peer's containers from any client.
 
 **Shared** (`packages/shared`): `DockerAnswer`, `DockerContainer`, `DockerPort`, `isDockerId`,
-`isStackName`, and `DOCKER_ACTIONS = ["start", "stop", "remove"]`.
+`isStackName`, `DOCKER_ACTIONS = ["start", "stop", "remove"]`, and the zod `RemoveBody`.
 
 ### Web — `/docker`
 
@@ -174,8 +187,15 @@ right; on a phone they are icon buttons with `aria-label`s.
 - A container: Stop when running; Start when not; Delete when not running.
 - A stack: Stop when any is running; Start when any is stopped; Delete when none is running.
 
-**Delete** takes two taps: the button turns into "Delete?" (destructive variant) for 3 s, as the
-board's "Remove all" does. A pending action disables that row's buttons and shows a spinner.
+**Delete** opens a confirmation (a small dialog: bottom sheet below `sm`, centred from `sm`, as
+the board's modals): "Delete cerca-partner?" with what goes ("5 containers"). When the containers
+mount volumes, it adds an unticked checkbox, "Also delete volumes", listing their names in mono.
+It says beside any volume another container still mounts that it will be kept (the client knows
+this from the same list). Buttons: Cancel and Delete (destructive). With no volumes it is the same
+dialog without the checkbox: one pattern for every Delete. *(Designer's call: one dialog rather
+than two taps, since the question about volumes needs room.)* After a delete with volumes, a
+non-empty `keptVolumes` is named in the success toast. A pending action disables that row's
+buttons and shows a spinner.
 Success refetches the host's list. A failure is an error toast with the server's `{error}`, then
 a refetch.
 
