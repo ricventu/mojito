@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { useDockerList } from "@/hooks/useDocker";
-import { dockerError, groupContainers } from "@/lib/docker";
+import { groupContainers, hostListView } from "@/lib/docker";
 import { cn } from "@/lib/utils";
 import { ContainerRow } from "./ContainerRow";
 import { StackRow } from "./StackRow";
@@ -51,24 +51,26 @@ export function DockerHost({ host, band, online }: Props) {
 }
 
 function Body({ host, list }: { host: string | null; list: ReturnType<typeof useDockerList> }) {
-  if (list.isPending) {
+  const view = hostListView({ data: list.data, error: list.error }, host);
+  if (view.kind === "loading") {
     return (
       <Note>
         <Loader2 size={16} className="animate-spin" aria-label="Loading" />
       </Note>
     );
   }
-  if (list.isError) return <Note>{dockerError(list.error, host)}</Note>;
-  const answer = list.data;
-  if (!answer.available) return <Note>{answer.reason}</Note>;
-  if (answer.containers.length === 0) return <Note>No containers</Note>;
+  if (view.kind === "error") return <Note>{view.message}</Note>;
+  if (view.kind === "off") return <Note>{view.reason}</Note>;
+  if (view.kind === "empty") return <Note>No containers</Note>;
 
-  const { stacks, loose } = groupContainers(answer.containers);
+  const all = view.containers;
+  const { stacks, loose } = groupContainers(all);
   return (
     <div className="px-2">
+      {view.stale && <p className="px-2 pt-2 text-xs text-muted-foreground">{view.stale}</p>}
       <ul>
         {stacks.map((s) => (
-          <StackRow key={s.name} host={host} stack={s} all={answer.containers} />
+          <StackRow key={s.name} host={host} stack={s} all={all} />
         ))}
       </ul>
       {loose.length > 0 && (
@@ -76,7 +78,7 @@ function Body({ host, list }: { host: string | null; list: ReturnType<typeof use
           <h3 className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">No stack</h3>
           <ul className="divide-y">
             {loose.map((c) => (
-              <ContainerRow key={c.id} host={host} container={c} all={answer.containers} />
+              <ContainerRow key={c.id} host={host} container={c} all={all} />
             ))}
           </ul>
         </>

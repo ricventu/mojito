@@ -7,6 +7,7 @@ import {
   dockerActionPath,
   dockerError,
   groupContainers,
+  hostListView,
   portLabel,
   shortName,
   stackActions,
@@ -128,6 +129,33 @@ describe("dockerActionPath", () => {
   it("addresses this instance or a peer", () => {
     expect(dockerActionPath(null, { kind: "container", id: "6500db1228e6" }, "start")).toBe("/api/docker/containers/6500db1228e6/start");
     expect(dockerActionPath("mac", { kind: "stack", name: "weflo" }, "stop")).toBe("/api/peers/mac/docker/stacks/weflo/stop");
+  });
+});
+
+describe("hostListView", () => {
+  const containers = mac();
+  const blip = new ApiError(504, "mac did not answer within 30 s", {});
+
+  it("keeps the rows when a refetch fails, with a note", () => {
+    expect(hostListView({ data: { available: true, containers }, error: blip }, "mac")).toEqual({
+      kind: "list",
+      containers,
+      stale: "Could not refresh: mac did not answer within 30 s",
+    });
+  });
+
+  it("shows the error only with nothing to show", () => {
+    expect(hostListView({ data: undefined, error: blip }, "mac")).toEqual({ kind: "error", message: "mac did not answer within 30 s" });
+    expect(hostListView({ data: undefined, error: null }, "mac")).toEqual({ kind: "loading" });
+  });
+
+  it("reads a daemon that is off, and an empty one", () => {
+    expect(hostListView({ data: { available: false, reason: "Docker is not running" }, error: null }, null)).toEqual({
+      kind: "off",
+      reason: "Docker is not running",
+    });
+    expect(hostListView({ data: { available: true, containers: [] }, error: null }, null)).toEqual({ kind: "empty" });
+    expect(hostListView({ data: { available: true, containers }, error: null }, null)).toEqual({ kind: "list", containers, stale: null });
   });
 });
 

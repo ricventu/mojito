@@ -28,14 +28,16 @@ function daemon(containers: Raw[], opts: { networks?: { Id: string; stack: strin
     volumes: new Set(containers.flatMap((c) => c.Mounts.map((m) => m.Name))),
     networks: [...(opts.networks ?? [])],
     calls: [] as string[],
+    timeouts: [] as (number | undefined)[],
   };
-  const api: DockerApi = async (method, path) => {
+  const api: DockerApi = async (method, path, callOpts) => {
+    state.timeouts.push(callOpts?.timeoutMs);
     const call = `${method} ${path}`;
     state.calls.push(call);
     const failed = opts.fail?.[call];
     if (failed) return failed;
     if (call === "GET /containers/json?all=1") return { status: 200, body: state.containers };
-    let m = /^POST \/containers\/(\w+)\/(start|stop)$/.exec(call);
+    let m = /^POST \/containers\/(\w+)\/(start|stop)(?:\?t=20)?$/.exec(call);
     if (m) {
       const c = state.containers.find((x) => x.Id === m![1]);
       if (!c) return { status: 404, body: { message: "No such container" } };
@@ -109,15 +111,17 @@ describe("dockerService.act on a container", () => {
   it("stops a container found by a short id", async () => {
     const { service, state } = daemon(weflo());
     expect(await service.act({ kind: "container", id: hex(1).slice(0, 12) }, "stop", { volumes: false })).toEqual({ ok: true });
-    expect(state.calls).toContain(`POST /containers/${hex(1)}/stop`);
+    expect(state.calls).toContain(`POST /containers/${hex(1)}/stop?t=20`);
     expect(state.containers[0].State).toBe("exited");
+    // Under the peer relay's 30 s, so a peer's success is never read as a 504.
+    expect(Math.max(...state.timeouts.map((t) => t ?? Infinity))).toBeLessThanOrEqual(25_000);
   });
 
   it("treats 304 as done", async () => {
     // The list still says running, but another client stopped it in between.
-    const { service, state } = daemon(weflo(), { fail: { [`POST /containers/${hex(1)}/stop`]: { status: 304, body: undefined } } });
+    const { service, state } = daemon(weflo(), { fail: { [`POST /containers/${hex(1)}/stop?t=20`]: { status: 304, body: undefined } } });
     expect(await service.act({ kind: "container", id: hex(1) }, "stop", { volumes: false })).toEqual({ ok: true });
-    expect(state.calls).toContain(`POST /containers/${hex(1)}/stop`);
+    expect(state.calls).toContain(`POST /containers/${hex(1)}/stop?t=20`);
   });
 
   it("404s an unknown container", async () => {
@@ -192,12 +196,12 @@ describe("dockerService.act on a stack", () => {
   it("stops only the live ones", async () => {
     const { service, state } = daemon(weflo());
     await service.act({ kind: "stack", name: "weflo" }, "stop", { volumes: false });
-    expect(state.calls.filter((c) => c.startsWith("POST")).sort()).toEqual([`POST /containers/${hex(1)}/stop`, `POST /containers/${hex(3)}/stop`]);
+    expect(state.calls.filter((c) => c.startsWith("POST")).sort()).toEqual([`POST /containers/${hex(1)}/stop?t=20`, `POST /containers/${hex(3)}/stop?t=20`]);
   });
 
   it("names the containers that failed", async () => {
     const { service } = daemon(weflo(), {
-      fail: { [`POST /containers/${hex(3)}/stop`]: { status: 500, body: { message: "stuck" } } },
+      fail: { [`POST /containers/${hex(3)}/stop?t=20`]: { status: 500, body: { message: "stuck" } } },
     });
     expect(await fails(service.act({ kind: "stack", name: "weflo" }, "stop", { volumes: false }))).toEqual({
       status: 502,

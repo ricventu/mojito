@@ -1,6 +1,6 @@
 // The Docker panel (RIC-637): one host's containers grouped by stack, and what each can do.
 
-import { isLive, type DockerAction, type DockerContainer, type DockerPort, type DockerTarget } from "@mojito/shared";
+import { isLive, type DockerAction, type DockerAnswer, type DockerContainer, type DockerPort, type DockerTarget } from "@mojito/shared";
 import { ApiError } from "./api";
 import { hostApi } from "./host";
 
@@ -90,6 +90,25 @@ export function dockerActionPath(host: string | null, target: DockerTarget, acti
       ? `/api/docker/containers/${encodeURIComponent(target.id)}/${action}`
       : `/api/docker/stacks/${encodeURIComponent(target.name)}/${action}`;
   return hostApi(host, path);
+}
+
+export type HostListView =
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "off"; reason: string }
+  | { kind: "empty" }
+  /** `stale`: the last poll failed, the rows are the previous answer's. */
+  | { kind: "list"; containers: DockerContainer[]; stale: string | null };
+
+/**
+ * What a host's band shows. A failed poll keeps the rows it has: blanking them would unmount an
+ * open Delete dialog, and a relay blip on a peer is common with a 5 s poll and no retry.
+ */
+export function hostListView(q: { data: DockerAnswer | undefined; error: unknown }, host: string | null): HostListView {
+  if (!q.data) return q.error ? { kind: "error", message: dockerError(q.error, host) } : { kind: "loading" };
+  if (!q.data.available) return { kind: "off", reason: q.data.reason };
+  if (q.data.containers.length === 0) return { kind: "empty" };
+  return { kind: "list", containers: q.data.containers, stale: q.error ? `Could not refresh: ${dockerError(q.error, host)}` : null };
 }
 
 /** A peer on an older Mojito answers the relay's catch-all 404. */

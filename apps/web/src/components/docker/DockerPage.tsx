@@ -1,4 +1,5 @@
-import { useIsFetching, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, RotateCw } from "lucide-react";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,16 @@ export function DockerPage() {
   const peers = usePeers().data;
   const back = useBackOr();
   const qc = useQueryClient();
-  const fetching = useIsFetching({ queryKey: dockerKeys.all }) > 0;
+  // Only a Reload spins it: counting the 5 s polls, it would blink all the time.
+  const [reloading, setReloading] = useState(false);
+  const reload = async () => {
+    setReloading(true);
+    try {
+      await qc.refetchQueries({ queryKey: dockerKeys.all, type: "active" });
+    } finally {
+      setReloading(false);
+    }
+  };
 
   return (
     // It starts after a docked session sidebar (AppShell), which pays the left inset there.
@@ -34,9 +44,10 @@ export function DockerPage() {
             size="icon-sm"
             className="shrink-0"
             aria-label="Reload"
-            onClick={() => void qc.invalidateQueries({ queryKey: dockerKeys.all })}
+            disabled={reloading}
+            onClick={() => void reload()}
           >
-            <RotateCw size={16} className={cn(fetching && "animate-spin")} />
+            <RotateCw size={16} className={cn(reloading && "animate-spin")} />
           </Button>
         </header>
       </div>

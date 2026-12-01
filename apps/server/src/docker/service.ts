@@ -3,7 +3,10 @@ import { DockerUnavailableError, type DockerApi, type DockerResponse } from "./c
 import { toContainer } from "./containers";
 
 const LIST_TIMEOUT_MS = 5_000;
-const ACTION_TIMEOUT_MS = 30_000;
+// Under the peer relay's 30 s (`RELAY_TIMEOUT_MS`): a peer's slow success must not read as a 504.
+const ACTION_TIMEOUT_MS = 25_000;
+// Stop's grace before Docker kills: a container that ignores SIGTERM still answers in time.
+const STOP_GRACE_S = 20;
 
 /** A failure with the status the route answers. */
 export class DockerError extends Error {
@@ -46,7 +49,9 @@ export function dockerService(api: DockerApi, home: string): DockerService {
   /** start/stop/remove one container; 304 (already so) and, for a remove, 404 (already gone) are done. */
   async function one(c: DockerContainer, action: DockerAction): Promise<void> {
     const res =
-      action === "remove" ? await call("DELETE", `/containers/${c.id}`) : await call("POST", `/containers/${c.id}/${action}`);
+      action === "remove"
+        ? await call("DELETE", `/containers/${c.id}`)
+        : await call("POST", `/containers/${c.id}/${action}${action === "stop" ? `?t=${STOP_GRACE_S}` : ""}`);
     if (res.status < 300 || res.status === 304) return;
     if (res.status === 404 && action === "remove") return;
     if (res.status === 404) throw new DockerError(404, `container not found: ${c.name}`);
