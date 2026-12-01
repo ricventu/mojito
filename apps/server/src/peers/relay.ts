@@ -5,7 +5,7 @@ export const RELAY_TIMEOUT_MS = 30_000;
 /**
  * What a client may ask a peer through this instance (`/api/peers/<name>/…`): the HTTP side of
  * opening a peer's session in place — image upload and view, the git graph, the docs, the commands list (for import),
- * and a command's run (the run sheet's Run on). A
+ * a command's run (the run sheet's Run on), and the Docker panel's list and actions. A
  * `:slot` is one path segment; anything not listed is not relayed (settings, hooks, launch,
  * projects…: those are the peer's own client's).
  */
@@ -20,6 +20,12 @@ const ALLOWED: { method: string; pattern: string[] }[] = [
   { method: "GET", pattern: ["projects", ":project", "git", "commits", ":hash", "diff"] },
   { method: "GET", pattern: ["projects", ":project", "docs"] },
   { method: "GET", pattern: ["projects", ":project", "docs", "file"] },
+  // The Docker panel (RIC-637). The first destructive entries (a Delete, volumes included when
+  // asked): the panel exists to clean up a peer's containers from any client. The peer validates
+  // the id, stack and action itself.
+  { method: "GET", pattern: ["docker"] },
+  { method: "POST", pattern: ["docker", "containers", ":id", ":action"] },
+  { method: "POST", pattern: ["docker", "stacks", ":stack", ":action"] },
 ];
 
 /**

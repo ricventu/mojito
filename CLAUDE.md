@@ -260,6 +260,22 @@ app's state, left in place.
   LaunchAgent's node that raises a privacy prompt on the Mac's screen, and a "Don't Allow" sticks to
   the process and its sessions. Not fenced to HOME (the token already opens
   a shell) and not on the peer relay's table: Settings edits this instance only.
+- **Docker** (RIC-637, spec `2026-12-01-docker-panel-design.md`; `docker/`, `http/routes/docker.ts`):
+  the Engine API over its unix socket (`node:http` + `socketPath`, no dependency, unversioned
+  paths) — `DOCKER_HOST` if `unix://`, else the first of `/var/run/docker.sock` and
+  `~/.docker/run/docker.sock` that exists, asked on every request (Docker Desktop may start later).
+  `GET /api/docker` → `DockerAnswer`: a daemon that is off, missing or forbidden is a **200**
+  `{available: false, reason}`, never an error. `POST /api/docker/containers/:id/:action` and
+  `…/stacks/:stack/:action` (`start|stop|remove`; id 12-64 lowercase hex, stack the Compose name
+  rule, both 400 before Docker is asked) → `{ok, keptVolumes?}`. A stack is every container with
+  that `com.docker.compose.project` label — the Supabase CLI's stacks carry it but have no compose
+  file. Stack Start/Stop act on the containers not yet in that state, in parallel, no dependency
+  order (Supabase's `restart: unless-stopped` recovers one that beat its db); 304 is success.
+  Remove is a POST (the relay carries no DELETE), never forced: a live container (`isLive`:
+  running/restarting/paused) is a 409; a stack's labelled networks go too, best effort. Volumes
+  only with `RemoveBody {volumes: true}`: the removed containers' volume mounts (not labels —
+  `cerca-partner_mongodata` has none; binds never), each skipped when another container still
+  mounts it (`keptVolumes`).
 - **Git graph** (RIC-505, `git/graph.ts`, `ticketBranch.ts`, `defaultBranch.ts`, `commit.ts`,
   `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket`,
   `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`. Never a `fetch` or any write: the
@@ -323,7 +339,8 @@ app's state, left in place.
   client** (spec `2026-11-02-peer-sessions-in-place-design.md`), so the browser only ever talks to
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
-  and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for import) and a command's `…/run` (the body is the command) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
+  and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for import), a command's `…/run` (the body is the command) and the
+  Docker panel's list and actions (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
   rows are forgotten on the peer): off the table is 404, so a client bug
   cannot write a peer's settings. Each segment is decoded and must be one plain name (no
   `.`/`..`/`/`); the literal segments are matched verbatim and only the `:param` slots are

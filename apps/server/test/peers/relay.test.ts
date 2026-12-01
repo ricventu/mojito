@@ -35,6 +35,14 @@ describe("matchRelay", () => {
     expect(matchRelay("GET", ["sessions", "%E0%A4%A", "image"])).toBeNull();
   });
 
+  it("relays the Docker panel's list and actions (RIC-637)", () => {
+    expect(matchRelay("GET", ["docker"])).toBe("/api/docker");
+    expect(matchRelay("POST", ["docker", "containers", "6500db1228e6", "stop"])).toBe("/api/docker/containers/6500db1228e6/stop");
+    expect(matchRelay("POST", ["docker", "stacks", "weflo", "remove"])).toBe("/api/docker/stacks/weflo/remove");
+    expect(matchRelay("DELETE", ["docker", "containers", "6500db1228e6"])).toBeNull();
+    expect(matchRelay("GET", ["docker", "containers", "6500db1228e6", "stop"])).toBeNull();
+  });
+
   it("refuses anything off the allowlist", () => {
     // No Kill and no remove: a peer's sessions are quit in their terminal, and forgotten on the peer.
     expect(matchRelay("DELETE", ["sessions", "mj-a"])).toBeNull();

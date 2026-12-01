@@ -19,6 +19,8 @@ import { errorMessage } from "./body";
 import { gitRoutes, type GitSync } from "./routes/git";
 import { commandRoutes } from "./routes/commands";
 import { docsRoutes, type DocsReader } from "./routes/docs";
+import { dockerRoutes } from "./routes/docker";
+import type { DockerService } from "../docker/service";
 import { fsRoutes } from "./routes/fs";
 import { gitGraphRoutes, type GitReader } from "./routes/gitGraph";
 import { healthRoutes } from "./routes/health";
@@ -54,6 +56,8 @@ export interface AppDeps {
   listDirs?(path: string): Promise<DirListResult>;
   /** The command form's AI help. Default: the Agent SDK (`assistCommand`). */
   assist?(body: AssistBody): Promise<AssistAnswer>;
+  /** The Docker panel's daemon. Default: the local socket (`dockerService`). */
+  docker?: DockerService;
   /** The other instances (`MOJITO_PEERS`); none when absent. */
   peers?: PeerRegistry;
   /** The fetch a launch on a peer goes through. Default: the global one. */
@@ -92,6 +96,7 @@ export function createApp(deps: AppDeps): Hono {
   app.route("/api", commandRoutes(deps));
   app.route("/api", gitGraphRoutes(deps));
   app.route("/api", docsRoutes(deps));
+  app.route("/api", dockerRoutes(deps));
   app.route("/api", settingsRoutes(deps));
   app.route("/api", ticketRoutes(deps));
   app.route("/api", sessionRoutes(deps));
