@@ -69,3 +69,7 @@ export type StatusBody = z.infer<typeof StatusBody>;
 /** `POST /api/tickets/:id/priority` (RIC-610): Linear's 0 none, 1 urgent … 4 low. */
 export const PriorityBody = z.object({ priority: z.number().int().min(0).max(4) });
 export type PriorityBody = z.infer<typeof PriorityBody>;
+
+/** `POST /api/docker/…/remove` (RIC-637): `volumes` also deletes the volumes no other container mounts. */
+export const RemoveBody = z.object({ volumes: z.boolean().optional() });
+export type RemoveBody = z.infer<typeof RemoveBody>;

@@ -12,3 +12,4 @@ export * from "./images";
 export * from "./fs";
 export * from "./eventStream";
 export * from "./priority";
+export * from "./docker";
