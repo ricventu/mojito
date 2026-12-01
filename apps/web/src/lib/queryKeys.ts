@@ -44,3 +44,12 @@ export const docKeys = {
   file: (host: string | null, project: string, ticket: string | null, path: string) =>
     ["docs", host ?? "", project, "file", ticket, path] as const,
 };
+
+/**
+ * The Docker page's lists, one per host. Outside `qk` like `gitKeys`: the page polls every 5 s
+ * while it is open, so the reconnect sweep would only add a read.
+ */
+export const dockerKeys = {
+  all: ["docker"] as const,
+  list: (host: string | null) => ["docker", host ?? ""] as const,
+};
