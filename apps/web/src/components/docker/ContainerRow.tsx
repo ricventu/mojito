@@ -16,7 +16,7 @@ export function ContainerRow({ host, container: c, all }: Props) {
     <li className="flex items-center gap-2 py-2 pr-1 pl-3">
       <span
         aria-hidden
-        className={cn("size-2 shrink-0 rounded-full", live ? "bg-emerald-500" : "bg-muted-foreground/40")}
+        className={cn("size-2 shrink-0 rounded-full", live ? "bg-success" : "bg-muted-foreground/40")}
       />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-sm font-medium" title={c.name}>

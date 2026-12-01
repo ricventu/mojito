@@ -22,7 +22,7 @@ export function StackRow({ host, stack, all }: Props) {
             <ChevronRight size={16} className="shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" />
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-sm font-semibold">{stack.name}</span>
-              <span className={cn("text-xs", stack.live > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground")}>
+              <span className={cn("text-xs", stack.live > 0 ? "text-success" : "text-muted-foreground")}>
                 {stackSummary(stack)}
               </span>
             </span>
