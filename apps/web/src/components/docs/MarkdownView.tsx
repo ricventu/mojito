@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import remarkGfm from "remark-gfm";
 import { classifyHref } from "@/lib/docs/links";
 import { docsHref } from "@/lib/docs/url";
+import { cn } from "@/lib/utils";
 
 interface Props {
   content: string;
@@ -12,6 +13,8 @@ interface Props {
   ticket: string | null;
   /** The document's own path: relative links resolve against its directory. */
   path: string;
+  /** Small type at every width, for a panel (a ticket's description) rather than a page. */
+  compact?: boolean;
 }
 
 /**
@@ -19,7 +22,7 @@ interface Props {
  * `rehype-raw`), so nothing here needs sanitizing. Images show their alt text only: a relative one
  * would need a file route, a remote one a fetch nobody asked for.
  */
-export function MarkdownView({ content, host, project, ticket, path }: Props) {
+export function MarkdownView({ content, host, project, ticket, path, compact = false }: Props) {
   const components: Components = {
     a: ({ href, title, children }) => {
       const link = classifyHref(href, path);
@@ -57,7 +60,13 @@ export function MarkdownView({ content, host, project, ticket, path }: Props) {
   };
   return (
     // Inline code loses the plugin's literal backticks for a tint; code inside `pre` keeps the block's look.
-    <div className="prose prose-sm max-w-none wrap-break-word sm:prose-base dark:prose-invert prose-code:font-normal prose-code:before:content-none prose-code:after:content-none [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5">
+    <div
+      className={cn(
+        "prose prose-sm max-w-none wrap-break-word dark:prose-invert prose-code:font-normal prose-code:before:content-none prose-code:after:content-none [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5",
+        // In a panel, headings stay under the panel's own title.
+        compact ? "prose-headings:mt-4 prose-headings:mb-1 prose-headings:text-sm prose-headings:font-semibold" : "sm:prose-base",
+      )}
+    >
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {content}
       </ReactMarkdown>

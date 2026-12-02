@@ -37,7 +37,7 @@ function TaskCard({ task, ticket, selected, onOpenTicket }: TaskCardProps) {
   const look = STATUS[task.status];
 
   return (
-    <li className={cn("rounded-lg border bg-card text-card-foreground", selected && "ring-2 ring-ring")}>
+    <li data-ticket-card="" className={cn("rounded-lg border bg-card text-card-foreground", selected && "ring-2 ring-ring")}>
       <Collapsible>
         {/* The note's button stretches over this row; the link and Archive sit above it, each reachable on its own.
             `isolate` keeps their z-10 inside the row: in the page's stacking context they were drawn over the

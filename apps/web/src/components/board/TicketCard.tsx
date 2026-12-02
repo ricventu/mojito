@@ -43,6 +43,8 @@ export function TicketCard({ ticket, session, host = null, selected, showStatus 
 
   return (
     <li
+      // The desktop inspector (`TicketSheet`) lets a tap here through: it switches the ticket rather than closing.
+      data-ticket-card=""
       className={cn(
         "flex flex-col rounded-lg border bg-card text-card-foreground",
         waiting && "border-attention/60",

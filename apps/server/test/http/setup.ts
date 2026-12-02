@@ -60,6 +60,7 @@ export function setup(over: Partial<AppDeps> = {}) {
     listTeamStates: vi.fn(async (_team: string) => ["Backlog", "Todo", "In Progress"]),
     setStatus: vi.fn(async (_id: string, _status: string) => {}),
     setPriority: vi.fn(async (_id: string, _priority: number) => {}),
+    issueDescription: vi.fn(async (_id: string): Promise<string | null> => ""),
     assignToMe: vi.fn(async (_id: string) => {}),
     uploadImage: vi.fn(async (_file: { filename: string; contentType: string; size: number; bytes: Uint8Array }) => "https://uploads.linear.app/x"),
   };

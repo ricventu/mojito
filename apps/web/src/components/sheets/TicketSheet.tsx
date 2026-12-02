@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FileText, GitGraph, Play, RotateCcw, SquareTerminal } from "lucide-react";
 import { Link, useNavigate } from "react-router";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePeers } from "@/hooks/usePeers";
 import { useProjects } from "@/hooks/useProjects";
 import { useResume } from "@/hooks/useResume";
@@ -29,8 +30,9 @@ import { priorityInfo, settledPick, ticketPriority } from "@/lib/priority";
 import { qk } from "@/lib/queryKeys";
 import { safeHref } from "@/lib/url";
 import { cn } from "@/lib/utils";
+import { MarkdownView } from "@/components/docs/MarkdownView";
 import { LaunchOptions } from "./LaunchOptions";
-import { SHEET_CONTENT_CLASS } from "./styles";
+import { INSPECTOR_ON_DESKTOP_CLASS, SHEET_CONTENT_CLASS } from "./styles";
 
 const errorMessage = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
@@ -332,13 +334,90 @@ function PeerLiveSession({ peer, session, onClose }: { peer: PeerSnapshot; sessi
   );
 }
 
+/**
+ * The ticket's description, read live from Linear (the board's poll carries none), cut to a few
+ * lines with "Show all" so Launch stays in reach. Nothing on a 404: Linear lost the issue, or the
+ * server predates the route. Images show their alt text only (`MarkdownView`).
+ */
+function TicketDescription({ ticket }: { ticket: TicketSummary }) {
+  const description = useQuery({
+    queryKey: ["ticket-description", ticket.identifier],
+    queryFn: () => apiFetch<{ description: string }>(`/api/tickets/${encodeURIComponent(ticket.identifier)}/description`),
+    staleTime: 60_000,
+    retry: false,
+  });
+  const [expanded, setExpanded] = useState(false);
+  // "Show all" only when the cut hides something.
+  const box = useRef<HTMLDivElement>(null);
+  const [cut, setCut] = useState(false);
+  const text = description.data?.description.trim() ?? "";
+  useLayoutEffect(() => {
+    const el = box.current;
+    setCut(el !== null && el.scrollHeight > el.clientHeight + 1);
+  }, [text]);
+
+  if (description.isPending) return <p className="text-sm text-muted-foreground">Loading the description…</p>;
+  if (description.isError) {
+    if (description.error instanceof ApiError && description.error.status === 404) return null;
+    return <p className="text-sm text-muted-foreground">Description unavailable: {description.error.message}</p>;
+  }
+  if (text === "") return <p className="text-sm text-muted-foreground">No description.</p>;
+  return (
+    <section aria-label="Description" className="flex flex-col items-start gap-1">
+      <div ref={box} className={cn("relative w-full", !expanded && "max-h-40 overflow-hidden lg:max-h-80")}>
+        <MarkdownView content={text} host={null} project={ticket.project ?? ""} ticket={ticket.identifier} path="" compact />
+        {!expanded && cut && (
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t from-background" />
+        )}
+      </div>
+      {(cut || expanded) && (
+        <Button variant="link" size="sm" className="h-auto px-0" onClick={() => setExpanded((e) => !e)}>
+          {expanded ? "Show less" : "Show all"}
+        </Button>
+      )}
+    </section>
+  );
+}
+
 interface Props {
   ticket: TicketSummary;
   onClose: () => void;
 }
 
-/** The ticket's detail sheet: its status in the header, then either its live session or the form that starts one. */
+/** What the inspector lets through without closing: picking another card switches it instead. */
+export const TICKET_CARD_ATTRIBUTE = "data-ticket-card";
+
+/**
+ * The ticket's detail sheet: its status in the header, then either its live session or the form
+ * that starts one. A bottom sheet on a phone, a centred dialog from `sm`, and from `lg` an
+ * inspector down the right edge: non-modal, so the board beside it stays live — a tap on another
+ * card switches the ticket, a tap anywhere else (or Escape) closes it.
+ */
 export function TicketSheet({ ticket, onClose }: Props) {
+  const inspector = useMediaQuery("(min-width: 1024px)");
+  return (
+    <Sheet open modal={!inspector} onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side="bottom"
+        className={cn(SHEET_CONTENT_CLASS, INSPECTOR_ON_DESKTOP_CLASS, "outline-none")}
+        // Focus the sheet itself, not its first control: a ring on the priority pill read as a selection.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement | null)?.focus();
+        }}
+        onInteractOutside={(e) => {
+          const target = e.target instanceof Element ? e.target : null;
+          if (inspector && target?.closest(`[${TICKET_CARD_ATTRIBUTE}]`)) e.preventDefault();
+        }}
+      >
+        {/* Keyed: a ticket switched in the inspector starts with nothing picked or moved. */}
+        <TicketBody key={ticket.identifier} ticket={ticket} onClose={onClose} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function TicketBody({ ticket, onClose }: Props) {
   const sessions = useSessions();
   const projects = useProjects();
   const settings = useSettings();
@@ -365,76 +444,75 @@ export function TicketSheet({ ticket, onClose }: Props) {
   }, [actualPriority, prioritize.isPending]);
 
   return (
-    <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="bottom" className={SHEET_CONTENT_CLASS}>
-        <SheetHeader className="pr-12">
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={safeHref(ticket.url)}
-              target="_blank"
-              rel="noreferrer"
-              className="w-fit font-mono text-xs text-muted-foreground underline-offset-2 hover:underline"
+    <>
+      <SheetHeader className="pr-12">
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={safeHref(ticket.url)}
+            target="_blank"
+            rel="noreferrer"
+            className="w-fit font-mono text-xs text-muted-foreground underline-offset-2 hover:underline"
+          >
+            {ticket.identifier}
+          </a>
+          <StatusPill
+            ticket={ticket}
+            status={status}
+            teamKey={teamKey}
+            moving={move.isPending}
+            onPick={(next) => move.mutate(next)}
+          />
+          <PriorityPill
+            priority={priority}
+            setting={prioritize.isPending}
+            onPick={(next) => next !== priority && prioritize.mutate(next)}
+          />
+          {(canMarkDone(status) || markingDone) && (
+            // A Done ticket leaves the board, so the sheet goes with it. A live session stays, as a loose row.
+            <Button
+              variant="outline"
+              size="xs"
+              disabled={move.isPending}
+              onClick={() => move.mutate(DONE_STATUS, { onSuccess: onClose })}
             >
-              {ticket.identifier}
-            </a>
-            <StatusPill
-              ticket={ticket}
-              status={status}
-              teamKey={teamKey}
-              moving={move.isPending}
-              onPick={(next) => move.mutate(next)}
-            />
-            <PriorityPill
-              priority={priority}
-              setting={prioritize.isPending}
-              onPick={(next) => next !== priority && prioritize.mutate(next)}
-            />
-            {(canMarkDone(status) || markingDone) && (
-              // A Done ticket leaves the board, so the sheet goes with it. A live session stays, as a loose row.
-              <Button
-                variant="outline"
-                size="xs"
-                disabled={move.isPending}
-                onClick={() => move.mutate(DONE_STATUS, { onSuccess: onClose })}
-              >
-                <Check size={12} /> {markingDone ? "Marking Done…" : "Mark Done"}
-              </Button>
-            )}
-          </div>
-          <SheetTitle className="leading-snug break-words">{ticket.title}</SheetTitle>
-          <SheetDescription className="sr-only">Status and session launch for {ticket.identifier}</SheetDescription>
-        </SheetHeader>
-        <div className="flex flex-col gap-5 px-4">
-          {ticket.project && (
-            <div className="grid grid-cols-2 gap-2">
-              <Button asChild variant="outline">
-                <Link to={gitHref(ticket.project, { ticket: ticket.identifier })} onClick={onClose}>
-                  <GitGraph size={16} /> Git
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link to={docsHref(ticket.project, { ticket: ticket.identifier })} onClick={onClose}>
-                  <FileText size={16} /> Docs
-                </Link>
-              </Button>
-            </div>
-          )}
-          {live ? (
-            <LiveSession session={session} onClose={onClose} />
-          ) : onPeer ? (
-            <PeerLiveSession peer={onPeer.peer} session={onPeer.session} onClose={onClose} />
-          ) : settings.data ? (
-            <>
-              {session && canResume(session) && <EndedSession session={session} onClose={onClose} />}
-              <LaunchForm ticket={ticket} status={status} settings={settings.data} onClose={onClose} />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {settings.error ? errorMessage(settings.error, "Settings unavailable") : "Loading…"}
-            </p>
+              <Check size={12} /> {markingDone ? "Marking Done…" : "Mark Done"}
+            </Button>
           )}
         </div>
-      </SheetContent>
-    </Sheet>
+        <SheetTitle className="leading-snug break-words">{ticket.title}</SheetTitle>
+        <SheetDescription className="sr-only">Status and session launch for {ticket.identifier}</SheetDescription>
+      </SheetHeader>
+      <div className="flex flex-col gap-5 px-4">
+        <TicketDescription ticket={ticket} />
+        {ticket.project && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button asChild variant="outline">
+              <Link to={gitHref(ticket.project, { ticket: ticket.identifier })} onClick={onClose}>
+                <GitGraph size={16} /> Git
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to={docsHref(ticket.project, { ticket: ticket.identifier })} onClick={onClose}>
+                <FileText size={16} /> Docs
+              </Link>
+            </Button>
+          </div>
+        )}
+        {live ? (
+          <LiveSession session={session} onClose={onClose} />
+        ) : onPeer ? (
+          <PeerLiveSession peer={onPeer.peer} session={onPeer.session} onClose={onClose} />
+        ) : settings.data ? (
+          <>
+            {session && canResume(session) && <EndedSession session={session} onClose={onClose} />}
+            <LaunchForm ticket={ticket} status={status} settings={settings.data} onClose={onClose} />
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {settings.error ? errorMessage(settings.error, "Settings unavailable") : "Loading…"}
+          </p>
+        )}
+      </div>
+    </>
   );
 }

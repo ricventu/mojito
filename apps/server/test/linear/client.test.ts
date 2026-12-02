@@ -209,6 +209,25 @@ describe("LinearClient.setPriority", () => {
   });
 });
 
+describe("LinearClient.issueDescription", () => {
+  it("reads the issue's markdown description by team key and number", async () => {
+    const { fetchImpl, calls } = seq([{ issues: { nodes: [{ description: "## Steps\n1. open" }] } }]);
+    expect(await new LinearClient("k", fetchImpl).issueDescription("RIC-9")).toBe("## Steps\n1. open");
+    expect(calls[0].body.variables).toEqual({ key: "RIC", n: 9 });
+    expect(calls[0].body.query).toContain("description");
+  });
+
+  it("answers an empty string for an issue without one", async () => {
+    const { fetchImpl } = seq([{ issues: { nodes: [{ description: null }] } }]);
+    expect(await new LinearClient("k", fetchImpl).issueDescription("RIC-9")).toBe("");
+  });
+
+  it("answers null for an issue Linear does not have", async () => {
+    const { fetchImpl } = seq([{ issues: { nodes: [] } }]);
+    expect(await new LinearClient("k", fetchImpl).issueDescription("RIC-9")).toBeNull();
+  });
+});
+
 describe("LinearClient.assignToMe", () => {
   it("assigns to the viewer", async () => {
     const { fetchImpl, calls } = seq([

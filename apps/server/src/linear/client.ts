@@ -155,6 +155,24 @@ export class LinearClient {
     });
   }
 
+  /**
+   * The issue's description, markdown as Linear stores it ("" for none); null when Linear has no
+   * such issue. Read live for the ticket inspector: the board's poll never carries descriptions.
+   */
+  async issueDescription(identifier: string): Promise<string | null> {
+    const { teamKey, number } = parseIdentifier(identifier);
+    const data = await this.query<{ issues: { nodes: { description?: string | null }[] } }>({
+      query: `query ($key: String!, $n: Float!) {
+        issues(filter: { team: { key: { eq: $key } }, number: { eq: $n } }, first: 1) {
+          nodes { description }
+        }
+      }`,
+      variables: { key: teamKey, n: number },
+    });
+    const node = data.issues.nodes[0];
+    return node ? (node.description ?? "") : null;
+  }
+
   /** Assigns the issue to the API key's owner. */
   async assignToMe(identifier: string): Promise<void> {
     const ref = await this.issueRef(identifier);

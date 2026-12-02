@@ -59,7 +59,10 @@ app's state, left in place.
   coalesces concurrent refreshes, keeps the last list (`stale`) when Linear fails.
   Each ticket carries Linear's `priority` (RIC-610: 0 none, 1 urgent … 4 low; anything else is
   stored as 0; optional in `TicketSummary`, an older peer sends none); `POST
-  /api/tickets/:id/priority` (`PriorityBody`, 0-4) writes it, mirroring `/status`.
+  /api/tickets/:id/priority` (`PriorityBody`, 0-4) writes it, mirroring `/status`. `GET
+  /api/tickets/:id/description` → `{description}` reads one issue's markdown live
+  (`LinearClient.issueDescription`; "" for none, 404 an issue Linear lacks, 502 Linear failing),
+  for the ticket sheet: the poll never carries descriptions.
   Projects are edited in Settings.
 - **Launch** (`sessions/launch.ts`): validate (ticket in cache — `TicketCache.find`: a miss
   reads Linear once more, a poll already in flight waited out first, since a ticket just created
@@ -636,6 +639,14 @@ app's state, left in place.
   from `sm` (`sheets/styles.ts`, pure CSS: a resize never remounts an open modal), centred on the
   column beside a docked sidebar: the `aside` carries `data-sidebar-docked`, which sets
   `--dock-width` (`index.css`, must equal its `w-72`). The filter sheet stays a right drawer.
+  The ticket sheet goes further from `lg`: an **inspector** (`INSPECTOR_ON_DESKTOP_CLASS`), a
+  28rem panel down the right edge under the toolbar (`--board-toolbar`), **non-modal**
+  (`useMediaQuery`, so the board scrolls and stays clickable beside it): a tap on another card
+  (`data-ticket-card`, on ticket and task cards) switches the ticket — its body is keyed per ticket,
+  so nothing picked carries over — anything else outside, ✕ or Escape closes it. It opens focused on
+  itself, not its first control. Under the title, the ticket's description (`TicketDescription`,
+  read live, `MarkdownView` `compact`), cut to a few lines with "Show all" so Launch stays in reach;
+  nothing on a 404 (an older server too).
 - **Docker page** (RIC-637, `/docker`, `components/docker`, `lib/docker.ts`, `hooks/useDocker.ts`):
   entered from the sidebar header's `Container` icon (every width; the overlay closes) and the
   board toolbar's (from `sm` only: at 320px that row already squeezes the host name). With peers a
