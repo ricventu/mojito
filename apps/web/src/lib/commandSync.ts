@@ -1,0 +1,126 @@
+import { isDefaultCommandId, syncedFieldsEqual, type Command, type CommandSyncBody } from "@mojito/shared";
+
+export type CellState = "same" | "differs" | "missing" | "notHere" | "offline";
+
+export interface HostCommands {
+  /** `null` = this node. */
+  host: string | null;
+  /** Display name (self's from /api/peers, "This node" without peers). */
+  name: string;
+  online: boolean;
+  /** The host's mapped projects. */
+  projects: string[];
+  /** `null` = not loaded or failed (shown as offline). */
+  commands: Command[] | null;
+}
+
+export interface SyncCell {
+  host: string | null;
+  name: string;
+  state: CellState;
+  command: Command | null;
+}
+
+/** One distinct version of a command and the names of the hosts holding it. */
+export interface SyncVersion {
+  command: Command;
+  hosts: string[];
+}
+
+export interface SyncRow {
+  id: string;
+  command: Command;
+  cells: SyncCell[];
+  inSync: boolean;
+  versions: SyncVersion[];
+  /** Only `missing` cells to fill from one version: nothing to choose. */
+  oneTap: boolean;
+}
+
+export interface HostWrite {
+  host: string | null;
+  name: string;
+  body: CommandSyncBody;
+}
+
+const loaded = (h: HostCommands): Command[] | null => (h.online ? h.commands : null);
+
+/** Rows in this node's order (hosts[0]), then ids only peers hold, in first-host order. */
+export function compareCommands(hosts: HostCommands[]): SyncRow[] {
+  const ids: string[] = [];
+  for (const h of hosts) for (const c of loaded(h) ?? []) if (!ids.includes(c.id)) ids.push(c.id);
+  const rows: SyncRow[] = [];
+  for (const id of ids) {
+    const held = hosts.map((h) => loaded(h)?.find((c) => c.id === id) ?? null);
+    const command = held.find((c) => c !== null);
+    if (!command) continue;
+    const cells: SyncCell[] = hosts.map((h, i) => {
+      const mine = held[i];
+      const base = { host: h.host, name: h.name, command: mine };
+      if (loaded(h) === null) return { ...base, state: "offline" };
+      if (mine) return { ...base, state: syncedFieldsEqual(mine, command) ? "same" : "differs" };
+      const unmapped = command.project !== null && !h.projects.includes(command.project);
+      return { ...base, state: unmapped ? "notHere" : "missing" };
+    });
+    const versions: SyncVersion[] = [];
+    for (const cell of cells) {
+      const c = cell.command;
+      if (!c) continue;
+      const v = versions.find((x) => syncedFieldsEqual(x.command, c));
+      if (v) v.hosts.push(cell.name);
+      else versions.push({ command: c, hosts: [cell.name] });
+    }
+    const inSync = cells.every((c) => c.state === "same" || c.state === "notHere" || c.state === "offline");
+    rows.push({ id, command, cells, inSync, versions, oneTap: !inSync && versions.length === 1 });
+  }
+  return rows;
+}
+
+/**
+ * What to write so every reachable host ends with `choice` (null = Not there). Each write carries
+ * what that host held as read, which the server checks before touching it.
+ */
+export function syncWrites(row: SyncRow, _hosts: HostCommands[], choice: Command | null): HostWrite[] {
+  const writes: HostWrite[] = [];
+  for (const cell of row.cells) {
+    if (cell.state === "offline") continue;
+    const current = cell.command;
+    const base = { host: cell.host, name: cell.name };
+    if (choice === null) {
+      if (current) writes.push({ ...base, body: { upsert: [], remove: [row.id], expected: { [row.id]: current } } });
+      continue;
+    }
+    if (cell.state === "notHere" || (current && syncedFieldsEqual(current, choice))) continue;
+    writes.push({ ...base, body: { upsert: [choice], remove: [], expected: { [row.id]: current ?? null } } });
+  }
+  return writes;
+}
+
+/** The one-tap rows' writes, merged into one body per host. */
+export function syncAllWrites(rows: SyncRow[], hosts: HostCommands[]): HostWrite[] {
+  const merged: HostWrite[] = [];
+  for (const row of rows) {
+    if (!row.oneTap) continue;
+    for (const w of syncWrites(row, hosts, row.command)) {
+      const into = merged.find((m) => m.host === w.host);
+      if (!into) merged.push(w);
+      else {
+        into.body.upsert.push(...w.body.upsert);
+        into.body.remove.push(...w.body.remove);
+        Object.assign(into.body.expected, w.body.expected);
+      }
+    }
+  }
+  return merged;
+}
+
+/** "default" / "unknown" when never stamped, else the day — with the year only when it is not this one. */
+export function editedLabel(c: Command | null, now: Date): string {
+  if (!c) return "unknown";
+  if (!c.editedAt) return isDefaultCommandId(c.id) ? "default" : "unknown";
+  const d = new Date(c.editedAt);
+  if (Number.isNaN(d.getTime())) return "unknown";
+  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+  if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString("en-GB", opts);
+}
