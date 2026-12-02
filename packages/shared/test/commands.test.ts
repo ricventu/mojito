@@ -292,3 +292,31 @@ it("CommandSyncBody wants an expected entry for every id touched", () => {
   expect(CommandSyncBody.safeParse({ upsert: [], remove: ["clean"], expected: {} }).success).toBe(false);
   expect(CommandSyncBody.safeParse({ upsert: [], remove: ["clean"], expected: { clean: null } }).success).toBe(true);
 });
+
+describe("command sync, edge cases", () => {
+  const base: Command = { id: "cmd-a1b2c3", name: "Lint", prompt: "run lint", icon: "bug", project: null, excluded: [], model: "sonnet", effort: "low", worktree: false };
+  it("expected entries must be own keys", () => {
+    expect(CommandSyncBody.safeParse({ upsert: [], remove: ["toString"], expected: {} }).success).toBe(false);
+    expect(CommandSyncBody.safeParse({ upsert: [], remove: ["constructor"], expected: {} }).success).toBe(false);
+    const proto = JSON.parse('{"upsert":[],"remove":["__proto__"],"expected":{"__proto__":null}}');
+    // zod's record does not carry a `__proto__` key over, so the id reads as unexpected: refused.
+    expect(CommandSyncBody.safeParse(proto).success).toBe(false);
+    const noOwn = JSON.parse('{"upsert":[],"remove":["__proto__"],"expected":{}}');
+    expect(CommandSyncBody.safeParse(noOwn).success).toBe(false);
+  });
+  it("rejects an id listed twice", () => {
+    expect(CommandSyncBody.safeParse({ upsert: [], remove: ["clean", "clean"], expected: { clean: null } }).success).toBe(false);
+    expect(CommandSyncBody.safeParse({ upsert: [base], remove: [base.id], expected: { [base.id]: null } }).success).toBe(false);
+  });
+  it("a bound command upsert gets excluded []", () => {
+    const out = applyCommandSync(EMPTY_COMMANDS, { upsert: [{ ...base, project: "Web", excluded: ["Web"] }], remove: [] }, ["Web"]);
+    expect(out.items[0].excluded).toEqual([]);
+  });
+  it("syncConflict ignores editedAt", () => {
+    expect(syncConflict([{ ...base, editedAt: "2026-11-28T00:00:00.000Z" }], { [base.id]: base })).toBeNull();
+  });
+  it("removing an edited default drops the copy and records the removal", () => {
+    const out = applyCommandSync({ items: [{ ...DEFAULT_COMMANDS[0], model: "opus" }], removed: [] }, { upsert: [], remove: ["clean"] }, []);
+    expect(out).toEqual({ items: [], removed: ["clean"] });
+  });
+});

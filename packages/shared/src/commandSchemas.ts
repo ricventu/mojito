@@ -66,7 +66,7 @@ export const CommandSyncBody = z
     for (const id of [...value.upsert.map((c) => c.id), ...value.remove]) {
       if (seen.has(id)) ctx.addIssue({ code: "custom", message: `"${id}" is listed twice` });
       seen.add(id);
-      if (!(id in value.expected)) ctx.addIssue({ code: "custom", message: `no expected entry for "${id}"` });
+      if (!Object.hasOwn(value.expected, id)) ctx.addIssue({ code: "custom", message: `no expected entry for "${id}"` });
     }
   });
 export type CommandSyncBody = z.infer<typeof CommandSyncBody>;
