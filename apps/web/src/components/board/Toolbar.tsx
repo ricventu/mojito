@@ -1,4 +1,4 @@
-import { Container, Plus, Settings, SquareTerminal } from "lucide-react";
+import { CalendarClock, Container, Plus, Settings, SquareTerminal } from "lucide-react";
 import { Link } from "react-router";
 import type { SessionMeta } from "@mojito/shared";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
@@ -47,6 +47,11 @@ export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props
         <Button asChild variant="ghost" size="icon-sm" className="max-sm:hidden">
           <Link to="/docker" aria-label="Services" title="Services">
             <Container size={16} />
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="icon-sm" className="max-sm:hidden">
+          <Link to="/schedules" aria-label="Schedules" title="Schedules">
+            <CalendarClock size={16} />
           </Link>
         </Button>
         <Button asChild variant="ghost" size="icon-sm">

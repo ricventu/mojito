@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { Container, Pin, PinOff, Plus, X } from "lucide-react";
+import { CalendarClock, Container, Pin, PinOff, Plus, X } from "lucide-react";
 import { Link } from "react-router";
 import { useNewTicket } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -93,6 +93,11 @@ function Panel({ sidebar, current, replace, inSheet }: Props & { inSheet: boolea
           {/* The overlay steps aside for the page; a docked column stays. */}
           <Link to="/docker" aria-label="Services" title="Services" onClick={() => !sidebar.docked && sidebar.close()}>
             <Container size={16} />
+          </Link>
+        </Button>
+        <Button asChild variant="ghost" size="icon-sm">
+          <Link to="/schedules" aria-label="Schedules" title="Schedules" onClick={() => !sidebar.docked && sidebar.close()}>
+            <CalendarClock size={16} />
           </Link>
         </Button>
         {sidebar.canPin && (

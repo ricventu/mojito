@@ -59,6 +59,15 @@ export const router = createBrowserRouter([
                 return { Component: m.DockerPage };
               }),
           },
+          // Lazy: only the Schedules page needs its rows and sheets.
+          {
+            path: "/schedules",
+            lazy: () =>
+              import("@/components/schedules/SchedulesPage").then((m) => {
+                chunkLoaded(sessionStore());
+                return { Component: m.SchedulesPage };
+              }),
+          },
           { path: "*", element: <Navigate to="/" replace /> },
         ],
       },

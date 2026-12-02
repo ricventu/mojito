@@ -35,10 +35,13 @@ app's state, left in place.
   (`PeerSnapshot`, `PeersAnswer`), the folder picker's `DirEntry`/`DirList`, the Docker panel's
   (`DockerContainer`, `DockerAnswer`, `DockerTarget`, `DockerActionResult`, `isDockerId`,
   `isStackName`, `isLive`; `RemoveBody` in `api.ts`) and its dev servers' (`DevServer`,
-  `DevServersAnswer`, `DevServerStopResult`, `isPid`), and
-  `openEventStream` (used by the web and by the server's peer links; `schedule` is required — the package has no timer typings). Consumed as source, no build; zod **4** everywhere (the Agent
+  `DevServersAnswer`, `DevServerStopResult`, `isPid`), the schedules' (`Schedule`, `ScheduleView`,
+  `ScheduleRun`, `ScheduleOutcome`, `SchedulesAnswer`, `SCHEDULES_MAX`, `isScheduleId`,
+  `canonicalDays`; `ScheduleBody` in `scheduleSchemas.ts`), and
+  `openEventStream` (used by the web and by the server's peer links; its `schedule` timer, typed
+  `ScheduleTimer` — `Schedule` is the schedules' type — is required: the package has no timer typings). Consumed as source, no build; zod **4** everywhere (the Agent
   SDK's peer). A module that builds a schema at load keeps zod in every bundle importing it, so
-  schemas live apart from what the board imports (`commandSchemas.ts`; `PriorityBody` in `api.ts`):
+  schemas live apart from what the board imports (`commandSchemas.ts`, `scheduleSchemas.ts`; `PriorityBody` in `api.ts`):
   the board's eager chunk carries no zod.
 - `apps/server` — Node 22, Hono 4 on `@hono/node-server`, `ws` on the http `upgrade` event,
   `node-pty`, `better-sqlite3`. Built with tsup (`tsup.config.ts` bundles `@mojito/shared`
@@ -267,6 +270,32 @@ app's state, left in place.
   takes the sent projects this node maps), then `CommandsSettingBody` (a name taken by another id →
   409), `settings.updated`. `GET /api/commands` (sync reads a peer, never writes it), `…/sync` and
   the `…/run` route are on the peer relay table.
+- **Schedules** (spec `2026-12-02-command-schedules-design.md`, Part 2; `schedules/scheduler.ts`,
+  `db/schedules.ts`, `http/routes/schedules.ts`): a node runs one of **its own** commands in a
+  project at `HH:MM` of its local time, every day (`days: []`) or on weekdays (0 = Sunday;
+  `canonicalDays`: unique, sorted, all seven = `[]`), with the command's model, effort and worktree
+  (no per-schedule overrides). Table `schedules` (migration 008; `days`/`last_run` JSON, plus
+  `last_fired`, never exposed), not a settings key: the scheduler writes `lastRun` on every run and
+  must not race the human's edits. ≤ 100 per node (409). The scheduler ticks every **15 s** (well
+  under a minute, so every minute gets a tick; ticks may overlap — a hung launch must not stop it):
+  each enabled schedule due at the local minute is first claimed with `claimMinute` (one atomic
+  `UPDATE … WHERE last_fired <> <YYYY-MM-DDTHH:MM>`) — written **before** launching, so a second
+  tick or a restart within the minute never fires it again and a DST fall-back's repeated minute
+  fires once — then run one at a time through `launchCommand` (the command looked up as the bodyless
+  run route does). **No catch-up** at boot. Outcome → `lastRun`: `started` + `sessionId`, the
+  command's live session `alreadyOpen` + `sessionId`, anything else (project or command gone or no
+  longer offered, missing path, a 409, tmux) `error` + the message — visible on the row, never
+  silent. Each run logs `schedule <id> (<command> in <project>): <outcome>`; every change (create,
+  edit, delete, a run) emits `schedules.changed`. Routes, GET and POST only (the relay has no
+  PUT/DELETE): `GET /api/schedules` → `SchedulesAnswer` (the node's IANA `timeZone`, each schedule
+  with its command's `{name, icon}` or null, sorted by time then name); `POST /api/schedules`
+  (`ScheduleBody`) → 201 `{schedule}`; `POST …/:id` replaces the editable fields (`id`,
+  `createdAt`, `lastRun` kept; 404 unknown); `POST …/:id/remove` → `{ok: true}`, an unknown id
+  too (a move's retry must not fail on a delete already done). Create and edit need the project
+  mapped and the command offered on it (404); an id that is no `sch-<hex8>` is a 400 before any
+  lookup. All four are on the relay table: a **move** between nodes is the client's create there,
+  then remove here (`moveSchedule`) — a failed remove leaves it on both, never lost. A project
+  **rename** moves its schedules; a **removal** leaves them, to end in `error`.
 - **Folder picker** (RIC-585, `GET /api/fs/dirs?path` → `DirList`, `fs/dirs.ts`,
   `http/routes/fs.ts`): a folder's subfolders, for the Path field in Settings. `path` absent or
   empty = HOME, `~`/`~/…` expanded, else absolute, then `resolve`d (`..` and a trailing slash
@@ -376,7 +405,7 @@ app's state, left in place.
   client** (spec `2026-11-02-peer-sessions-in-place-design.md`), so the browser only ever talks to
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
-  and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command) and the
+  and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove) and the
   Docker panel's list and actions and its dev servers' list and Stop (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
   rows are forgotten on the peer): off the table is 404, so a client bug
   cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
@@ -596,6 +625,27 @@ app's state, left in place.
   this machine, at `localhost` from `localhost`, else at its own address — Vite on macOS binds `::1`
   only). Stop is two taps within 4 s, the second at least 300 ms after the first (`stopTap`: a
   double-click must not stop it — a stopped server cannot be started from here).
+- **Schedules page** (`/schedules`, `components/schedules`, `lib/schedules.ts`,
+  `hooks/useSchedules.ts`): built like the Services page — entered from the sidebar header's
+  `CalendarClock` (every width) and the board toolbar's (from `sm`); with peers a band per host,
+  this one first, an offline peer its band alone and never asked, each band followed by its node's
+  zone; without, no band and the zone under the header. One query per host
+  (`scheduleKeys.list(host)`, outside `qk`), re-read on `schedules.changed` (this node), on entry
+  and every 30 s while visible, no retry; a peer's catch-all 404 reads "runs an older Mojito"
+  (`scheduleError`). A row (`ScheduleRow`): the command's icon and name ("Command not found" in
+  `text-danger`), project, `03:00 · Mon–Fri` (`daysLabel`), a switch (`useToggleSchedule`, held
+  while the list re-reads), the last outcome (`outcomeLabel`, its tone a token) with an Open link to
+  its session while that node lists it (`qk.sessions` here, the peer snapshot's sessions there),
+  and a menu: Edit, Move to… (with peers), Delete — two taps: the item's first select is
+  `preventDefault`ed (the menu stays open) and reads "Tap again to delete" for 3 s.
+  `ScheduleSheet` (New / Edit): Node (`freeLaunchHosts` with no project — the project follows the
+  node, so only an offline peer is disabled; fixed in Edit, moving is its own action), Project (the
+  node's), Command (`commandsFor` the node's list from `useHostCommands`), a read-only `Runs with
+  <model> · <effort>` (` · worktree`), Time (`<Input type="time">`, the node's zone beside it),
+  Days (Mon…Sun toggles kept as tapped, `canonicalDays` on save), Enabled. `MoveScheduleSheet`:
+  `moveTargets` (zones from the cached lists) as buttons, a disabled one with its reason and, when
+  the node lacks the command, a "Sync in Settings" link (`/settings#commands`); notes (differs,
+  another zone) under each.
 - Settings → Projects: the Path field's Browse swaps the dialog's form for `FolderPicker` (same
   dialog, the other fields kept). It opens at the typed path, else HOME — a typed path that fails
   opens HOME with the error shown — and writes the pick as `~/…` under HOME (`lib/folderPicker.ts`).
