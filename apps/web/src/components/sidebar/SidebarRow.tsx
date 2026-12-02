@@ -1,14 +1,7 @@
 import { Link } from "react-router";
-import type { SessionMeta, SessionState } from "@mojito/shared";
+import type { SessionMeta } from "@mojito/shared";
+import { SESSION_DOT } from "@/lib/sessionDot";
 import { cn } from "@/lib/utils";
-
-const DOT: Record<SessionState, { label: string; className: string }> = {
-  starting: { label: "Starting", className: "bg-info" },
-  running: { label: "Running", className: "bg-success" },
-  "needs-input": { label: "Needs you", className: "bg-attention" },
-  idle: { label: "Idle", className: "bg-muted-foreground/40" },
-  ended: { label: "Ended", className: "bg-muted-foreground/40" },
-};
 
 interface Props {
   session: SessionMeta;
@@ -39,7 +32,7 @@ const CURRENT_ROW =
  * in this client, through the relay.
  */
 export function SidebarRow({ session, to, label, current, replace, onPick }: Props) {
-  const dot = DOT[session.state];
+  const dot = SESSION_DOT[session.state];
   const { primary, secondary } = label;
   const body = (
     <>

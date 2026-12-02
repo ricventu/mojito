@@ -1,17 +1,10 @@
 import { Link } from "react-router";
-import type { SessionMeta, SessionState, TicketSummary } from "@mojito/shared";
+import type { SessionMeta, TicketSummary } from "@mojito/shared";
 import { byProject, startedLabel, type SessionQueue as Queue } from "@/lib/board";
 import { sessionName } from "@/lib/sidebar";
+import { SESSION_DOT } from "@/lib/sessionDot";
 import { cn } from "@/lib/utils";
 import { EndedSessions } from "./EndedSessions";
-
-const DOT: Record<SessionState, { label: string; className: string }> = {
-  starting: { label: "Starting", className: "bg-info" },
-  running: { label: "Running", className: "bg-success" },
-  "needs-input": { label: "Needs you", className: "bg-attention" },
-  idle: { label: "Idle", className: "bg-muted-foreground/40" },
-  ended: { label: "Ended", className: "bg-muted-foreground/40" },
-};
 
 /**
  * The desk's Sessions list: every live session of this instance under its project, newest first,
@@ -46,7 +39,7 @@ function QueueRow({ session, ticketTitle }: { session: SessionMeta; ticketTitle?
   const isTicket = session.kind === "ticket" && session.ticket !== null;
   const primary = isTicket ? session.ticket! : sessionName(session);
   const secondary = ticketTitle ?? startedLabel(session.createdAt);
-  const dot = DOT[session.state];
+  const dot = SESSION_DOT[session.state];
   const waiting = session.state === "needs-input";
 
   return (

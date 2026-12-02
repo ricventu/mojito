@@ -742,6 +742,17 @@ app's state, left in place.
   node), so this node's chips follow. `CommandIconView` (`commandIconComponent`) draws `Zap` for an
   icon this build lacks: a peer's schedules carry their own build's icons.
   Import is gone: syncing a command here does what it did. Without peers the card is the plain list.
+- **Keyboard** (`lib/shortcuts.ts` decides from the event, `hooks/useShortcuts.ts` listens in the
+  capture phase — xterm may stop a key on its text area — held by `AppShell`): Cmd-K anywhere (Ctrl-K
+  only outside a field: it is readline's kill-line) toggles the palette (`CommandPalette`,
+  `lib/palette.ts`: live sessions here then on online peers, newest first, each with its state dot,
+  project and host — never reordered by state — then New ticket/session, the pages, each project's
+  Git graph and Docs; every word of the query must match). `n` new ticket, `s` new session, `j`/`k`
+  move focus between visible board cards (`data-card-focus`, the card's open control; Enter opens
+  it), only outside fields and while `keyboardTaken()` is false (a modal's overlay, a menu, a
+  listbox — the non-modal inspector is no reason to wait); `/` is the search's own (`FilterBar`).
+  Closing the ticket sheet puts focus back on its card (`data-ticket-card` holds the identifier). A
+  "Skip to content" link is the first Tab stop, focusing the page's `main`.
 - Overlay sheets (filter, sidebar) draw their own ✕ (`showCloseButton={false}`): shadcn's
   built-in one is absolutely positioned and ignores the safe-area insets.
 - Terminal (`components/terminal`, `lib/terminal`): `syncGeometry` always publishes the size,

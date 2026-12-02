@@ -405,6 +405,17 @@ export function TicketSheet({ ticket, onClose }: Props) {
           e.preventDefault();
           (e.currentTarget as HTMLElement | null)?.focus();
         }}
+        onCloseAutoFocus={(e) => {
+          // Back to the ticket's card (opened by a tap or j/k + Enter, it has no trigger), so the
+          // next j moves on from it; a card no longer shown leaves focus where Radix puts it.
+          const card = [...document.querySelectorAll<HTMLElement>(`[${TICKET_CARD_ATTRIBUTE}="${ticket.identifier}"] [data-card-focus]`)].find(
+            (el) => el.getClientRects().length > 0,
+          );
+          if (card) {
+            e.preventDefault();
+            card.focus();
+          }
+        }}
         onInteractOutside={(e) => {
           const target = e.target instanceof Element ? e.target : null;
           if (inspector && target?.closest(`[${TICKET_CARD_ATTRIBUTE}]`)) e.preventDefault();

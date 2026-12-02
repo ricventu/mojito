@@ -4,6 +4,7 @@ import { ListFilter, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFavorites } from "@/hooks/useFavorites";
+import { isEditable, keyboardTaken } from "@/hooks/useShortcuts";
 import { activeFavorite } from "@/lib/favorites";
 import { canonicalSearch, filterChips, filterCount, type BoardFilters } from "@/lib/filters";
 import { cn } from "@/lib/utils";
@@ -19,10 +20,6 @@ interface Props {
 const CHIPS_SHOWN = 4;
 
 /** A key typed into something editable is text, not a shortcut. */
-function isEditable(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-}
-
 /**
  * The favourite chips, the search and the Filter button, laid inside the toolbar's row (`Toolbar`
  * moves them to a line of their own below `lg`). Search is the least used of them, so it never
@@ -68,8 +65,7 @@ export function FilterBar({ filters, setFilters }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target)) return;
-      // An open sheet or menu owns the keyboard.
-      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      if (keyboardTaken()) return;
       e.preventDefault();
       focusSearch();
     };

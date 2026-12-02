@@ -1,11 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from "react";
-import { Outlet, useMatch, useSearchParams } from "react-router";
+import { Outlet, useMatch, useNavigate, useSearchParams } from "react-router";
+import { CommandPalette } from "@/components/CommandPalette";
 import { NewSessionSheet } from "@/components/sheets/NewSessionSheet";
 import { NewTicketSheet } from "@/components/sheets/NewTicketSheet";
 import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { usePeers } from "@/hooks/usePeers";
 import { useProjects } from "@/hooks/useProjects";
+import { keyboardTaken, moveCardFocus, useShortcuts } from "@/hooks/useShortcuts";
 import { useSidebar, type SidebarState } from "@/hooks/useSidebar";
+import type { PaletteItem } from "@/lib/palette";
 import { appTitle } from "@/lib/peers";
 
 interface Shell {
@@ -77,12 +80,54 @@ export function AppShell() {
   const [params] = useSearchParams();
   const current = terminal ? { host: params.get("host"), id: terminal.params.id ?? "" } : undefined;
 
+  const navigate = useNavigate();
+  const [palette, setPalette] = useState(false);
+  useShortcuts({
+    // Cmd-K closes it again, but never opens it over another sheet.
+    palette: () => {
+      if (!palette && keyboardTaken()) return false;
+      setPalette(!palette);
+      return true;
+    },
+    "new-ticket": () => {
+      newTicket();
+      return true;
+    },
+    "new-session": () => {
+      newSession();
+      return true;
+    },
+    "next-card": () => moveCardFocus(1),
+    "previous-card": () => moveCardFocus(-1),
+  });
+  const pick = (item: PaletteItem) => {
+    setPalette(false);
+    const { action } = item;
+    if (action.kind === "go") navigate(action.href);
+    else if (action.kind === "new-ticket") newTicket();
+    else newSession();
+  };
+
   return (
     <ShellContext.Provider value={{ sidebar, setKeyboardUp, newTicket, newSession }}>
+      {/* The first stop for Tab: past the sidebar and the toolbar, to the page's own content. */}
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          const main = document.querySelector("main");
+          main?.setAttribute("tabindex", "-1");
+          main?.focus();
+        }}
+        className="sr-only z-50 rounded-md bg-background text-sm font-medium shadow-md ring-2 ring-ring focus:not-sr-only focus:fixed focus:px-3 focus:py-2 focus:top-[max(0.5rem,var(--sat))] focus:left-[max(0.5rem,var(--sal))]"
+      >
+        Skip to content
+      </a>
       {!(keyboardUp && sidebar.docked) && (
         <SessionSidebar sidebar={sidebar} current={current} replace={terminal !== null} />
       )}
       <Outlet />
+      {palette && <CommandPalette onClose={() => setPalette(false)} onPick={pick} />}
       {ticketSheet && <NewTicketSheet project={preselected} onClose={() => setTicketSheet(null)} />}
       {sessionSheet && (
         <NewSessionSheet
