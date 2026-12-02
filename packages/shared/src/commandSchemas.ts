@@ -51,6 +51,26 @@ export const CommandRunBody = z.object({
 });
 export type CommandRunBody = z.infer<typeof CommandRunBody>;
 
+/**
+ * A sync of commands to another instance, by id. `expected` is what the sender saw there for every
+ * id it touches (null = absent): the receiver refuses the whole body if any differs (`syncConflict`).
+ */
+export const CommandSyncBody = z
+  .object({
+    upsert: z.array(CommandSchema).max(100),
+    remove: z.array(z.string()).max(100),
+    expected: z.record(z.string(), CommandSchema.nullable()),
+  })
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    for (const id of [...value.upsert.map((c) => c.id), ...value.remove]) {
+      if (seen.has(id)) ctx.addIssue({ code: "custom", message: `"${id}" is listed twice` });
+      seen.add(id);
+      if (!(id in value.expected)) ctx.addIssue({ code: "custom", message: `no expected entry for "${id}"` });
+    }
+  });
+export type CommandSyncBody = z.infer<typeof CommandSyncBody>;
+
 export const CommandsSettingBody = z
   .object({
     items: z.array(CommandSchema).max(100),

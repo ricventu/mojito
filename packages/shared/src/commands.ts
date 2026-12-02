@@ -159,6 +159,51 @@ export function normalizeCommands(s: CommandsSetting): CommandsSetting {
   return { items, removed };
 }
 
+/**
+ * The first id whose command in force no longer matches what the client saw when it built a sync
+ * (`expected`: null = absent). A conflict is the current command, or the id when it is gone.
+ * `excluded` is not compared: it is per instance and never synced.
+ */
+export function syncConflict(effective: Command[], expected: Record<string, Command | null>): Command | string | null {
+  for (const [id, seen] of Object.entries(expected)) {
+    const current = effective.find((c) => c.id === id) ?? null;
+    if (current === null && seen === null) continue;
+    if (current === null) return id;
+    if (seen === null || !syncedFieldsEqual(current, seen)) return current;
+  }
+  return null;
+}
+
+/**
+ * Applies a sync by id. `excluded` names this instance's projects, so a command already here keeps
+ * its own and a new one takes the incoming ones this instance maps. `editedAt` is the sender's, as is.
+ */
+export function applyCommandSync(
+  local: CommandsSetting,
+  body: { upsert: Command[]; remove: string[] },
+  mappedProjects: string[],
+): CommandsSetting {
+  const inForce = effectiveCommands(local);
+  let items = [...local.items];
+  let removed = [...local.removed];
+  for (const incoming of body.upsert) {
+    const here = inForce.find((c) => c.id === incoming.id);
+    const excluded = incoming.project !== null
+      ? []
+      : here ? here.excluded : incoming.excluded.filter((p) => mappedProjects.includes(p));
+    const next = { ...incoming, excluded };
+    const at = items.findIndex((c) => c.id === incoming.id);
+    if (at >= 0) items[at] = next;
+    else items.push(next);
+    removed = removed.filter((id) => id !== incoming.id);
+  }
+  for (const id of body.remove) {
+    items = items.filter((c) => c.id !== id);
+    if (isDefaultCommandId(id) && !removed.includes(id)) removed.push(id);
+  }
+  return normalizeCommands({ items, removed });
+}
+
 /** A project's own commands move with its rename, and its name is renamed where it is excluded. */
 export function renameCommandsProject(s: CommandsSetting, from: string, to: string): CommandsSetting {
   const items = s.items.map((c) => {

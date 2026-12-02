@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   COMMAND_PROMPT_MAX,
   CommandRunBody,
+  CommandSyncBody,
+  applyCommandSync,
+  syncConflict,
   CommandSchema,
   CommandsSettingBody,
   DEFAULT_COMMANDS,
@@ -253,4 +256,39 @@ describe("editedAt", () => {
     expect(stampEdits(EMPTY_COMMANDS, { items: [edited], removed: [] }, "2026-12-02T10:00:00.000Z").items[0].editedAt).toBe("2026-12-02T10:00:00.000Z");
     expect(normalizeCommands({ items: [{ ...DEFAULT_COMMANDS[0], editedAt: "2026-12-02T10:00:00.000Z" }], removed: [] }).items).toEqual([]);
   });
+});
+
+describe("applyCommandSync", () => {
+  const lint: Command = { id: "cmd-a1b2c3", name: "Lint", prompt: "run lint", icon: "bug", project: null, excluded: [], model: "sonnet", effort: "low", worktree: false, editedAt: "2026-11-28T00:00:00.000Z" };
+  it("adds a command, keeping only the excluded projects this node maps", () => {
+    const out = applyCommandSync(EMPTY_COMMANDS, { upsert: [{ ...lint, excluded: ["Api", "Web"] }], remove: [] }, ["Web"]);
+    expect(out.items).toEqual([{ ...lint, excluded: ["Web"] }]);
+  });
+  it("replaces a command but keeps this node's excluded", () => {
+    const local = { items: [{ ...lint, excluded: ["Web"] }], removed: [] };
+    const out = applyCommandSync(local, { upsert: [{ ...lint, prompt: "run lint --fix", excluded: [] }], remove: [] }, ["Web"]);
+    expect(out.items).toEqual([{ ...lint, prompt: "run lint --fix", excluded: ["Web"] }]);
+  });
+  it("removes a custom command and a default", () => {
+    const out = applyCommandSync({ items: [lint], removed: [] }, { upsert: [], remove: ["cmd-a1b2c3", "clean"] }, []);
+    expect(out).toEqual({ items: [], removed: ["clean"] });
+  });
+  it("upserting a removed default restores it", () => {
+    const out = applyCommandSync({ items: [], removed: ["clean"] }, { upsert: [{ ...DEFAULT_COMMANDS[0], model: "opus" }], remove: [] }, []);
+    expect(out.removed).toEqual([]);
+    expect(out.items[0]).toMatchObject({ id: "clean", model: "opus" });
+  });
+});
+describe("syncConflict", () => {
+  it("names what changed since the client read it", () => {
+    const lint = { id: "cmd-a1b2c3", name: "Lint", prompt: "a", icon: "bug", project: null, excluded: [], model: "sonnet", effort: "low", worktree: false } as Command;
+    expect(syncConflict([lint], { "cmd-a1b2c3": { ...lint, excluded: ["Web"] } })).toBeNull();
+    expect(syncConflict([lint], { "cmd-a1b2c3": { ...lint, prompt: "b" } })).toEqual(lint);
+    expect(syncConflict([lint], { "cmd-a1b2c3": null })).toEqual(lint);
+    expect(syncConflict([], { "cmd-a1b2c3": lint })).toBe("cmd-a1b2c3");
+  });
+});
+it("CommandSyncBody wants an expected entry for every id touched", () => {
+  expect(CommandSyncBody.safeParse({ upsert: [], remove: ["clean"], expected: {} }).success).toBe(false);
+  expect(CommandSyncBody.safeParse({ upsert: [], remove: ["clean"], expected: { clean: null } }).success).toBe(true);
 });
