@@ -5,6 +5,7 @@ import { SHEET_CONTENT_CLASS } from "@/components/sheets/styles";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useHostCommands } from "@/hooks/useCommandSync";
 import { useMoveSchedule } from "@/hooks/useSchedules";
+import { isOlderPeer } from "@/lib/commandSync";
 import { scheduleKeys } from "@/lib/queryKeys";
 import { moveTargets } from "@/lib/schedules";
 
@@ -26,16 +27,19 @@ export function MoveScheduleSheet({ from, schedule: s, onClose }: Props) {
   const qc = useQueryClient();
   const move = useMoveSchedule();
   // Each node's zone, from the lists the page already holds: a node not read yet just goes unnamed.
+  // A node whose list answered the relay's catch-all 404 has no schedules to move into.
   const zones = new Map<string | null, string>();
+  const older = new Set<string | null>();
   for (const h of hosts) {
-    const zone = qc.getQueryData<SchedulesAnswer>(scheduleKeys.list(h.host))?.timeZone;
-    if (zone) zones.set(h.host, zone);
+    const state = qc.getQueryState<SchedulesAnswer>(scheduleKeys.list(h.host));
+    if (state?.data?.timeZone) zones.set(h.host, state.data.timeZone);
+    if (isOlderPeer(state?.error, h.host)) older.add(h.host);
   }
-  const targets = moveTargets(s, from, hosts, zones, new Date());
-  // The command is what a node lacks once it is online, read and maps the project: Sync fixes that.
+  const targets = moveTargets(s, from, hosts, zones, new Date(), older);
+  // The command is what a node lacks once it is online, read, current and maps the project: Sync fixes that.
   const lacksCommand = (host: string | null) => {
     const h = hosts.find((x) => x.host === host);
-    return !!h && h.online && h.commands !== null && h.projects.includes(s.project);
+    return !!h && h.online && h.commands !== null && !older.has(host) && h.projects.includes(s.project);
   };
 
   return (

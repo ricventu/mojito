@@ -62,6 +62,11 @@ describe("moveTargets", () => {
     const t = moveTargets(sched(), null, hosts, zones, now);
     expect(t.map((x) => x.unavailable)).toEqual(["offline", "offline", "no Web here", "no Clean here"]);
   });
+  it("says a host whose schedules answered a 404 runs an older Mojito", () => {
+    const hosts = [host(null, [cmd()]), host("mac", [cmd()]), host("box", [cmd()], { online: false })];
+    const t = moveTargets(sched(), null, hosts, zones, now, new Set(["mac", "box"]));
+    expect(t.map((x) => x.unavailable)).toEqual(["runs an older Mojito", "offline"]);
+  });
   it("notes a command that differs", () => {
     const hosts = [host(null, [cmd()]), host("mac", [cmd({ prompt: "b", editedAt: "2026-11-28T10:00:00Z" })])];
     expect(moveTargets(sched(), null, hosts, zones, now)[0].note).toBe("Clean differs here (edited 28 Nov)");

@@ -161,8 +161,13 @@ export function conflictsLeftNote(rows: SyncRow[]): string | null {
   return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} differ — sync them one by one`;
 }
 
-/** A peer on an older Mojito answers the relay's catch-all 404 to `/api/commands/sync`. */
+export const OLDER_MOJITO = "runs an older Mojito";
+
+/** A peer on an older Mojito answers the relay's catch-all 404 to a route it does not have. */
+export const isOlderPeer = (e: unknown, host: string | null): boolean =>
+  host !== null && e instanceof ApiError && e.status === 404;
+
 export function syncError(e: unknown, host: string | null): string {
-  if (host !== null && e instanceof ApiError && e.status === 404) return "runs an older Mojito";
+  if (isOlderPeer(e, host)) return OLDER_MOJITO;
   return e instanceof Error ? e.message : "unknown error";
 }

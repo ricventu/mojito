@@ -1,6 +1,6 @@
 import type { ScheduleRun, ScheduleView } from "@mojito/shared";
 import { commandsFor, syncedFieldsEqual } from "@mojito/shared";
-import { editedLabel, syncError, type HostCommands } from "@/lib/commandSync";
+import { editedLabel, OLDER_MOJITO, syncError, type HostCommands } from "@/lib/commandSync";
 import { hostApi } from "@/lib/host";
 
 export const schedulesPath = "/api/schedules";
@@ -52,13 +52,17 @@ export interface MoveTarget {
   note: string | null;
 }
 
-/** Every host but the source, each with why it cannot take the schedule and what to know if it can. */
+/**
+ * Every host but the source, each with why it cannot take the schedule and what to know if it can.
+ * `older` = the hosts whose schedules list answered the relay's catch-all 404: no schedules there.
+ */
 export function moveTargets(
   s: ScheduleView,
   from: string | null,
   hosts: HostCommands[],
   zones: Map<string | null, string>,
   now: Date,
+  older: ReadonlySet<string | null> = new Set(),
 ): MoveTarget[] {
   const source = hosts.find((h) => h.host === from)?.commands?.find((c) => c.id === s.commandId) ?? null;
   const fromZone = zones.get(from);
@@ -67,6 +71,7 @@ export function moveTargets(
     .map((h) => {
       const base = { host: h.host, name: h.name };
       if (!h.online || h.commands === null) return { ...base, unavailable: "offline", note: null };
+      if (older.has(h.host)) return { ...base, unavailable: OLDER_MOJITO, note: null };
       if (!h.projects.includes(s.project)) return { ...base, unavailable: `no ${s.project} here`, note: null };
       const mine = commandsFor(h.commands, s.project).find((c) => c.id === s.commandId);
       if (!mine) return { ...base, unavailable: `no ${s.command?.name ?? s.commandId} here`, note: null };

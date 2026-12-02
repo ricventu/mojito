@@ -59,7 +59,15 @@ export const COMMAND_ICON_COMPONENTS: Record<CommandIcon, LucideIcon> = {
   settings: Settings,
 };
 
+/**
+ * The icon's component, `Zap` for a name this build lacks: a peer on another build sends its own
+ * icons (`GET /api/schedules` passes them through), and an undefined component throws in React.
+ */
+export function commandIconComponent(icon: string): LucideIcon {
+  return Object.hasOwn(COMMAND_ICON_COMPONENTS, icon) ? COMMAND_ICON_COMPONENTS[icon as CommandIcon] : Zap;
+}
+
 export function CommandIconView({ icon, size = 16 }: { icon: CommandIcon; size?: number }) {
-  const Icon = COMMAND_ICON_COMPONENTS[icon];
+  const Icon = commandIconComponent(icon);
   return <Icon size={size} />;
 }

@@ -6,7 +6,7 @@ import { entryScript, hasNewBuild } from "@/lib/appUpdate";
 import { openEventStream, type EventSocket } from "@/lib/eventStream";
 import { removeById, upsertById } from "@/lib/eventCache";
 import { replacePeer } from "@/lib/peers";
-import { commandsMutationKey, favoritesMutationKey, qk, scheduleKeys } from "@/lib/queryKeys";
+import { commandKeys, commandsMutationKey, favoritesMutationKey, qk, scheduleKeys } from "@/lib/queryKeys";
 import { getToken, subscribeToken } from "@/lib/token";
 
 function applyEvent(qc: QueryClient, e: MojitoEvent) {
@@ -25,8 +25,11 @@ function applyEvent(qc: QueryClient, e: MojitoEvent) {
     case "settings.updated":
       // While favourites or commands writes are queued, each one's own echo would refetch a
       // list the next write already supersedes; each queue re-reads the settings once it drains.
+      // This node's commands list goes with them, so its sync chips follow another device's edit
+      // or a peer's sync into this node.
       if (qc.isMutating({ mutationKey: favoritesMutationKey }) === 0 && qc.isMutating({ mutationKey: commandsMutationKey }) === 0) {
         void qc.invalidateQueries({ queryKey: qk.settings });
+        void qc.invalidateQueries({ queryKey: commandKeys.list(null) });
       }
       break;
     case "tickets.changed":

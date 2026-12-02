@@ -6,6 +6,7 @@ import {
   compareCommands,
   conflictsLeftNote,
   editedLabel,
+  isOlderPeer,
   syncAllWrites,
   syncChip,
   syncError,
@@ -118,6 +119,12 @@ describe("syncError", () => {
   it("names an older peer", () => {
     expect(syncError(new ApiError(404, "not found", { error: "not found" }), "mac")).toBe("runs an older Mojito");
     expect(syncError(new ApiError(409, "Lint changed on mac, check again", null), "mac")).toBe("Lint changed on mac, check again");
+  });
+  it("isOlderPeer: a peer's 404 only", () => {
+    expect(isOlderPeer(new ApiError(404, "x", null), "mac")).toBe(true);
+    expect(isOlderPeer(new ApiError(404, "x", null), null)).toBe(false);
+    expect(isOlderPeer(new ApiError(409, "x", null), "mac")).toBe(false);
+    expect(isOlderPeer(new Error("x"), "mac")).toBe(false);
   });
 });
 
