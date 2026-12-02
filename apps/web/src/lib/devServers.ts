@@ -59,15 +59,6 @@ export function portUrl(p: DevServerPort, ctx: OpenContext): string | null {
   return host ? `http://${urlHost(host)}:${p.port}` : null;
 }
 
-/** A tap on Stop within this of arming it is a double-click's second half, not a confirmation. */
-export const STOP_CONFIRM_MIN_MS = 300;
-
-/** What a tap on Stop does: arm it, confirm it, or nothing (a double-click must not stop a server). */
-export function stopTap(armedAt: number | null, now: number): "arm" | "confirm" | "ignore" {
-  if (armedAt === null) return "arm";
-  return now - armedAt < STOP_CONFIRM_MIN_MS ? "ignore" : "confirm";
-}
-
 export function devServerStopPath(host: string | null, pid: number): string {
   return hostApi(host, `/api/devservers/${pid}/stop`);
 }

@@ -45,9 +45,10 @@ interface Props {
 export function ScheduleSheet({ edit, onClose }: Props) {
   const peers = usePeers();
   const projects = useProjects();
-  const { hosts: nodes } = useHostCommands();
+  const { hosts: nodes, loading } = useHostCommands();
   const qc = useQueryClient();
   const s = edit?.schedule;
+  /** The picked node's name; null = this node. */
   const [hostName, setHostName] = useState<string | null>(null);
   const [project, setProject] = useState(s?.project ?? "");
   const [commandId, setCommandId] = useState(s?.commandId ?? "");
@@ -60,16 +61,17 @@ export function ScheduleSheet({ edit, onClose }: Props) {
   const self = peers.data?.self ?? "";
   const selfProjects = (projects.data ?? []).map((p) => p.name);
   const hosts = freeLaunchHosts(null, self, selfProjects, peers.data?.peers ?? []);
-  const runnable = hosts.filter((h) => h.unavailable === null);
-  const picked = runnable.find((h) => h.name === hostName) ?? runnable[0];
+  // The pick is kept even when its node goes offline: falling back to another node would save there.
+  const picked = hostName === null ? hosts[0] : hosts.find((h) => h.name === hostName);
   const host = edit ? edit.host : (picked?.peer?.name ?? null);
+  const nodeProblem = edit ? null : !picked ? "Pick a node" : picked.unavailable && `${picked.name} is ${picked.unavailable}`;
   const node = nodes.find((n) => n.host === host);
   const nodeProjects = [...(node?.projects ?? [])].sort(byProjectName);
   const commands = node?.commands && nodeProjects.includes(project) ? commandsFor(node.commands, project) : [];
   const command = commands.find((c) => c.id === commandId);
   const zone = qc.getQueryData<SchedulesAnswer>(scheduleKeys.list(host))?.timeZone;
   const save = useSaveSchedule(host);
-  const valid = nodeProjects.includes(project) && command !== undefined && TIME.test(time);
+  const valid = !nodeProblem && nodeProjects.includes(project) && command !== undefined && TIME.test(time);
 
   const pickHost = (name: string) => {
     setHostName(name);
@@ -128,7 +130,7 @@ export function ScheduleSheet({ edit, onClose }: Props) {
             <Label htmlFor="schedule-project">Project</Label>
             <Select value={nodeProjects.includes(project) ? project : ""} onValueChange={pickProject}>
               <SelectTrigger id="schedule-project" className="w-full">
-                <SelectValue placeholder={nodeProjects.length ? "Pick a project" : "No projects on this node"} />
+                <SelectValue placeholder={loading ? "Loading…" : nodeProjects.length ? "Pick a project" : "No projects on this node"} />
               </SelectTrigger>
               <SelectContent>
                 {nodeProjects.map((p) => (
@@ -143,7 +145,7 @@ export function ScheduleSheet({ edit, onClose }: Props) {
             <Label htmlFor="schedule-command">Command</Label>
             <Select value={command ? command.id : ""} onValueChange={setCommandId} disabled={commands.length === 0}>
               <SelectTrigger id="schedule-command" className="w-full">
-                <SelectValue placeholder={project ? "No commands for this project" : "Pick a project first"} />
+                <SelectValue placeholder={loading ? "Loading…" : project ? "No commands for this project" : "Pick a project first"} />
               </SelectTrigger>
               <SelectContent>
                 {commands.map((c) => (
@@ -188,6 +190,7 @@ export function ScheduleSheet({ edit, onClose }: Props) {
             <Label htmlFor="schedule-enabled">Enabled</Label>
             <Switch id="schedule-enabled" checked={enabled} onCheckedChange={setEnabled} />
           </div>
+          {nodeProblem && <p className="text-sm text-danger">{nodeProblem}</p>}
           <Button type="submit" disabled={!valid || save.isPending}>
             {save.isPending ? "Saving…" : "Save"}
           </Button>

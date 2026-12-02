@@ -4,7 +4,8 @@ import type { DevServer } from "@mojito/shared";
 import { Button } from "@/components/ui/button";
 import { useStopDevServer } from "@/hooks/useDevServers";
 import { startedLabel } from "@/lib/board";
-import { openTargets, portText, portUrl, stopTap, type OpenContext } from "@/lib/devServers";
+import { confirmTap } from "@/lib/confirmTap";
+import { openTargets, portText, portUrl, type OpenContext } from "@/lib/devServers";
 import { cn } from "@/lib/utils";
 
 /** How long Stop waits for its confirming second tap. */
@@ -36,7 +37,7 @@ export function DevServerRow({ host, server: s, open }: Props) {
 
   const tap = () => {
     const now = Date.now();
-    const what = stopTap(armedAt, now);
+    const what = confirmTap(armedAt, now);
     if (what === "arm") return setArmedAt(now);
     if (what === "ignore") return;
     setArmedAt(null);

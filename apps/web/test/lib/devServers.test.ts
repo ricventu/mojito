@@ -1,7 +1,7 @@
 import type { DevServer } from "@mojito/shared";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/lib/api";
-import { devServerError, devServerStopPath, devServersView, openTargets, portText, stopTap } from "../../src/lib/devServers";
+import { devServerError, devServerStopPath, devServersView, openTargets, portText } from "../../src/lib/devServers";
 
 const server = (ports: DevServer["ports"]): DevServer => ({
   pid: 75966,
@@ -99,14 +99,6 @@ describe("devServerError", () => {
   it("names an older peer", () => {
     expect(devServerError(new ApiError(404, "not found", {}), "ai-tonic")).toBe("ai-tonic runs an older Mojito, update it to see its dev servers");
     expect(devServerError(new ApiError(404, "no dev server in process group 7", {}), "ai-tonic")).toBe("no dev server in process group 7");
-  });
-});
-
-describe("stopTap", () => {
-  it("arms on the first tap, ignores a double-click's second, confirms a later one", () => {
-    expect(stopTap(null, 1000)).toBe("arm");
-    expect(stopTap(1000, 1150)).toBe("ignore");
-    expect(stopTap(1000, 1400)).toBe("confirm");
   });
 });
 

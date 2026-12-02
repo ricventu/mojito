@@ -623,7 +623,7 @@ app's state, left in place.
   client can reach it, Open takes the first (`portUrl`/`openTargets`: a wildcard listener at the
   browser's hostname here, the peer url's hostname for a peer; a loopback one only from a browser on
   this machine, at `localhost` from `localhost`, else at its own address — Vite on macOS binds `::1`
-  only). Stop is two taps within 4 s, the second at least 300 ms after the first (`stopTap`: a
+  only). Stop is two taps within 4 s, the second at least 300 ms after the first (`confirmTap`, `lib/confirmTap.ts`: a
   double-click must not stop it — a stopped server cannot be started from here).
 - **Schedules page** (`/schedules`, `components/schedules`, `lib/schedules.ts`,
   `hooks/useSchedules.ts`): built like the Services page — entered from the sidebar header's
@@ -634,12 +634,14 @@ app's state, left in place.
   and every 30 s while visible, no retry; a peer's catch-all 404 reads "runs an older Mojito"
   (`scheduleError`). A row (`ScheduleRow`): the command's icon and name ("Command not found" in
   `text-danger`), project, `03:00 · Mon–Fri` (`daysLabel`), a switch (`useToggleSchedule`, held
-  while the list re-reads), the last outcome (`outcomeLabel`, its tone a token) with an Open link to
+  while the list re-reads; disabled on a "Command not found" row, whose every edit is a 404), the last outcome (`outcomeLabel`, its tone a token) with an Open link to
   its session while that node lists it (`qk.sessions` here, the peer snapshot's sessions there),
-  and a menu: Edit, Move to… (with peers), Delete — two taps: the item's first select is
-  `preventDefault`ed (the menu stays open) and reads "Tap again to delete" for 3 s.
+  and a menu: Edit, Move to… (with peers), Delete — two taps (`confirmTap`, as Stop): the first select is
+  `preventDefault`ed (the menu stays open) and reads "Tap again to delete" for 3 s; a double-click
+  never deletes.
   `ScheduleSheet` (New / Edit): Node (`freeLaunchHosts` with no project — the project follows the
-  node, so only an offline peer is disabled; fixed in Edit, moving is its own action), Project (the
+  node, so only an offline peer is disabled; a pick that goes offline is kept and Save refused with
+  why, never a fallback to another node; fixed in Edit, moving is its own action), Project (the
   node's), Command (`commandsFor` the node's list from `useHostCommands`), a read-only `Runs with
   <model> · <effort>` (` · worktree`), Time (`<Input type="time">`, the node's zone beside it),
   Days (Mon…Sun toggles kept as tapped, `canonicalDays` on save), Enabled. `MoveScheduleSheet`:

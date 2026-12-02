@@ -12,6 +12,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useRemoveSchedule, useToggleSchedule } from "@/hooks/useSchedules";
 import { CommandIconView } from "@/lib/commandIcons";
+import { confirmTap } from "@/lib/confirmTap";
 import { sessionHref } from "@/lib/host";
 import { daysLabel, outcomeLabel } from "@/lib/schedules";
 import { cn } from "@/lib/utils";
@@ -37,17 +38,19 @@ interface Props {
 export function ScheduleRow({ host, schedule: s, timeZone, sessionListed, onEdit, onMove }: Props) {
   const toggle = useToggleSchedule(host);
   const remove = useRemoveSchedule(host);
-  const [confirming, setConfirming] = useState(false);
+  /** When Delete was armed; null = not armed. */
+  const [armedAt, setArmedAt] = useState<number | null>(null);
+  const confirming = armedAt !== null;
   const outcome = outcomeLabel(s.lastRun, timeZone);
   const name = s.command?.name ?? "Command not found";
   // The toggle's hook stays pending until the list is re-read, so the switch never flips back mid-way.
   const enabled = toggle.isPending ? !toggle.variables.enabled : s.enabled;
 
   useEffect(() => {
-    if (!confirming) return;
-    const timer = setTimeout(() => setConfirming(false), CONFIRM_MS);
+    if (armedAt === null) return;
+    const timer = setTimeout(() => setArmedAt(null), CONFIRM_MS);
     return () => clearTimeout(timer);
-  }, [confirming]);
+  }, [armedAt]);
 
   return (
     <li className="flex items-center gap-2 py-2.5 pr-1 pl-2">
@@ -71,13 +74,19 @@ export function ScheduleRow({ host, schedule: s, timeZone, sessionListed, onEdit
           )}
         </span>
       </div>
+      {/* A broken row cannot be switched: the node refuses any edit naming a command it does not offer. */}
       <Switch
         checked={enabled}
-        disabled={toggle.isPending}
-        aria-label={`${s.command?.name ?? s.commandId} at ${s.time} ${enabled ? "on" : "off"}`}
+        disabled={toggle.isPending || !s.command}
+        title={s.command ? undefined : "Command not found: edit or delete it"}
+        aria-label={
+          s.command
+            ? `${s.command.name} at ${s.time} ${enabled ? "on" : "off"}`
+            : `Command not found at ${s.time}: edit or delete it`
+        }
         onCheckedChange={() => toggle.mutate(s)}
       />
-      <DropdownMenu onOpenChange={(open) => !open && setConfirming(false)}>
+      <DropdownMenu onOpenChange={(open) => !open && setArmedAt(null)}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label={`Actions for ${name} at ${s.time}`}>
             <EllipsisVertical size={16} />
@@ -96,11 +105,13 @@ export function ScheduleRow({ host, schedule: s, timeZone, sessionListed, onEdit
             variant="destructive"
             disabled={remove.isPending}
             onSelect={(e) => {
-              // The first tap only arms it, and keeps the menu open for the second.
-              if (!confirming) {
-                e.preventDefault();
-                setConfirming(true);
-              } else remove.mutate(s.id);
+              // The first tap only arms it and keeps the menu open for the second; a double-click's
+              // second half is ignored, since a deleted schedule cannot be brought back.
+              const now = Date.now();
+              const what = confirmTap(armedAt, now);
+              if (what === "confirm") return remove.mutate(s.id);
+              e.preventDefault();
+              if (what === "arm") setArmedAt(now);
             }}
           >
             <Trash2 size={16} /> {confirming ? "Tap again to delete" : "Delete"}
