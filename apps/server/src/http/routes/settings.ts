@@ -1,6 +1,6 @@
 import { SettingsBody, stampEdits } from "@mojito/shared";
 import { Hono } from "hono";
-import type { AppDeps } from "../app";
+import { stampTime, type AppDeps } from "../app";
 import { parseBody } from "../body";
 
 export function settingsRoutes(deps: AppDeps): Hono {
@@ -11,9 +11,8 @@ export function settingsRoutes(deps: AppDeps): Hono {
       if (!body.ok) return c.json({ error: body.error }, 400);
       // The server owns a command's edit date (the sync compares them): one a client sends is dropped.
       const { commands } = body.data;
-      deps.settings.set(
-        commands ? { ...body.data, commands: stampEdits(deps.settings.get().commands, commands, new Date((deps.now ?? Date.now)()).toISOString()) } : body.data,
-      );
+      const stamped = commands ? { ...body.data, commands: stampEdits(deps.settings.get().commands, commands, stampTime(deps)) } : body.data;
+      deps.settings.set(stamped);
       deps.bus.emit({ type: "settings.updated" });
       return c.json(deps.settings.get());
     });

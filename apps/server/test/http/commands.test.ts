@@ -201,6 +201,14 @@ describe("POST /api/commands/sync", () => {
     expect(updates(ctx)).toBe(0);
   });
 
+  it("refuses a command that no longer exists", async () => {
+    const ctx = setup();
+    const res = await sync(ctx, { upsert: [], remove: [lint.id], expected: { [lint.id]: lint } });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: `${lint.id} changed on box, check again` });
+    expect(updates(ctx)).toBe(0);
+  });
+
   it("refuses a name another command holds", async () => {
     const ctx = setup();
     ctx.settings.setCommands({ items: [lint], removed: [] });

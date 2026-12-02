@@ -128,3 +128,8 @@ export function createApp(deps: AppDeps): Hono {
 
   return app;
 }
+
+/** The moment a write is stamped with, as the ISO string a command's `editedAt` holds. */
+export function stampTime(deps: Pick<AppDeps, "now">): string {
+  return new Date((deps.now ?? Date.now)()).toISOString();
+}

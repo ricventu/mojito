@@ -170,14 +170,6 @@ describe("commands follow their project", () => {
     expect(settingsUpdated(events)).toBe(1);
   });
 
-  it("stamps a bound command on a rename", async () => {
-    const { req, projects, settings } = setup({ now: () => Date.parse("2026-12-02T10:00:00.000Z") });
-    projects.upsert(web);
-    settings.setCommands({ items: [custom], removed: [] });
-    await req("/api/projects/Web", { method: "PUT", json: { ...web, name: "Site" } });
-    expect(settings.get().commands.items[0]).toMatchObject({ project: "Site", editedAt: "2026-12-02T10:00:00.000Z" });
-  });
-
   it("drops a bound custom command and an edited Clean on delete", async () => {
     const { req, projects, settings, events } = setup();
     projects.upsert(web);

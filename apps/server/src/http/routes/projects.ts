@@ -3,7 +3,7 @@ import { isAbsolute } from "node:path";
 import { ProjectBody, removeCommandsProject, renameCommandsProject, stampEdits, type CommandsSetting } from "@mojito/shared";
 import { Hono } from "hono";
 import { expandHome } from "../../homePath";
-import type { AppDeps } from "../app";
+import { stampTime, type AppDeps } from "../app";
 import { parseBody } from "../body";
 
 /**
@@ -30,7 +30,7 @@ export function projectRoutes(deps: AppDeps): Hono {
   const updateCommands = (next: (s: CommandsSetting) => CommandsSetting) => {
     const before = deps.settings.get().commands;
     // Stamped like a settings write: a rename is an edit the sync must see, a removal's `excluded` cleanup is not.
-    const after = stampEdits(before, next(before), new Date((deps.now ?? Date.now)()).toISOString());
+    const after = stampEdits(before, next(before), stampTime(deps));
     if (JSON.stringify(after) === JSON.stringify(before)) return;
     deps.settings.setCommands(after);
     deps.bus.emit({ type: "settings.updated" });
