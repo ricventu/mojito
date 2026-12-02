@@ -29,7 +29,7 @@ export function writeTheme(theme: Theme, storage: Pick<Storage, "setItem"> | und
  * The browser's own chrome for each theme (`<meta name="theme-color">`: Android's toolbar, an
  * installed app's title bar): the theme's `--background`.
  */
-export const THEME_COLORS: Record<Theme, string> = { dark: "#0a0a0a", light: "#ffffff" };
+export const THEME_COLORS: Record<Theme, string> = { dark: "#09100d", light: "#f7fbf6" };
 
 let shown: Theme = DEFAULT_THEME;
 const listeners = new Set<() => void>();

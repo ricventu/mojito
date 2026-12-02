@@ -444,7 +444,11 @@ app's state, left in place.
   A ticket's status is a filled pill (`StatusBadge`): violet In Review, blue In Progress, neutral
   otherwise — emerald, sky, amber and red mean a session's state, always through the `index.css`
   tokens (`text-success`/`info`/`warning`/`danger`, the `attention` fill), which keep 4.5:1 in both
-  themes; never a raw palette class. A label stays an outline pill
+  themes; never a raw palette class. The rest of the palette (`index.css`, chosen 2026-12-02) is
+  "Mojito": neutrals tinted mint, and **lime** as the one accent (`primary`, `ring`, `selection`):
+  the primary action (the toolbar's + Ticket, Launch, Save), focus, a selected row, an active
+  favourite, a switch — never a state. The theme-color (`THEME_COLORS`, `index.html`, the manifest)
+  and the terminal's background (`#09100d`) follow the dark `--background`. A label stays an outline pill
   with a dot in its Linear colour (RIC-608: `TicketSummary.labelColors`, optional for older
   peers, `#rrggbb` only — checked on the server and again by `lib/labels.ts`, it reaches a style).
   Priority (RIC-610, `lib/priority.ts`, `PRIORITIES` in shared, `PriorityIcon`): within each status,

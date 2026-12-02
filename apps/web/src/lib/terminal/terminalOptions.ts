@@ -50,6 +50,6 @@ export function terminalOptions(): ITerminalOptions {
     macOptionClickForcesSelection: true,
     fontSize: 13,
     fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace',
-    theme: { background: "#08090a", foreground: "#c9d1d9", cursor: "#5ce08a" },
+    theme: { background: "#09100d", foreground: "#c9d1d9", cursor: "#5ce08a" },
   };
 }

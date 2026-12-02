@@ -54,7 +54,8 @@ export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props
             </Link>
           </Button>
         )}
-        <Button variant="outline" size="sm" onClick={onNewTicket}>
+        {/* The board's one primary action: the accent's. */}
+        <Button size="sm" onClick={onNewTicket}>
           <Plus size={14} /> Ticket
         </Button>
         <Button variant="outline" size="sm" onClick={onNewSession}>

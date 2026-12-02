@@ -112,9 +112,9 @@ function ProjectRailRow({
   return (
     <li
       className={cn(
-        // `--row-fill` is the row's hover fill, which the actions lie on.
+        // `--row-fill` is the row's hover fill, which the actions lie on: the accent's selection when filtered.
         "group/rail-row relative flex min-h-9 items-center gap-2 rounded-md px-2 [--row-fill:var(--color-muted)] hover:bg-(--row-fill) pointer-coarse:flex-wrap pointer-coarse:py-1",
-        selected && "bg-(--row-fill)",
+        selected && "bg-(--row-fill) [--row-fill:var(--color-selection)]",
       )}
     >
       <button
