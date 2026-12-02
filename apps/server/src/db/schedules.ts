@@ -23,12 +23,22 @@ function parseJson<T>(text: string | null, fallback: T): T {
   }
 }
 
+/**
+ * The weekdays, kept only when they are a list: a column that parses to anything else would throw
+ * out of `isDue`, outside `fireDue`'s per-schedule guard, and stop every schedule on every tick.
+ */
+function readDays(text: string): number[] {
+  const days = parseJson<unknown>(text, []);
+  if (!Array.isArray(days)) return [];
+  return days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6);
+}
+
 const toSchedule = (r: Row): Schedule => ({
   id: r.id,
   project: r.project,
   commandId: r.command_id,
   time: r.time,
-  days: parseJson<number[]>(r.days, []),
+  days: readDays(r.days),
   enabled: r.enabled === 1,
   createdAt: r.created_at,
   lastRun: parseJson<ScheduleRun | null>(r.last_run, null),
@@ -50,11 +60,12 @@ export class SchedulesRepo {
     return (this.db.prepare("SELECT COUNT(*) AS n FROM schedules").get() as { n: number }).n;
   }
 
-  insert(s: Schedule): void {
+  /** `firedMinute` seeds `claimMinute`'s key: that minute counts as already fired. */
+  insert(s: Schedule, firedMinute: string | null = null): void {
     this.db
       .prepare(
-        `INSERT INTO schedules (id, project, command_id, time, days, enabled, created_at, last_run)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO schedules (id, project, command_id, time, days, enabled, created_at, last_run, last_fired)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         s.id,
@@ -65,6 +76,7 @@ export class SchedulesRepo {
         s.enabled ? 1 : 0,
         s.createdAt,
         s.lastRun ? JSON.stringify(s.lastRun) : null,
+        firedMinute,
       );
   }
 

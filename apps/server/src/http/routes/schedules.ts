@@ -11,6 +11,7 @@ import {
 } from "@mojito/shared";
 import { Hono } from "hono";
 import type { AppDeps } from "../app";
+import { localMinute } from "../../schedules/scheduler";
 import { parseBody } from "../body";
 
 /**
@@ -21,8 +22,10 @@ import { parseBody } from "../body";
 export function scheduleRoutes(deps: AppDeps): Hono {
   const commandsOf = (project: string) => commandsFor(effectiveCommands(deps.settings.get().commands), project);
 
+  // A project no longer mapped here names no command either: `commandsFor` offers an "All projects"
+  // command on any name, so the lookup alone would show healthy a schedule that can only fail.
   const view = (s: Schedule): ScheduleView => {
-    const found = commandsOf(s.project).find((c) => c.id === s.commandId);
+    const found = deps.projects.get(s.project) ? commandsOf(s.project).find((c) => c.id === s.commandId) : undefined;
     return { ...s, command: found ? { name: found.name, icon: found.icon } : null };
   };
 
@@ -50,13 +53,16 @@ export function scheduleRoutes(deps: AppDeps): Hono {
       const absent = missing(body.data);
       if (absent) return c.json({ error: absent }, 404);
       if (deps.schedules.count() >= SCHEDULES_MAX) return c.json({ error: `at most ${SCHEDULES_MAX} schedules` }, 409);
+      const now = new Date((deps.now ?? Date.now)());
       const schedule: Schedule = {
         ...body.data,
         id: `sch-${randomBytes(4).toString("hex")}`,
-        createdAt: new Date((deps.now ?? Date.now)()).toISOString(),
+        createdAt: now.toISOString(),
         lastRun: null,
       };
-      deps.schedules.insert(schedule);
+      // Its own minute counts as fired: one created, or moved here, at 03:00:30 for 03:00 must not
+      // run at once (a move would run it twice, once on each node). It waits for the next day.
+      deps.schedules.insert(schedule, localMinute(now).key);
       changed();
       return c.json({ schedule: view(schedule) }, 201);
     })

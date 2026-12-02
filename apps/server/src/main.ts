@@ -98,7 +98,7 @@ async function main(): Promise<void> {
   );
   if (cfg.peers.length > 0) console.log(`peers: ${cfg.peers.map((p) => `${p.name} (${p.url})`).join(", ")}`);
 
-  // Once a minute it fires the schedules that are due (schedules/scheduler.ts).
+  // Every 15 s it fires the schedules due in the current minute, each once (schedules/scheduler.ts).
   const stopScheduler = startScheduler({ schedules, settings, launch, bus, now: () => new Date() });
 
   const webDist = join(cfg.repoRoot, "apps", "web", "dist");

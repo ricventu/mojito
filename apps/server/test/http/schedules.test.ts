@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import type { ScheduleView } from "@mojito/shared";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ScheduleView, SessionMeta } from "@mojito/shared";
+import { fireDue } from "../../src/schedules/scheduler";
 import { setup } from "./setup";
 
 const web = { name: "Web", path: "/repo/web", teamKey: "RIC" };
@@ -12,7 +13,17 @@ function ready() {
 }
 const post = (s: ReturnType<typeof ready>, path: string, json?: unknown) => s.req(path, { method: "POST", json });
 
+afterEach(() => vi.restoreAllMocks());
+
 describe("schedule routes", () => {
+  it("names no command once the project is no longer mapped here", async () => {
+    const s = ready();
+    expect((await post(s, "/api/schedules", body)).status).toBe(201);
+    s.projects.remove("Web");
+    const answer = (await (await s.req("/api/schedules")).json()) as { schedules: ScheduleView[] };
+    expect(answer.schedules[0]?.command).toBeNull();
+  });
+
   it("creates a schedule and names its command", async () => {
     const s = ready();
     const res = await post(s, "/api/schedules", body);
@@ -22,6 +33,21 @@ describe("schedule routes", () => {
     expect(schedule.command).toEqual({ name: "Clean", icon: "brush-cleaning" });
     expect(schedule.lastRun).toBeNull();
     expect(s.events).toContainEqual({ type: "schedules.changed" });
+  });
+
+  it("a schedule created in its own minute waits for the next day", async () => {
+    const created = new Date(2026, 11, 3, 3, 0, 30); // local, like the scheduler's clock
+    const s = setup({ now: () => created.getTime() });
+    s.projects.upsert(web);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    expect((await post(s, "/api/schedules", { ...body, days: [] })).status).toBe(201);
+    const run = vi.fn(async () => ({ ok: true as const, session: { id: "mj-web-clean" } as SessionMeta, alreadyOpen: false }));
+    const tick = (at: Date) =>
+      fireDue({ schedules: s.deps.schedules, settings: s.settings, launch: s.launch, bus: s.bus, now: () => at, run });
+    await tick(new Date(2026, 11, 3, 3, 0, 45));
+    expect(run).not.toHaveBeenCalled();
+    await tick(new Date(2026, 11, 4, 3, 0, 10));
+    expect(run).toHaveBeenCalledOnce();
   });
 
   it("404s an unmapped project and a command not offered there", async () => {

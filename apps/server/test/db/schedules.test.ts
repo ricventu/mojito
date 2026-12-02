@@ -81,4 +81,15 @@ describe("SchedulesRepo", () => {
     db.prepare("UPDATE schedules SET days = 'x', last_run = 'y'").run();
     expect(repo.list()[0]).toMatchObject({ days: [], lastRun: null });
   });
+
+  it("reads days that parse but are no list of weekdays as every day's []", () => {
+    const { db, repo } = setup();
+    repo.insert(sample());
+    for (const days of ['{"a":1}', "5", "null", '"mon"']) {
+      db.prepare("UPDATE schedules SET days = ?").run(days);
+      expect(repo.list()[0]?.days, days).toEqual([]);
+    }
+    db.prepare("UPDATE schedules SET days = ?").run('[1, 7, -1, 2.5, "3", 6, 0]');
+    expect(repo.list()[0]?.days).toEqual([1, 6, 0]);
+  });
 });
