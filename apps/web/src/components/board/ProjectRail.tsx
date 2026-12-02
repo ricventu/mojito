@@ -1,26 +1,17 @@
 import { useState } from "react";
-import { Ellipsis, FileText, GitGraph, Plus, Settings2, SquareTerminal } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Link } from "react-router";
 import { effectiveCommands, type Command } from "@mojito/shared";
 import { RunCommandSheet } from "@/components/sheets/RunCommandSheet";
 import { statusClass } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useSettings } from "@/hooks/useSettings";
 import type { RailRow } from "@/lib/board";
-import { CommandIconView } from "@/lib/commandIcons";
 import { boardClean, menuCommands } from "@/lib/commands";
-import { docsHref } from "@/lib/docs/url";
-import { gitHref } from "@/lib/git/url";
 import { cn } from "@/lib/utils";
 import { CommandButton } from "./CommandButton";
 import { GitButtons } from "./GitButtons";
+import { ProjectMenu } from "./ProjectMenu";
 
 /**
  * A row's actions lie over its counts on a hover, a keyboard focus inside the row, or while its menu
@@ -147,44 +138,13 @@ function ProjectRailRow({
       <div className={ACTIONS}>
         <GitButtons project={project} />
         {clean && <CommandButton project={project} command={clean} onRun={setRunning} />}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label={`More for ${project}`} title="More">
-              <Ellipsis size={16} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => onNewTicket(project)}>
-              <Plus size={16} /> New ticket
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onNewSession(project)}>
-              <SquareTerminal size={16} /> New session
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link to={gitHref(project)}>
-                <GitGraph size={16} /> Git graph
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link to={docsHref(project)}>
-                <FileText size={16} /> Docs
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {menuCommands(commands, project).map((c) => (
-              <DropdownMenuItem key={c.id} onSelect={() => setRunning(c)}>
-                <CommandIconView icon={c.icon} />
-                {c.name}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuItem asChild>
-              <Link to="/settings#commands">
-                <Settings2 size={16} /> Manage commands
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ProjectMenu
+          project={project}
+          commands={menuCommands(commands, project)}
+          onRun={setRunning}
+          onNewTicket={onNewTicket}
+          onNewSession={onNewSession}
+        />
       </div>
       {running && <RunCommandSheet project={project} command={running} onClose={() => setRunning(null)} />}
     </li>

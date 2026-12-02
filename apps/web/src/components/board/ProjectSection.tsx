@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, FileText, GitGraph, Plus, SquareTerminal } from "lucide-react";
-import { Link } from "react-router";
+import { ChevronRight, Plus, SquareTerminal } from "lucide-react";
 import { effectiveCommands, type Command, type SessionMeta, type TicketSummary } from "@mojito/shared";
 import { RunCommandSheet } from "@/components/sheets/RunCommandSheet";
 import { Button } from "@/components/ui/button";
@@ -8,13 +7,10 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { useSettings } from "@/hooks/useSettings";
 import type { BoardSection } from "@/lib/board";
 import { boardClean, menuCommands } from "@/lib/commands";
-import { docsHref } from "@/lib/docs/url";
-import { gitHref } from "@/lib/git/url";
 import { BoardTicketCard } from "./BoardTicketCard";
 import { CommandButton } from "./CommandButton";
-import { CommandsMenu } from "./CommandsMenu";
-import { GitButtons } from "./GitButtons";
 import { LooseSessions } from "./LooseSessions";
+import { ProjectMenu } from "./ProjectMenu";
 
 interface Props {
   section: BoardSection;
@@ -52,39 +48,32 @@ export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket
 
   return (
     <section className="flex flex-col gap-2">
-      {/* No gap on a phone: six 40px touch targets side by side still leave the name room at 375px. */}
-      <header className="flex items-center sm:gap-2">
+      {/*
+        * Three actions at most: Clean (its badge counts what is left to clean), + New ticket, and the
+        * project's menu for the rest (New session, Pull, Push, Git graph, Docs, the commands) —
+        * the same menu as the desk's rail. General has only New session.
+        */}
+      <header className="flex items-center gap-1">
         <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{name}</h2>
-        {project !== null && (
-          <Button asChild variant="ghost" size="icon-sm" className="hidden sm:inline-flex">
-            <Link to={gitHref(project)} aria-label={`Git graph of ${project}`} title="Git graph">
-              <GitGraph size={16} />
-            </Link>
+        {project !== null ? (
+          <>
+            {clean && <CommandButton project={project} command={clean} onRun={setRunning} />}
+            <Button variant="ghost" size="icon-sm" aria-label={`New ticket in ${name}`} title="New ticket" onClick={() => onNewTicket(project)}>
+              <Plus size={16} />
+            </Button>
+            <ProjectMenu
+              project={project}
+              commands={menuCommands(commands, project)}
+              onRun={setRunning}
+              onNewSession={onNewSession}
+              sync
+            />
+          </>
+        ) : (
+          <Button variant="ghost" size="icon-sm" aria-label={`New session in ${name}`} title="New session" onClick={() => onNewSession()}>
+            <SquareTerminal size={16} />
           </Button>
         )}
-        {project !== null && (
-          <Button asChild variant="ghost" size="icon-sm" className="hidden sm:inline-flex">
-            <Link to={docsHref(project)} aria-label={`Docs of ${project}`} title="Docs">
-              <FileText size={16} />
-            </Link>
-          </Button>
-        )}
-        {project !== null && <GitButtons project={project} />}
-        {project !== null && clean && <CommandButton project={project} command={clean} onRun={setRunning} />}
-        {project !== null && <CommandsMenu project={project} commands={menuCommands(commands, project)} onRun={setRunning} />}
-        {project !== null && (
-          <Button variant="ghost" size="icon-sm" aria-label={`New ticket in ${name}`} onClick={() => onNewTicket(project)}>
-            <Plus size={16} />
-          </Button>
-        )}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`New session in ${name}`}
-          onClick={() => onNewSession(project ?? undefined)}
-        >
-          <SquareTerminal size={16} />
-        </Button>
       </header>
 
       {section.active.length > 0 && <ul className="flex flex-col gap-2">{section.active.map(card)}</ul>}

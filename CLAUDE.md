@@ -457,13 +457,16 @@ app's state, left in place.
   and in Backlog, tickets go Urgent → High → Medium → Low → No priority, then by number — always,
   no sort switch. The card shows a neutral mark before the id (none for No priority); the ticket
   sheet's priority pill beside the status sets it on Linear (optimistic, rolled back on refusal).
-- Project header: Pull / Push icons (`GitButtons`, `lib/gitSync.ts`) — a toast, or on a conflict
-  the git session's terminal (pushed, from the board). Then Clean, the default command, as its
+- Project header (the list's `ProjectSection`): three actions at most — Clean, + New ticket and the
+  project's ⋯ menu (`ProjectMenu`, shared with the desk's rail: New session, Pull and Push with
+  `sync`, Git graph, Docs, the other commands, Manage commands); General has only New session.
+  Pull / Push (`useGitSync`, `lib/gitSync.ts`; buttons on the rail, `GitButtons`) — a toast, or on
+  a conflict the git session's terminal (pushed, from the board). Clean, the default command, as its
   own button (`CommandButton`, `lib/commands.ts`: `boardClean`) when it is offered to the
   project; its badge is the linked worktree count (hidden
   at 0, `9+`), `worktreeKey(project)` under `qk.worktrees` (re-read on reconnect) with a 30 s
   `refetchInterval` — worktrees come and go with sessions, which emit nothing about them. Every
-  other command is in a commands menu (`CommandsMenu`, `menuCommands`). Either opens the command's
+  other command is in that menu (`menuCommands`). Either opens the command's
   **run sheet** (RIC-622, `sheets/RunCommandSheet.tsx`, held by `ProjectSection` outside the menu):
   its prompt (read-only, clamped), Run on (`freeLaunchHosts` for the project, with peers: every
   host listed, one that cannot run it disabled with why), Model / Effort, "Work in a worktree" —
@@ -471,7 +474,6 @@ app's state, left in place.
   (`commandRunPath` through `hostApi`; the session into `qk.sessions`/`qk.peers`, toast
   "Started"/"is already open" naming a peer, then its terminal; a 409 with `sessionId` offers
   Open; an older peer's catch-all 404 reads "runs an older Mojito", `commandRunError`).
-  Below `sm` Git graph and Docs move into that menu too, so the header fits 320px.
 - **Git graph page** (RIC-505, `/git/:project`, `components/git`, `lib/git`, `hooks/useGitGraph.ts`):
   `ticket`/`commit`/`file`/`from` are the only view state (`lib/git/url.ts` is the one codec —
   `gitHref` for entry points, `parseGitSearch` drops what makes no sense). Entry points: project
