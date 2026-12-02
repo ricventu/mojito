@@ -511,13 +511,18 @@ app's state, left in place.
   locale (favourites compare as strings across devices), and so do its labels; display order (sections, sidebar,
   sheet) is `byProjectName`, `localeCompare(b, "en")`. The search field keeps a local draft: react-router 8 applies
   navigations asynchronously in a transition, so a url-controlled input loses caret and
-  keystrokes. `filterBoard` runs after `groupBoard`: a project filter drops General, a status,
+  keystrokes. Search is the least used control, so it never takes a row (`FilterBar`, laid in
+  `Toolbar`'s row): from `lg` the toolbar is one line — host, favourite chips, a compact search
+  that widens while focused, Filter, the actions; below `lg` the filters wrap to a line of their
+  own where search is an icon that opens the field in place of the chips (focused within the tap,
+  `flushSync`, for iOS's keyboard; kept open while it holds a search). `/` focuses it unless
+  something editable, a dialog or a menu has the keyboard; Escape leaves it. `filterBoard` runs after `groupBoard`: a project filter drops General, a status,
   priority or label filter drops loose sessions (they have neither); a status filter drops statuses outside `FILTER_STATUSES` (workflow order, Backlog →
   In Review, the sheet's and the url's; a favourite saved in another order still matches, being
   re-canonicalised); Backlog opens (`backlogOpen`) when selected or a priority, label, `q` or `live` is set, so a
   filter never hides a match in a closed group. `lib/boardReturn.ts` keeps the last board search in `sessionStorage` (per tab) for the
   terminal's Board link, best effort.
-- **Favourites** (`lib/favorites.ts`, `hooks/useFavorites.ts`): chips under the search row
+- **Favourites** (`lib/favorites.ts`, `hooks/useFavorites.ts`): chips in the toolbar's filters
   (tap the active one = clear), saved from the filter sheet (a same-name save replaces in
   place), managed in the Settings `FavoritesCard`. RIC-579: the name field comes filled with
   `favoriteName` (the filters in canonical order, `·`-joined, > 2 projects counted, ≤ 60;

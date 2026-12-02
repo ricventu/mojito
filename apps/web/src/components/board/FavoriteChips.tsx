@@ -3,20 +3,24 @@ import { Button } from "@/components/ui/button";
 import { useFavorites } from "@/hooks/useFavorites";
 import { activeFavorite } from "@/lib/favorites";
 import { canonicalSearch, NO_FILTERS, parseFilters, type BoardFilters } from "@/lib/filters";
+import { cn } from "@/lib/utils";
 
 interface Props {
   filters: BoardFilters;
   setFilters: (next: BoardFilters) => void;
+  className?: string;
 }
 
 /** One tap per favourite; the one matching the current filters is lit, and tapping it clears them. */
-export function FavoriteChips({ filters, setFilters }: Props) {
+export function FavoriteChips({ filters, setFilters, className }: Props) {
   const { favorites } = useFavorites();
-  if (favorites.length === 0) return null;
+  // An empty spacer still pushes the search and Filter to the row's end.
+  if (favorites.length === 0) return <div className={className} />;
   const active = activeFavorite(favorites, canonicalSearch(filters));
 
   return (
-    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+    // On a phone the chips bleed to the left edge as they scroll; the row's buttons sit to their right.
+    <div className={cn("-ml-4 flex gap-2 overflow-x-auto pl-4 lg:ml-0 lg:pl-0", className)}>
       {favorites.map((fav, i) => (
         <Button
           key={fav.name}

@@ -11,7 +11,7 @@ interface Props {
   sessions: SessionMeta[];
   onNewTicket: () => void;
   onNewSession: () => void;
-  /** Extra rows kept inside the sticky bar, under the title row. */
+  /** The filters: inline in the row from `lg`, a line of their own below it. */
   children?: React.ReactNode;
 }
 
@@ -39,9 +39,13 @@ export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props
   return (
     <div ref={bar} className="sticky top-0 z-10 border-b bg-background/95 pt-[var(--sat)] pr-[var(--sar)] pl-[var(--sal)] backdrop-blur">
       {/* Tighter on a phone: its 40px touch targets would otherwise squeeze the host name out. */}
-      <div className="mx-auto flex max-w-[120rem] items-center gap-1 px-4 py-2 min-[420px]:gap-2 lg:px-6">
+      {/* One row from `lg`; below it the filters wrap onto a line of their own (`order-last`). */}
+      <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-1 gap-y-2 px-4 py-2 min-[420px]:gap-x-2 lg:flex-nowrap lg:gap-x-2 lg:px-6">
         <SidebarToggle />
-        <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{self}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-base font-semibold lg:max-w-64 lg:flex-none lg:pr-2">{self}</h1>
+        {children && (
+          <div className="flex min-w-0 items-center gap-2 max-lg:order-last max-lg:basis-full lg:flex-1">{children}</div>
+        )}
         {waiting.length > 0 && (
           <Button
             asChild
@@ -78,7 +82,6 @@ export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props
           </Link>
         </Button>
       </div>
-      {children && <div className="mx-auto max-w-[120rem] px-4 pb-2 lg:px-6">{children}</div>}
     </div>
   );
 }

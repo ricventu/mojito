@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ListFilter, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { filterCount, type BoardFilters } from "@/lib/filters";
+import { cn } from "@/lib/utils";
 import { FavoriteChips } from "./FavoriteChips";
 import { FilterSheet } from "./FilterSheet";
 
@@ -11,10 +13,21 @@ interface Props {
   setFilters: (next: BoardFilters) => void;
 }
 
-/** The search field, the Filter button (with its count) and the favourite chips under the toolbar. */
+/** A key typed into something editable is text, not a shortcut. */
+function isEditable(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+}
+
+/**
+ * The favourite chips, the search and the Filter button, laid inside the toolbar's row (`Toolbar`
+ * moves them to a line of their own below `lg`). Search is the least used of them, so it never
+ * takes the row: from `lg` a compact field that widens while focused, on a phone an icon that opens
+ * the field in place of the chips (kept open while it holds a search). `/` focuses it.
+ */
 export function FilterBar({ filters, setFilters }: Props) {
   const [open, setOpen] = useState(false);
   const count = filterCount(filters);
+  const input = useRef<HTMLInputElement>(null);
 
   // The input owns what is typed: the url follows through an asynchronous navigation, and an
   // input driven straight from it is reset under the caret mid-edit. The draft re-syncs only
@@ -35,40 +48,90 @@ export function FilterBar({ filters, setFilters }: Props) {
     setFilters({ ...filters, q });
   };
 
+  // Below `lg` the field shows only once asked for, or while it holds a search.
+  const [searching, setSearching] = useState(false);
+  const expanded = searching || draft !== "";
+  // Synchronously, inside the tap: iOS raises its keyboard only for a focus within the gesture.
+  const focusSearch = () => {
+    flushSync(() => setSearching(true));
+    input.current?.focus();
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target)) return;
+      // An open sheet or menu owns the keyboard.
+      if (document.querySelector('[role="dialog"], [role="menu"]')) return;
+      e.preventDefault();
+      focusSearch();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Search tickets"
-            placeholder="Search tickets…"
-            value={draft}
-            onChange={(e) => type(e.target.value)}
-            className="pr-9 pl-8 [&::-webkit-search-cancel-button]:appearance-none"
-          />
-          {draft !== "" && (
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Clear search"
-              className="absolute top-1/2 right-0.5 -translate-y-1/2"
-              onClick={() => {
-                setDraft("");
-                setFilters({ ...filters, q: "" });
-              }}
-            >
-              <X size={14} />
-            </Button>
-          )}
-        </div>
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-          <ListFilter size={14} /> Filter{count > 0 && ` · ${count}`}
-        </Button>
+    <>
+      <FavoriteChips filters={filters} setFilters={setFilters} className={cn("min-w-0 flex-1", expanded && "max-lg:hidden")} />
+      <div
+        className={cn(
+          "relative min-w-0 lg:w-48 lg:transition-[width] lg:focus-within:w-72 motion-reduce:transition-none",
+          expanded ? "max-lg:flex-1" : "max-lg:hidden",
+        )}
+      >
+        <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          ref={input}
+          type="search"
+          aria-label="Search tickets"
+          aria-keyshortcuts="/"
+          placeholder="Search"
+          value={draft}
+          onChange={(e) => type(e.target.value)}
+          onBlur={() => setSearching(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") e.currentTarget.blur();
+          }}
+          className="peer pr-9 pl-8 [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {draft !== "" ? (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Clear search"
+            className="absolute top-1/2 right-0.5 -translate-y-1/2"
+            onClick={() => {
+              setDraft("");
+              setFilters({ ...filters, q: "" });
+            }}
+          >
+            <X size={14} />
+          </Button>
+        ) : (
+          <kbd
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 font-mono text-xs text-muted-foreground peer-focus:hidden pointer-fine:block"
+          >
+            /
+          </kbd>
+        )}
       </div>
-      <FavoriteChips filters={filters} setFilters={setFilters} />
+      {!expanded && (
+        <Button variant="ghost" size="icon-sm" className="shrink-0 lg:hidden" aria-label="Search tickets" onClick={focusSearch}>
+          <Search size={16} />
+        </Button>
+      )}
+      <Button
+        variant="outline"
+        size="sm"
+        className="shrink-0"
+        aria-label={count > 0 ? `Filter, ${count} active` : "Filter"}
+        onClick={() => setOpen(true)}
+      >
+        <ListFilter size={14} />
+        <span className="max-lg:sr-only">Filter</span>
+        {count > 0 && <span className="tabular-nums">{count}</span>}
+      </Button>
       <FilterSheet open={open} onOpenChange={setOpen} filters={filters} setFilters={setFilters} />
-    </div>
+    </>
   );
 }
