@@ -87,7 +87,7 @@ export function TicketCard({ ticket, session, host = null, selected, showStatus 
         onKeyDown={onKeyDown}
         className="flex flex-1 cursor-pointer flex-col gap-1.5 rounded-b-lg px-3 pt-1 pb-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <p className="min-w-0 text-sm leading-snug font-medium break-words">{ticket.title}</p>
+        <p className="min-w-0 text-sm leading-snug font-medium break-words text-pretty">{ticket.title}</p>
         {(showStatus || ticket.labels.length > 0 || session) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {showStatus && <StatusBadge status={ticket.statusName} />}

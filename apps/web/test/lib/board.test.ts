@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { BoardTickets, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
 import {
+  byProject,
   canMarkDone,
   filterBoard,
   groupBoard,
-  kanbanColumns,
+  capsTodo,
+  deskColumns,
   linearBanner,
   needsInput,
+  railRows,
   sessionForTicket,
+  sessionQueue,
   splitLoose,
   startedLabel,
   taskTicket,
@@ -499,42 +503,155 @@ describe("filterBoard", () => {
   });
 });
 
-describe("kanbanColumns", () => {
-  const ids = (cols: ReturnType<typeof kanbanColumns>) => cols.map((c) => [c.status, c.tickets.map((t) => t.identifier)]);
+describe("deskColumns", () => {
+  const ids = (cols: ReturnType<typeof deskColumns>) =>
+    cols.map((c) => [c.status, c.count, c.groups.map((g) => [g.project, g.tickets.map((t) => t.identifier)])]);
+  const board = (tickets: TicketSummary[]) => groupBoard([project("Alpha"), project("Beta")], tickets, []);
 
-  it("lays the active tickets out Todo, In Progress, In Review, keeping their order", () => {
-    const active = [ticket("RIC-9", "In Review"), ticket("RIC-2", "In Progress"), ticket("RIC-3", "Todo"), ticket("RIC-10", "Todo")];
-    expect(ids(kanbanColumns(active, []))).toEqual([
-      ["Todo", ["RIC-3", "RIC-10"]],
-      ["In Progress", ["RIC-2"]],
-      ["In Review", ["RIC-9"]],
+  it("lays every project's active tickets out Todo, In Progress, In Review, grouped by project in board order", () => {
+    const sections = board([
+      ticket("RIC-9", "In Review", "Beta"),
+      ticket("RIC-2", "In Progress", "Alpha"),
+      ticket("RIC-3", "Todo", "Beta"),
+      ticket("RIC-10", "Todo", "Alpha"),
+      ticket("RIC-1", "Todo", "Alpha"),
+    ]);
+    expect(ids(deskColumns(sections, []))).toEqual([
+      ["Todo", 3, [["Alpha", ["RIC-1", "RIC-10"]], ["Beta", ["RIC-3"]]]],
+      ["In Progress", 1, [["Alpha", ["RIC-2"]]]],
+      ["In Review", 1, [["Beta", ["RIC-9"]]]],
     ]);
   });
 
-  it("keeps an empty column, so every project's columns line up", () => {
-    expect(ids(kanbanColumns([ticket("RIC-1", "Todo")], []))).toEqual([
-      ["Todo", ["RIC-1"]],
-      ["In Progress", []],
-      ["In Review", []],
+  it("keeps an empty column with no groups, and leaves Backlog out", () => {
+    expect(ids(deskColumns(board([ticket("RIC-1", "Todo"), ticket("RIC-2", "Backlog")]), []))).toEqual([
+      ["Todo", 1, [["Alpha", ["RIC-1"]]]],
+      ["In Progress", 0, []],
+      ["In Review", 0, []],
     ]);
   });
 
   it("puts any other status in an Other column, only when there is one", () => {
-    const cols = kanbanColumns([ticket("RIC-1", "Todo"), ticket("RIC-4", "QA")], []);
-    expect(ids(cols)).toEqual([
-      ["Todo", ["RIC-1"]],
-      ["In Progress", []],
-      ["In Review", []],
-      ["Other", ["RIC-4"]],
-    ]);
+    const cols = deskColumns(board([ticket("RIC-1", "Todo"), ticket("RIC-4", "QA", "Beta")]), []);
+    expect(ids(cols).map(([status]) => status)).toEqual(["Todo", "In Progress", "In Review", "Other"]);
+    expect(ids(cols)[3]).toEqual(["Other", 1, [["Beta", ["RIC-4"]]]]);
   });
 
   it("shows only the columns a status filter selects", () => {
-    expect(ids(kanbanColumns([ticket("RIC-2", "In Review")], ["In Review", "Todo"]))).toEqual([
-      ["Todo", []],
-      ["In Review", ["RIC-2"]],
+    expect(ids(deskColumns(board([ticket("RIC-2", "In Review")]), ["In Review", "Todo"]))).toEqual([
+      ["Todo", 0, []],
+      ["In Review", 1, [["Alpha", ["RIC-2"]]]],
     ]);
-    expect(kanbanColumns([], ["Backlog"])).toEqual([]);
+    expect(deskColumns(board([]), ["Backlog"])).toEqual([]);
+  });
+});
+
+describe("railRows", () => {
+  it("counts each project's In Review, In Progress and Todo tickets, in board order", () => {
+    const rows = railRows(
+      [project("beta"), project("Alpha")],
+      [
+        ticket("RIC-1", "Todo", "Alpha"),
+        ticket("RIC-2", "Todo", "Alpha"),
+        ticket("RIC-3", "In Review", "Alpha"),
+        ticket("RIC-4", "In Progress", "beta"),
+        ticket("RIC-5", "Backlog", "beta"),
+        ticket("RIC-6", "Todo", "Gone"),
+      ],
+      [],
+    );
+    expect(rows).toEqual([
+      { project: "Alpha", todo: 2, progress: 0, review: 1, waiting: false },
+      { project: "beta", todo: 0, progress: 1, review: 0, waiting: false },
+    ]);
+  });
+
+  it("marks a project one of whose sessions waits on the human", () => {
+    const rows = railRows(
+      [project("Alpha"), project("Beta")],
+      [],
+      [session("a", { project: "Beta", state: "needs-input" }), session("b", { project: "Alpha", state: "running" })],
+    );
+    expect(rows.map((r) => [r.project, r.waiting])).toEqual([
+      ["Alpha", false],
+      ["Beta", true],
+    ]);
+  });
+});
+
+describe("sessionQueue", () => {
+  const sessions = [
+    session("idle-old", { state: "idle", createdAt: 1 }),
+    session("idle-new", { state: "idle", createdAt: 5 }),
+    session("run", { state: "running", createdAt: 2 }),
+    session("start", { state: "starting", createdAt: 3 }),
+    session("wait-late", { state: "needs-input", lastEventAt: 9 }),
+    session("wait-long", { state: "needs-input", lastEventAt: 4, project: "Beta" }),
+    session("tkt", { kind: "ticket", ticket: "RIC-1", state: "running", createdAt: 4 }),
+    session("gone", { state: "ended", createdAt: 7 }),
+    session("gone-tkt", { kind: "ticket", ticket: "RIC-1", state: "ended", createdAt: 8 }),
+  ];
+  const projects = [project("Alpha"), project("Beta")];
+  const queue = (f: Partial<BoardFilters> = {}) => {
+    const filters = { ...NO_FILTERS, ...f };
+    const sections = filterBoard(groupBoard(projects, [ticket("RIC-1", "Todo")], sessions), filters, sessions);
+    const q = sessionQueue(sections, sessions, filters);
+    return { live: q.live.map((s) => s.id), ended: q.ended.map((s) => s.id) };
+  };
+
+  it("lists every live session, ticket ones too, newest first whatever its state: a row never moves", () => {
+    expect(queue()).toEqual({
+      live: ["idle-new", "tkt", "start", "run", "idle-old", "wait-late", "wait-long"],
+      // An ended ticket session shows on its card: only loose ended ones are listed.
+      ended: ["gone"],
+    });
+  });
+
+  it("keeps the selected projects' sessions only", () => {
+    expect(queue({ projects: ["Beta"] })).toEqual({ live: ["wait-long"], ended: [] });
+  });
+
+  it("matches a search as the board does", () => {
+    expect(queue({ q: "RIC-1" })).toEqual({ live: ["tkt"], ended: [] });
+  });
+
+  it("is empty under a status, priority or label filter: sessions have none", () => {
+    const empty = { live: [], ended: [] };
+    expect(queue({ statuses: ["Todo"] })).toEqual(empty);
+    expect(queue({ priorities: ["high"] })).toEqual(empty);
+    expect(queue({ labels: ["bug"] })).toEqual(empty);
+  });
+});
+
+describe("byProject", () => {
+  it("groups sessions by project in board order, General last, each keeping its order", () => {
+    const groups = byProject([
+      session("a", { project: "beta" }),
+      session("b", { project: null }),
+      session("c", { project: "Alpha" }),
+      session("d", { project: "beta" }),
+    ]);
+    expect(groups.map((g) => [g.project, g.sessions.map((s) => s.id)])).toEqual([
+      ["Alpha", ["c"]],
+      ["beta", ["a", "d"]],
+      [null, ["b"]],
+    ]);
+  });
+
+  it("is empty for no sessions", () => {
+    expect(byProject([])).toEqual([]);
+  });
+});
+
+describe("capsTodo", () => {
+  it("caps Todo groups on a plain board only: a narrowing filter must not hide a match", () => {
+    expect(capsTodo(NO_FILTERS)).toBe(true);
+    expect(capsTodo({ ...NO_FILTERS, projects: ["Alpha"] })).toBe(true);
+    expect(capsTodo({ ...NO_FILTERS, statuses: ["Todo"] })).toBe(true);
+    expect(capsTodo({ ...NO_FILTERS, q: "x" })).toBe(false);
+    expect(capsTodo({ ...NO_FILTERS, live: true })).toBe(false);
+    expect(capsTodo({ ...NO_FILTERS, labels: ["bug"] })).toBe(false);
+    expect(capsTodo({ ...NO_FILTERS, priorities: ["high"] })).toBe(false);
   });
 });
 

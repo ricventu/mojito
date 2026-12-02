@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
  * started again on its conversation, then its terminal) and Remove. A live one has nothing to
  * press: there is no Kill, claude is quit in its terminal.
  */
-export function LooseSessionRow({ session }: { session: SessionMeta }) {
+export function LooseSessionRow({ session, compact = false }: { session: SessionMeta; compact?: boolean }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const path = `/api/sessions/${encodeURIComponent(session.id)}`;
@@ -46,10 +46,10 @@ export function LooseSessionRow({ session }: { session: SessionMeta }) {
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {/* A long name gives way, the time stays: beside it from sm, under it on a phone, where
               the row's buttons leave the name too little width to share. */}
-          <span className="flex min-w-0 flex-col text-sm font-medium sm:flex-row">
+          <span className={cn("flex min-w-0 flex-col text-sm font-medium", !compact && "sm:flex-row")}>
             <span className={cn("truncate", session.kind === "ticket" && "font-mono")}>{label}</span>
-            <span className="shrink-0 text-xs font-normal whitespace-pre text-muted-foreground sm:text-sm">
-              <span className="hidden sm:inline"> · </span>
+            <span className={cn("shrink-0 text-xs font-normal whitespace-pre text-muted-foreground", !compact && "sm:text-sm")}>
+              {!compact && <span className="hidden sm:inline"> · </span>}
               {startedLabel(session.createdAt)}
             </span>
           </span>
@@ -68,10 +68,11 @@ export function LooseSessionRow({ session }: { session: SessionMeta }) {
               className="h-auto self-center text-muted-foreground pointer-coarse:min-w-10"
               disabled={resume.isPending}
               aria-label="Resume"
+              title="Resume"
               onClick={() => resume.mutate()}
             >
               <RotateCcw size={14} />
-              <span className="hidden sm:inline">Resume</span>
+              {!compact && <span className="hidden sm:inline">Resume</span>}
             </Button>
           )}
           <Button
@@ -80,10 +81,11 @@ export function LooseSessionRow({ session }: { session: SessionMeta }) {
             className="h-auto self-center text-muted-foreground pointer-coarse:min-w-10"
             disabled={remove.isPending}
             aria-label="Remove"
+            title="Remove"
             onClick={() => remove.mutate()}
           >
             <Trash2 size={14} />
-            <span className="hidden sm:inline">Remove</span>
+            {!compact && <span className="hidden sm:inline">Remove</span>}
           </Button>
         </>
       ) : null}

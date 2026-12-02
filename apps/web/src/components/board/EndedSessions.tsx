@@ -1,0 +1,96 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import type { SessionMeta } from "@mojito/shared";
+import { Button } from "@/components/ui/button";
+import { apiFetch } from "@/lib/api";
+import { byProject } from "@/lib/board";
+import { qk } from "@/lib/queryKeys";
+import { cn } from "@/lib/utils";
+import { LooseSessionRow } from "./LooseSessionRow";
+
+/** How long "Remove all" waits for the confirming second tap. */
+const CONFIRM_MS = 4000;
+
+/**
+ * Ended sessions under a heading that removes them all — two taps, since a removed session can
+ * no longer be resumed. `label` names the group for assistive tech ("Ended sessions in Mojito").
+ */
+export function EndedSessions({
+  ended,
+  label,
+  compact = false,
+  groupByProject = false,
+}: {
+  ended: SessionMeta[];
+  label: string;
+  compact?: boolean;
+  /** Under project headings: the desk's Sessions list mixes every project's. */
+  groupByProject?: boolean;
+}) {
+  const qc = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+
+  useEffect(() => {
+    if (!confirming) return;
+    const timer = setTimeout(() => setConfirming(false), CONFIRM_MS);
+    return () => clearTimeout(timer);
+  }, [confirming]);
+
+  const removeAll = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const results = await Promise.allSettled(
+        ids.map((id) => apiFetch<unknown>(`/api/sessions/${encodeURIComponent(id)}`, { method: "DELETE" })),
+      );
+      return results.filter((r) => r.status === "rejected").length;
+    },
+    onSuccess: (failed, ids) => {
+      if (failed > 0) toast.error(`${failed} of ${ids.length} sessions could not be removed`);
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Remove failed"),
+    onSettled: () => {
+      setConfirming(false);
+      return qc.invalidateQueries({ queryKey: qk.sessions });
+    },
+  });
+
+  if (ended.length === 0) return null;
+  const rows = (sessions: SessionMeta[]) => (
+    <ul className="flex flex-col gap-2">
+      {sessions.map((s) => (
+        <LooseSessionRow key={s.id} session={s} compact={compact} />
+      ))}
+    </ul>
+  );
+  return (
+    <section aria-label={label} className="flex flex-col gap-2">
+      <header className="flex items-center gap-2 pt-1">
+        {/* In the desk's Sessions list it reads as one of its state headings. */}
+        <h3 className={cn("flex-1 text-xs text-muted-foreground", groupByProject ? "px-1 font-semibold tracking-wide uppercase" : "font-medium")}>
+          Ended <span className="tabular-nums">{ended.length}</span>
+        </h3>
+        <Button
+          variant={confirming ? "destructive" : "ghost"}
+          size="sm"
+          className={confirming ? undefined : "text-muted-foreground"}
+          disabled={removeAll.isPending}
+          onClick={() => (confirming ? removeAll.mutate(ended.map((s) => s.id)) : setConfirming(true))}
+        >
+          <Trash2 size={14} />
+          {confirming ? `Remove ${ended.length}?` : "Remove all"}
+        </Button>
+      </header>
+      {groupByProject ? (
+        byProject(ended).map((group) => (
+          <section key={group.project ?? ""} aria-label={`Ended in ${group.project ?? "General"}`} className="flex flex-col gap-2">
+            <h4 className="truncate px-1 text-sm font-semibold">{group.project ?? "General"}</h4>
+            {rows(group.sessions)}
+          </section>
+        ))
+      ) : (
+        rows(ended)
+      )}
+    </section>
+  );
+}

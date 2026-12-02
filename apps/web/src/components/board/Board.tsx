@@ -9,9 +9,10 @@ import { useQuickDone, useQuickDoneHidden } from "@/hooks/useQuickDone";
 import { useSessions } from "@/hooks/useSessions";
 import { useTasks } from "@/hooks/useTasks";
 import { useTickets } from "@/hooks/useTickets";
-import { filterBoard, groupBoard, linearBanner } from "@/lib/board";
+import { capsTodo, deskColumns, filterBoard, groupBoard, linearBanner, railRows, sessionQueue } from "@/lib/board";
 import { isFiltered, NO_FILTERS } from "@/lib/filters";
 import { Button } from "@/components/ui/button";
+import { Desk } from "./Desk";
 import { FilterBar } from "./FilterBar";
 import { ProjectSection } from "./ProjectSection";
 import { TaskStrip } from "./TaskStrip";
@@ -59,6 +60,17 @@ export function Board() {
     () => filterBoard(groupBoard(projects.data ?? [], ticketList, sessionList), filters, liveSessions),
     [projects.data, ticketList, sessionList, filters, liveSessions],
   );
+  // The desk: status columns over the filtered board, the rail over the whole one (a stable map).
+  const columns = useMemo(() => deskColumns(sections, filters.statuses), [sections, filters.statuses]);
+  const rail = useMemo(() => railRows(projects.data ?? [], ticketList, sessionList), [projects.data, ticketList, sessionList]);
+  const queue = useMemo(() => sessionQueue(sections, sessionList, filters), [sections, sessionList, filters]);
+  const toggleProject = (project: string) =>
+    setFilters({
+      ...filters,
+      projects: filters.projects.includes(project)
+        ? filters.projects.filter((p) => p !== project)
+        : [...filters.projects, project].sort(),
+    });
   const banner = tickets.data ? linearBanner(tickets.data) : null;
   const loading = tickets.isPending || sessions.isPending || projects.isPending;
   // A failed refetch keeps the last data on screen; only a query that never had any is fatal.
@@ -86,7 +98,7 @@ export function Board() {
       >
         <FilterBar filters={filters} setFilters={setFilters} />
       </Toolbar>
-      <main className="@container mx-auto flex max-w-6xl flex-col gap-4 px-4 pt-3 pr-[max(1rem,var(--sar))] pb-6 pl-[max(1rem,var(--sal))]">
+      <main className="@container mx-auto flex max-w-[120rem] flex-col gap-4 px-4 pt-3 pr-[max(1rem,var(--sar))] pb-6 pl-[max(1rem,var(--sal))] lg:pr-[max(1.5rem,var(--sar))] lg:pl-[max(1.5rem,var(--sal))]">
         {banner && <Banner text={banner} />}
         {refreshError && (
           <Banner text={`Refresh failed: ${refreshError instanceof Error ? refreshError.message : "error"}`} />
@@ -122,19 +134,40 @@ export function Board() {
             </p>
           )
         ) : (
-          sections.map((section) => (
-            <ProjectSection
-              key={section.project ?? "general"}
-              section={section}
+          <>
+            {/* Both are rendered and CSS picks one by the column's width: nothing to measure, nothing jumps. */}
+            <div className="flex flex-col gap-4 @5xl:hidden">
+              {sections.map((section) => (
+                <ProjectSection
+                  key={section.project ?? "general"}
+                  section={section}
+                  sessions={sessionList}
+                  selectedTicket={selectedTicket?.identifier}
+                  onOpenTicket={setSelectedTicket}
+                  onDoneTicket={onDoneTicket}
+                  onNewTicket={onNewTicket}
+                  onNewSession={onNewSession}
+                />
+              ))}
+            </div>
+            <Desk
+              className="hidden @5xl:grid"
+              sections={sections}
+              columns={columns}
+              rail={rail}
+              queue={queue}
               sessions={sessionList}
+              tickets={ticketList}
+              capTodo={capsTodo(filters)}
+              selectedProjects={filters.projects}
               selectedTicket={selectedTicket?.identifier}
+              onToggleProject={toggleProject}
               onOpenTicket={setSelectedTicket}
               onDoneTicket={onDoneTicket}
               onNewTicket={onNewTicket}
               onNewSession={onNewSession}
-              statusFilter={filters.statuses}
             />
-          ))
+          </>
         )}
       </main>
       {openTicket && <TicketSheet ticket={openTicket} onClose={() => setSelectedTicket(null)} />}

@@ -139,29 +139,135 @@ export function filterBoard(sections: BoardSection[], f: BoardFilters, sessions:
     .filter((s) => !narrowed || s.active.length + s.backlog.length + s.loose.length > 0);
 }
 
-/** The board's kanban columns, in workflow order left to right (the list reads the other way: STATUS_ORDER). */
-export const KANBAN_ORDER = ["Todo", "In Progress", "In Review"] as const;
+/** The desk's status columns, in workflow order left to right (the list reads the other way: STATUS_ORDER). */
+export const DESK_ORDER = ["Todo", "In Progress", "In Review"] as const;
 
-export interface KanbanColumn {
-  /** A status of `KANBAN_ORDER`, or "Other" for any status outside it. */
-  status: string;
+export interface DeskGroup {
+  project: string;
   tickets: TicketSummary[];
 }
 
+export interface DeskColumn {
+  /** A status of `DESK_ORDER`, or "Other" for any status outside it. */
+  status: string;
+  /** Tickets in the column, every project together. */
+  count: number;
+  /** One group per project with a ticket here, in the sections' (board) order. */
+  groups: DeskGroup[];
+}
+
 /**
- * A section's active tickets as kanban columns, each keeping the section's order. Every column
- * of `KANBAN_ORDER` is there even when empty — the columns line up across projects — unless a
- * status filter leaves it out; an "Other" column (a custom Linear status) only when it has a ticket.
+ * The wide board's columns: every section's active tickets by status, then by project. Every
+ * column of `DESK_ORDER` is there even when empty, unless a status filter leaves it out; an
+ * "Other" column (a custom Linear status) only when it has a ticket. A project with nothing in a
+ * column has no group there. Each group keeps its section's order (priority, then number).
  */
-export function kanbanColumns(active: TicketSummary[], statusFilter: readonly string[]): KanbanColumn[] {
-  const known: readonly string[] = KANBAN_ORDER;
-  const columns: KanbanColumn[] = KANBAN_ORDER.filter((s) => statusFilter.length === 0 || statusFilter.includes(s)).map(
-    (status) => ({ status, tickets: active.filter((t) => t.statusName === status) }),
+export function deskColumns(sections: BoardSection[], statusFilter: readonly string[]): DeskColumn[] {
+  const known: readonly string[] = DESK_ORDER;
+  const column = (status: string, inColumn: (t: TicketSummary) => boolean): DeskColumn => {
+    const groups = sections
+      .filter((s): s is BoardSection & { project: string } => s.project !== null)
+      .map((s) => ({ project: s.project, tickets: s.active.filter(inColumn) }))
+      .filter((g) => g.tickets.length > 0);
+    return { status, count: groups.reduce((n, g) => n + g.tickets.length, 0), groups };
+  };
+  const columns = DESK_ORDER.filter((s) => statusFilter.length === 0 || statusFilter.includes(s)).map((status) =>
+    column(status, (t) => t.statusName === status),
   );
-  const others = active.filter((t) => !known.includes(t.statusName));
-  if (others.length > 0) columns.push({ status: "Other", tickets: others });
+  const other = column("Other", (t) => !known.includes(t.statusName));
+  if (other.count > 0) columns.push(other);
   return columns;
 }
+
+export interface RailRow {
+  project: string;
+  todo: number;
+  progress: number;
+  review: number;
+  /** One of the project's sessions here waits on the human. */
+  waiting: boolean;
+}
+
+/**
+ * The Projects rail: every mapped project in board order with its ticket counts, read before any
+ * filter (the rail is a stable map of the whole board), and whether a session of it waits.
+ */
+export function railRows(projects: ProjectRow[], tickets: TicketSummary[], sessions: SessionMeta[]): RailRow[] {
+  return projects
+    .map((p) => p.name)
+    .sort(byProjectName)
+    .map((project) => {
+      const own = tickets.filter((t) => t.project === project);
+      const count = (status: string) => own.filter((t) => t.statusName === status).length;
+      return {
+        project,
+        todo: count("Todo"),
+        progress: count("In Progress"),
+        review: count("In Review"),
+        waiting: sessions.some((s) => s.project === project && s.state === "needs-input"),
+      };
+    });
+}
+
+export interface SessionQueue {
+  /**
+   * Every live session, newest `createdAt` first — immutable keys only, as the sidebar: a row
+   * never moves when its state changes, so the human finds a session where it was (asked for:
+   * grouping by state made them search for it every time).
+   */
+  live: SessionMeta[];
+  /** Ended loose sessions only (an ended ticket session shows on its card), newest first. */
+  ended: SessionMeta[];
+}
+
+/**
+ * The wide board's Sessions list: every live session of this instance, ticket ones too — what is
+ * running now. Narrowed like loose rows: a project filter keeps those projects' (General's go), a
+ * search matches ticket, id or kind, and a status, priority or label filter empties it (sessions
+ * have none). `sections` are the filtered board, for the ended loose ones.
+ */
+export function sessionQueue(sections: BoardSection[], sessions: SessionMeta[], f: BoardFilters): SessionQueue {
+  const empty: SessionQueue = { live: [], ended: [] };
+  if (f.statuses.length > 0 || f.priorities.length > 0 || f.labels.length > 0) return empty;
+  const q = f.q.trim().toLowerCase();
+  const has = (text: string) => text.toLowerCase().includes(q);
+  const live = sessions
+    .filter((s) => s.state !== "ended")
+    .filter((s) => f.projects.length === 0 || (s.project !== null && f.projects.includes(s.project)))
+    .filter((s) => q === "" || has(s.ticket ?? "") || has(s.id) || has(s.kind))
+    .sort((a, b) => b.createdAt - a.createdAt);
+  return {
+    live,
+    ended: sections
+      .flatMap((s) => s.loose)
+      .filter((s) => s.state === "ended")
+      .sort((a, b) => b.createdAt - a.createdAt),
+  };
+}
+
+export interface SessionGroup {
+  /** `null` is General: a session with no project. */
+  project: string | null;
+  sessions: SessionMeta[];
+}
+
+/**
+ * Sessions under their project, as the desk's columns group tickets: projects in board order,
+ * General last, each group keeping the order it was given (a Sessions group's own).
+ */
+export function byProject(sessions: SessionMeta[]): SessionGroup[] {
+  const names = [...new Set(sessions.map((s) => s.project).filter((p): p is string => p !== null))].sort(byProjectName);
+  return [...names, null]
+    .map((project) => ({ project, sessions: sessions.filter((s) => s.project === project) }))
+    .filter((g) => g.sessions.length > 0);
+}
+
+/** How many cards a Todo group shows before "Show N more". */
+export const TODO_CAP = 5;
+
+/** Whether Todo groups are capped: on a plain board only — a search, priority, label or `live` filter must never hide a match. */
+export const capsTodo = (f: BoardFilters): boolean =>
+  f.q.trim() === "" && f.priorities.length === 0 && f.labels.length === 0 && !f.live;
 
 /** The ticket's live session if it has one, else the most recent one; `null` when it never had any. */
 export function sessionForTicket(sessions: SessionMeta[], identifier: string): SessionMeta | null {

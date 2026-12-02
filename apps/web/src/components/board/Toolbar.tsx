@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { CalendarClock, Container, Plus, Settings, SquareTerminal } from "lucide-react";
 import { Link } from "react-router";
 import type { SessionMeta } from "@mojito/shared";
@@ -18,11 +19,27 @@ interface Props {
 export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props) {
   const waiting = needsInput(sessions);
   const self = usePeers().data?.self || "Mojito";
+  const bar = useRef<HTMLDivElement>(null);
+
+  // Its height (filters and favourites wrap) is where the desk's sticky rail and Sessions stop.
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty("--board-toolbar", `${el.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--board-toolbar");
+    };
+  }, []);
 
   return (
-    <div className="sticky top-0 z-10 border-b bg-background/95 pt-[var(--sat)] pr-[var(--sar)] pl-[var(--sal)] backdrop-blur">
+    <div ref={bar} className="sticky top-0 z-10 border-b bg-background/95 pt-[var(--sat)] pr-[var(--sar)] pl-[var(--sal)] backdrop-blur">
       {/* Tighter on a phone: its 40px touch targets would otherwise squeeze the host name out. */}
-      <div className="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2 min-[420px]:gap-2">
+      <div className="mx-auto flex max-w-[120rem] items-center gap-1 px-4 py-2 min-[420px]:gap-2 lg:px-6">
         <SidebarToggle />
         <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{self}</h1>
         {waiting.length > 0 && (
@@ -60,7 +77,7 @@ export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props
           </Link>
         </Button>
       </div>
-      {children && <div className="mx-auto max-w-6xl px-4 pb-2">{children}</div>}
+      {children && <div className="mx-auto max-w-[120rem] px-4 pb-2 lg:px-6">{children}</div>}
     </div>
   );
 }

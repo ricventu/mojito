@@ -602,14 +602,25 @@ app's state, left in place.
   `.md` paths and the header's Git and Docs all go through `hostApi` and carry `host`; no Pull/Push or other project action appears for a peer. The board stays local: its
   toolbar `<h1>` and the tab title (`appTitle`, `<self> · Mojito`) name this instance (`self` of
   `/api/peers`, "Mojito" until it answers), so after a band's ↗ it is plain whose board it is.
-- **Desktop first, phone complete.** The board column is `max-w-6xl`, an `@container`: from
-  `@2xl` (by its own width, which a docked sidebar narrows) each project's active tickets are
-  kanban columns Todo → In Progress → In Review (`kanbanColumns`: all three even when empty, so
-  they line up across projects; "Other" only for a custom status; a status filter keeps only its
-  columns), with Backlog collapsed; under it, the phone's list. Both are rendered and CSS picks one
-  (nothing to measure, no jump). Loose sessions are one plain list at every width
-  (`LooseSessions`, `splitLoose`): live first, then an "Ended N" group whose "Remove all" (two
-  taps) forgets them all; each row's time carries its day (`startedLabel`). The board's modals (ticket,
+- **Desktop first, phone complete.** The board column is `max-w-[120rem]` (the toolbar too), an
+  `@container`. Below `@5xl` (by its own width, which a docked sidebar narrows) it is the phone's
+  list, one `ProjectSection` per project. From `@5xl` it is the **desk** (spec
+  `2026-12-02-desktop-board-design.md`, `Desk.tsx`): a Projects rail (`ProjectRail`, `railRows`:
+  counts before filters as status-tinted pills, a waiting dot, the name toggles the project filter;
+  Pull, Push, Clean and a ⋯ menu lie over the counts on hover, focus or an open menu, on a line of
+  their own on a coarse pointer), then cross-project status columns Todo → In Progress → In Review
+  (`deskColumns`: a group per project inside each, empty groups gone, an empty column half width,
+  "Other" only for a custom status, a status filter keeps only its columns; a Todo group shows
+  `TODO_CAP` cards and "Show N more" unless `capsTodo` says a filter narrows), a Sessions list
+  (`SessionQueue`, `sessionQueue`, `byProject`: every live session here, ticket ones too, under its
+  project, newest first — never reordered by state, the human's call: a session must stay where it
+  was; the state is its dot — then the ended loose ones, by project too) under the columns and a
+  fourth column from `@7xl`, and the
+  Backlog across projects at the foot. The rail and that column are sticky under the toolbar, whose
+  height `Toolbar` publishes as `--board-toolbar`. Both layouts are rendered and CSS picks one
+  (nothing to measure, no jump). On the list, loose sessions are one plain list
+  (`LooseSessions`, `splitLoose`): live first, then an "Ended N" group (`EndedSessions`) whose
+  "Remove all" (two taps) forgets them all; each row's time carries its day (`startedLabel`). The board's modals (ticket,
   new ticket, new session) and the commit sheet are a bottom sheet below `sm` and a centred dialog
   from `sm` (`sheets/styles.ts`, pure CSS: a resize never remounts an open modal), centred on the
   column beside a docked sidebar: the `aside` carries `data-sidebar-docked`, which sets
