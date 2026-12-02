@@ -530,11 +530,11 @@ app's state, left in place.
   once for every page by the layout route `AppShell` (a pinned one stays put from page to page;
   pages reach it through `useAppSidebar`/`SidebarToggle`, and each starts after it with
   `[var(--dock-width)]`, guarded by `safeArea.test.ts`). `AppShell` also holds the New ticket
-  sheet (`useNewTicket`): the board, the sidebar header's + and the terminal header's + menu open the
+  sheet (`useNewTicket`): the board, the sidebar header's + and the terminal header's + (below `sm` a + menu) open the
   same one, preselecting the on-screen session's project when this instance maps it (the task
   runs here, a peer's session too). And the New session sheet (`useNewSession`): the board's and the
-  terminal header's + menu (one button for both, the phone header has no room for two), the latter
-  preselecting the session's project and host; launched from a terminal it **replaces** the entry,
+  terminal header's `SquareTerminal` button beside its + (below `sm` both are one + menu: the
+  phone header has no room for two), the latter preselecting the session's project and host; launched from a terminal it **replaces** the entry,
   as a sidebar pick does. Every
   non-`ended` session, unfiltered by the board, grouped by project (General last), newest
   `createdAt` first — only immutable keys, so rows never jump when a state changes. No Hide:

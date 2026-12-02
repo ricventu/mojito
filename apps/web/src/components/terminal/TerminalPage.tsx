@@ -225,20 +225,40 @@ export function TerminalPage() {
                 </Link>
               </Button>
             )}
-            {/* One button for both: the phone header has no room for a second. */}
+            {/* A ticket is created on this instance; the sheet keeps the project only if it maps it. A
+                session starts on this session's host and project, both still changeable in its sheet. From
+                `sm` two buttons; below it one + menu, the phone header having no room for a second. */}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0 max-sm:hidden"
+              aria-label="New ticket"
+              title="New ticket"
+              onClick={() => newTicket(session?.project)}
+            >
+              <Plus size={16} />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="shrink-0 max-sm:hidden"
+              aria-label="New session"
+              title="New session"
+              onClick={() => newSession(session?.project, hostName)}
+            >
+              <SquareTerminal size={16} />
+            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="New" title="New">
+                <Button variant="ghost" size="icon-sm" className="shrink-0 sm:hidden" aria-label="New" title="New">
                   <Plus size={16} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {/* A ticket is created on this instance; the sheet keeps the project only if it maps it. */}
                 <DropdownMenuItem onSelect={() => newTicket(session?.project)}>
                   <Ticket size={16} />
                   New ticket
                 </DropdownMenuItem>
-                {/* On this session's host and project, both still changeable in the sheet. */}
                 <DropdownMenuItem onSelect={() => newSession(session?.project, hostName)}>
                   <SquareTerminal size={16} />
                   New session
