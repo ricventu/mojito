@@ -485,7 +485,10 @@ app's state, left in place.
   behind" is react-router's `window.history.state.idx` (`useBackOr`, `lib/git/sheetNav.ts`), never
   `location.key`: a `replace` keeps idx but changes the key. Closing the commit sheet from a diff
   returns to the graph (two steps back when the details entry sits over it, else a replace).
-  First load scrolls to the tip only with a ticket (the project view opens at the top). The
+  From `xl` the commit sheet is a non-modal panel beside the graph (`beside`,
+  `COMMIT_PANEL_ON_WIDE_CLASS`, `--commit-panel` wide; the page pads its right by as much): a tap
+  on another row (`data-commit-row`) switches the commit with a **replace**, so closing still lands
+  on the graph; anything else outside closes it. First load scrolls to the tip only with a ticket (the project view opens at the top). The
   checkout strip (no ticket) never says "merged" — a branch 0 ahead of its upstream is only
   behind; no base → no chain, nothing dimmed.
 - **Docs page** (RIC-506, `/docs/:project?ticket&path`, `components/docs`, `lib/docs`,
@@ -519,7 +522,10 @@ app's state, left in place.
   that widens while focused, Filter, the actions; below `lg` the filters wrap to a line of their
   own where search is an icon that opens the field in place of the chips (focused within the tap,
   `flushSync`, for iOS's keyboard; kept open while it holds a search). `/` focuses it unless
-  something editable, a dialog or a menu has the keyboard; Escape leaves it. `filterBoard` runs after `groupBoard`: a project filter drops General, a status,
+  something editable, a dialog or a menu has the keyboard; Escape leaves it. From `lg` the active
+  filters show as chips before the search (`filterChips`: one per value, × removes that one; four,
+  then "+N" opening the sheet; none while a favourite is lit, which already names them; never the
+  search text). `filterBoard` runs after `groupBoard`: a project filter drops General, a status,
   priority or label filter drops loose sessions (they have neither); a status filter drops statuses outside `FILTER_STATUSES` (workflow order, Backlog →
   In Review, the sheet's and the url's; a favourite saved in another order still matches, being
   re-canonicalised); Backlog opens (`backlogOpen`) when selected or a priority, label, `q` or `live` is set, so a

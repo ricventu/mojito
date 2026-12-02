@@ -3,7 +3,9 @@ import { flushSync } from "react-dom";
 import { ListFilter, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { filterCount, type BoardFilters } from "@/lib/filters";
+import { useFavorites } from "@/hooks/useFavorites";
+import { activeFavorite } from "@/lib/favorites";
+import { canonicalSearch, filterChips, filterCount, type BoardFilters } from "@/lib/filters";
 import { cn } from "@/lib/utils";
 import { FavoriteChips } from "./FavoriteChips";
 import { FilterSheet } from "./FilterSheet";
@@ -12,6 +14,9 @@ interface Props {
   filters: BoardFilters;
   setFilters: (next: BoardFilters) => void;
 }
+
+/** Active-filter chips shown in the row before the rest is counted ("+2", opening the sheet). */
+const CHIPS_SHOWN = 4;
 
 /** A key typed into something editable is text, not a shortcut. */
 function isEditable(target: EventTarget | null): boolean {
@@ -27,6 +32,9 @@ function isEditable(target: EventTarget | null): boolean {
 export function FilterBar({ filters, setFilters }: Props) {
   const [open, setOpen] = useState(false);
   const count = filterCount(filters);
+  // What "Filter 3" means, from `lg`: a lit favourite already names it, so no chips then.
+  const { favorites } = useFavorites();
+  const chips = activeFavorite(favorites, canonicalSearch(filters)) === -1 ? filterChips(filters) : [];
   const input = useRef<HTMLInputElement>(null);
 
   // The input owns what is typed: the url follows through an asynchronous navigation, and an
@@ -72,6 +80,35 @@ export function FilterBar({ filters, setFilters }: Props) {
   return (
     <>
       <FavoriteChips filters={filters} setFilters={setFilters} className={cn("min-w-0 flex-1", expanded && "max-lg:hidden")} />
+      {chips.length > 0 && (
+        <ul aria-label="Active filters" className="hidden shrink-0 items-center gap-1 lg:flex">
+          {chips.slice(0, CHIPS_SHOWN).map((chip) => (
+            <li key={chip.key}>
+              <button
+                type="button"
+                aria-label={`Remove the filter ${chip.label}`}
+                title={`Remove ${chip.label}`}
+                className="inline-flex h-7 max-w-40 items-center gap-1 rounded-full border px-2.5 text-xs font-medium outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                onClick={() => setFilters(chip.without)}
+              >
+                <span className="truncate">{chip.label}</span>
+                <X size={12} className="shrink-0 text-muted-foreground" />
+              </button>
+            </li>
+          ))}
+          {chips.length > CHIPS_SHOWN && (
+            <li>
+              <button
+                type="button"
+                className="inline-flex h-7 items-center rounded-full px-2 text-xs text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                onClick={() => setOpen(true)}
+              >
+                +{chips.length - CHIPS_SHOWN}
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
       <div
         className={cn(
           "relative min-w-0 lg:w-48 lg:transition-[width] lg:focus-within:w-72 motion-reduce:transition-none",

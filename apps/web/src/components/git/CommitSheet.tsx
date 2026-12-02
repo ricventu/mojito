@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { CommitDetails, CommitFile, GraphRef } from "@mojito/shared";
 import { Button } from "@/components/ui/button";
-import { CENTRED_ON_WIDE_CLASS } from "@/components/sheets/styles";
+import { CENTRED_ON_WIDE_CLASS, COMMIT_PANEL_ON_WIDE_CLASS } from "@/components/sheets/styles";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { historyIndex, useCommit } from "@/hooks/useGitGraph";
 import { gitHref } from "@/lib/git/url";
@@ -24,13 +24,18 @@ interface Props {
   from: string | null;
   /** The commit's refs from the loaded graph; none when it is not loaded. */
   refs: GraphRef[];
+  /**
+   * From `xl`: a non-modal panel beside the graph (the page pads its right for it), where a tap on
+   * another commit row switches the commit and anything else outside closes it.
+   */
+  beside: boolean;
 }
 
 /**
  * The open commit (`?commit=`): its details, or one file's diff (`&file=`) in their place. The url
  * is the state: closing it (✕, overlay, Escape) navigates to the graph, and the graph unmounts it.
  */
-export function CommitSheet({ host, project, ticket, hash, file, from, refs }: Props) {
+export function CommitSheet({ host, project, ticket, hash, file, from, refs, beside }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const commit = useCommit(host, project, hash);
@@ -53,14 +58,25 @@ export function CommitSheet({ host, project, ticket, hash, file, from, refs }: P
   };
 
   return (
-    <Sheet open onOpenChange={(open) => !open && close()}>
+    <Sheet open modal={!beside} onOpenChange={(open) => !open && close()}>
       <SheetContent
         side="bottom"
         showCloseButton={false}
         className={cn(
           "h-[90dvh] gap-0 rounded-t-xl pr-[var(--sar)] pl-[var(--sal)] sm:h-[85dvh] sm:max-w-5xl",
           CENTRED_ON_WIDE_CLASS,
+          COMMIT_PANEL_ON_WIDE_CLASS,
+          "outline-none",
         )}
+        // Focus the sheet itself: a ring on Copy, its first control, read as something pressed.
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement | null)?.focus();
+        }}
+        onInteractOutside={(e) => {
+          const target = e.target instanceof Element ? e.target : null;
+          if (beside && target?.closest("[data-commit-row]")) e.preventDefault();
+        }}
       >
         <SheetHeader className="shrink-0 flex-row items-center gap-1 border-b py-2 pr-2 pl-4">
           <SheetTitle className="font-mono text-sm">

@@ -85,6 +85,33 @@ export function filterCount(f: BoardFilters): number {
   return f.projects.length + f.statuses.length + f.priorities.length + f.labels.length + (f.live ? 1 : 0);
 }
 
+/** One active filter value as a removable chip: `without` is the filters with it taken off. */
+export interface FilterChip {
+  key: string;
+  label: string;
+  without: BoardFilters;
+}
+
+/**
+ * The active filters, one chip per value, in the sheet's order (projects, statuses, priorities by
+ * name, labels, Active), so the toolbar can say what "Filter 3" means. The search text is the
+ * search field's to show, never a chip.
+ */
+export function filterChips(f: BoardFilters): FilterChip[] {
+  const drop = (list: string[], value: string) => list.filter((v) => v !== value);
+  return [
+    ...f.projects.map((p) => ({ key: `project:${p}`, label: p, without: { ...f, projects: drop(f.projects, p) } })),
+    ...f.statuses.map((s) => ({ key: `status:${s}`, label: s, without: { ...f, statuses: drop(f.statuses, s) } })),
+    ...f.priorities.map((key) => ({
+      key: `priority:${key}`,
+      label: PRIORITIES.find((p) => p.key === key)?.name ?? key,
+      without: { ...f, priorities: drop(f.priorities, key) },
+    })),
+    ...f.labels.map((l) => ({ key: `label:${l}`, label: l, without: { ...f, labels: drop(f.labels, l) } })),
+    ...(f.live ? [{ key: "live", label: "Active", without: { ...f, live: false } }] : []),
+  ];
+}
+
 /** Projects to offer in the sheet: the configured ones plus any selected one no longer configured. */
 export function sheetProjects(configured: string[], selected: string[]): string[] {
   return [...new Set([...configured, ...selected])].sort(byProjectName);

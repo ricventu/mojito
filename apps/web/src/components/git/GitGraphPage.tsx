@@ -79,6 +79,9 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
   const qc = useQueryClient();
   const graph = useGitGraph(host, project, ticket);
   const narrow = useMediaQuery("(max-width: 479px)");
+  // From `xl` the open commit is a panel beside the graph, which keeps the rest of the width.
+  const split = useMediaQuery("(min-width: 1280px)");
+  const beside = split && view.commit !== null;
   const rowHeight = narrow ? 44 : 32;
   const maxLanes = narrow ? 5 : 12;
 
@@ -114,7 +117,12 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
 
   return (
     // It starts after a docked session sidebar (AppShell), which pays the left inset there.
-    <main className="ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
+    <main
+      className={cn(
+        "ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]",
+        beside && "pr-(--commit-panel)",
+      )}
+    >
       {/* Sticky, so Back and Reload stay in reach down a long log: it pays the top inset itself. */}
       <div className="sticky top-0 z-10 border-b bg-background pt-[var(--sat)]">
         <header className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 py-2">
@@ -181,6 +189,8 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
                     narrow={narrow}
                     href={gitHref(project, { host, ticket, commit: c.hash })}
                     current={c.hash === view.commit}
+                    // Beside an open commit, another one takes its place: closing still lands on the graph.
+                    replace={beside}
                     inChain={chain.has(c.hash)}
                     dimmed={chain.size > 0 && !chain.has(c.hash)}
                     highlightBranch={highlight?.branch ?? null}
@@ -216,6 +226,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
           file={view.file}
           from={view.from}
           refs={openRefs}
+          beside={split}
         />
       )}
     </main>
@@ -256,13 +267,14 @@ interface RowProps {
   narrow: boolean;
   href: string;
   current: boolean;
+  replace: boolean;
   inChain: boolean;
   dimmed: boolean;
   highlightBranch: string | null;
 }
 
 /** Below 480px two lines (refs + subject, then hash · date), above one; always the lanes' height. */
-function CommitRow({ commit: c, row, cols, height, narrow, href, current, inChain, dimmed, highlightBranch }: RowProps) {
+function CommitRow({ commit: c, row, cols, height, narrow, href, current, replace, inChain, dimmed, highlightBranch }: RowProps) {
   const short = c.hash.slice(0, 7);
   const when = relativeTime(c.date);
   const chips = c.refs.length > 0 && (
@@ -276,6 +288,9 @@ function CommitRow({ commit: c, row, cols, height, narrow, href, current, inChai
   return (
     <Link
       to={href}
+      replace={replace}
+      // The commit panel beside the graph lets a tap here through (`CommitSheet`).
+      data-commit-row=""
       id={`git-${c.hash}`}
       aria-current={current ? "true" : undefined}
       className={cn(

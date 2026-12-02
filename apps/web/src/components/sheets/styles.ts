@@ -30,3 +30,14 @@ export const INSPECTOR_ON_DESKTOP_CLASS = [
   "lg:data-[state=open]:[--tw-enter-translate-y:0] lg:data-[state=open]:[--tw-enter-scale:1] lg:data-[state=open]:[--tw-enter-translate-x:1rem]",
   "lg:data-[state=closed]:[--tw-exit-translate-y:0] lg:data-[state=closed]:[--tw-exit-scale:1] lg:data-[state=closed]:[--tw-exit-translate-x:1rem]",
 ].join(" ");
+
+/**
+ * From `xl`, the git page's commit sheet as a panel down the right edge, `--commit-panel` wide
+ * (index.css): the page pads its right by as much, so the graph stays whole beside it.
+ */
+export const COMMIT_PANEL_ON_WIDE_CLASS = [
+  "xl:top-0 xl:right-0 xl:bottom-0 xl:left-auto xl:h-dvh xl:w-(--commit-panel) xl:max-w-none xl:pt-[var(--sat)]",
+  "xl:translate-x-0 xl:translate-y-0 xl:rounded-none xl:border-y-0 xl:border-r-0 xl:border-l",
+  "xl:data-[state=open]:[--tw-enter-translate-y:0] xl:data-[state=open]:[--tw-enter-scale:1] xl:data-[state=open]:[--tw-enter-translate-x:1rem]",
+  "xl:data-[state=closed]:[--tw-exit-translate-y:0] xl:data-[state=closed]:[--tw-exit-scale:1] xl:data-[state=closed]:[--tw-exit-translate-x:1rem]",
+].join(" ");

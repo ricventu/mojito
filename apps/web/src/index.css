@@ -16,6 +16,8 @@
   --sal: env(safe-area-inset-left, 0px);
   /* What a docked session sidebar takes of the left edge: modals centre on the rest. */
   --dock-width: 0px;
+  /* The git page's commit panel from `xl`: half of what the sidebar leaves, at most 48rem. */
+  --commit-panel: min(48rem, calc((100vw - var(--dock-width)) / 2));
 
   --radius: 0.625rem;
   /*

@@ -4,6 +4,7 @@ import {
   FILTER_STATUSES,
   NO_FILTERS,
   canonicalSearch,
+  filterChips,
   filterCount,
   filterSearch,
   isFiltered,
@@ -156,6 +157,31 @@ describe("filterCount", () => {
     expect(filterCount({ projects: ["a", "b"], statuses: ["Todo"], priorities: [], labels: [], live: false, q: "x" })).toBe(3);
     expect(filterCount({ projects: ["a", "b"], statuses: ["Todo"], priorities: [], labels: ["Bug"], live: true, q: "x" })).toBe(5);
     expect(filterCount({ ...NO_FILTERS, priorities: ["urgent", "high"] })).toBe(2);
+  });
+});
+
+describe("filterChips", () => {
+  it("is empty for the bare board, and never shows the search text", () => {
+    expect(filterChips(NO_FILTERS)).toEqual([]);
+    expect(filterChips({ ...NO_FILTERS, q: "pec" })).toEqual([]);
+  });
+
+  it("lists each value once, projects → statuses → priorities → labels → Active, priorities by name", () => {
+    const f = { ...NO_FILTERS, projects: ["Weflo"], statuses: ["Todo"], priorities: ["high"], labels: ["Bug"], live: true };
+    expect(filterChips(f).map((c) => c.label)).toEqual(["Weflo", "Todo", "High", "Bug", "Active"]);
+  });
+
+  it("removes only its own value, keeping the search", () => {
+    const f = { ...NO_FILTERS, statuses: ["Todo", "In Review"], priorities: ["high"], live: true, q: "pec" };
+    const [todo, , high, active] = filterChips(f);
+    expect(todo.without).toEqual({ ...f, statuses: ["In Review"] });
+    expect(high.without).toEqual({ ...f, priorities: [] });
+    expect(active.without).toEqual({ ...f, live: false });
+  });
+
+  it("gives each chip a distinct key, even a label named like a status", () => {
+    const keys = filterChips({ ...NO_FILTERS, statuses: ["Todo"], labels: ["Todo"] }).map((c) => c.key);
+    expect(new Set(keys).size).toBe(2);
   });
 });
 
