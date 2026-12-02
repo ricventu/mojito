@@ -9,26 +9,7 @@ import { useSettings } from "@/hooks/useSettings";
 import type { RailRow } from "@/lib/board";
 import { boardClean, menuCommands } from "@/lib/commands";
 import { cn } from "@/lib/utils";
-import { CommandButton } from "./CommandButton";
-import { GitButtons } from "./GitButtons";
 import { ProjectMenu } from "./ProjectMenu";
-
-/**
- * A row's actions lie over its counts on a hover, a keyboard focus inside the row, or while its menu
- * is open — on the row's own fill, so the name keeps its line. Transparent at rest but still in the
- * tab order (focus is what shows them). A coarse pointer has no hover: there they sit on a line of
- * their own, always shown.
- */
-const ACTIONS = cn(
-  "absolute inset-y-0 right-0 flex items-center gap-0.5 rounded-r-md bg-(--row-fill) pr-1 pl-1",
-  // A short fade, so a name running under them reads as covered rather than cut.
-  "before:absolute before:inset-y-0 before:-left-6 before:w-6 before:bg-linear-to-r before:from-transparent before:to-(--row-fill)",
-  "pointer-events-none opacity-0",
-  "group-hover/rail-row:pointer-events-auto group-hover/rail-row:opacity-100",
-  "group-focus-within/rail-row:pointer-events-auto group-focus-within/rail-row:opacity-100",
-  "has-data-[state=open]:pointer-events-auto has-data-[state=open]:opacity-100",
-  "pointer-coarse:pointer-events-auto pointer-coarse:static pointer-coarse:w-full pointer-coarse:justify-end pointer-coarse:bg-transparent pointer-coarse:opacity-100",
-);
 
 /** In the desk's column order, each in its status pill's tint (`statusClass`). */
 const COUNTS = [
@@ -48,8 +29,9 @@ interface Props {
 
 /**
  * The desk's Projects rail: every mapped project once, with its ticket counts (before filters, a
- * stable map), a waiting dot, and the project's actions — Pull, Push and Clean at hand, the rest in
- * its menu. A name toggles the project in the board's filter.
+ * stable map), a waiting dot and its ⋯ menu, which holds every action (Pull, Push, Clean, the rest).
+ * A name toggles the project in the board's filter. Nothing appears on hover: actions that showed
+ * over the counts were pressed by mistake on the way to the name.
  */
 export function ProjectRail({ rows, selected, onToggle, onNewTicket, onNewSession }: Props) {
   return (
@@ -103,9 +85,8 @@ function ProjectRailRow({
   return (
     <li
       className={cn(
-        // `--row-fill` is the row's hover fill, which the actions lie on: the accent's selection when filtered.
-        "group/rail-row relative flex min-h-9 items-center gap-2 rounded-md px-2 [--row-fill:var(--color-muted)] hover:bg-(--row-fill) pointer-coarse:flex-wrap pointer-coarse:py-1",
-        selected && "bg-(--row-fill) [--row-fill:var(--color-selection)]",
+        "flex min-h-9 items-center gap-2 rounded-md pr-0.5 pl-2 hover:bg-muted",
+        selected && "bg-selection hover:bg-selection",
       )}
     >
       <button
@@ -135,17 +116,16 @@ function ProjectRailRow({
           </span>
         ))}
       </span>
-      <div className={ACTIONS}>
-        <GitButtons project={project} />
-        {clean && <CommandButton project={project} command={clean} onRun={setRunning} />}
-        <ProjectMenu
-          project={project}
-          commands={menuCommands(commands, project)}
-          onRun={setRunning}
-          onNewTicket={onNewTicket}
-          onNewSession={onNewSession}
-        />
-      </div>
+      <ProjectMenu
+        project={project}
+        // Clean first: on the list's header it is a button of its own, here it joins the others.
+        commands={clean ? [clean, ...menuCommands(commands, project)] : menuCommands(commands, project)}
+        onRun={setRunning}
+        onNewTicket={onNewTicket}
+        onNewSession={onNewSession}
+        sync
+        className="text-muted-foreground"
+      />
       {running && <RunCommandSheet project={project} command={running} onClose={() => setRunning(null)} />}
     </li>
   );

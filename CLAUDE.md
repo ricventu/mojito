@@ -458,9 +458,9 @@ app's state, left in place.
   no sort switch. The card shows a neutral mark before the id (none for No priority); the ticket
   sheet's priority pill beside the status sets it on Linear (optimistic, rolled back on refusal).
 - Project header (the list's `ProjectSection`): three actions at most — Clean, + New ticket and the
-  project's ⋯ menu (`ProjectMenu`, shared with the desk's rail: New session, Pull and Push with
-  `sync`, Git graph, Docs, the other commands, Manage commands); General has only New session.
-  Pull / Push (`useGitSync`, `lib/gitSync.ts`; buttons on the rail, `GitButtons`) — a toast, or on
+  project's ⋯ menu (`ProjectMenu`, shared with the desk's rail, where it also holds New ticket and
+  Clean: New session, Pull and Push with `sync`, Git graph, Docs, the other commands, Manage commands); General has only New session.
+  Pull / Push (`useGitSync`, `lib/gitSync.ts`; menu items on the header and the rail alike) — a toast, or on
   a conflict the git session's terminal (pushed, from the board). Clean, the default command, as its
   own button (`CommandButton`, `lib/commands.ts`: `boardClean`) when it is offered to the
   project; its badge is the linked worktree count (hidden
@@ -630,8 +630,9 @@ app's state, left in place.
   list, one `ProjectSection` per project. From `@5xl` it is the **desk** (spec
   `2026-12-02-desktop-board-design.md`, `Desk.tsx`): a Projects rail (`ProjectRail`, `railRows`:
   counts before filters as status-tinted pills, a waiting dot, the name toggles the project filter;
-  Pull, Push, Clean and a ⋯ menu lie over the counts on hover, focus or an open menu, on a line of
-  their own on a coarse pointer), then cross-project status columns Todo → In Progress → In Review
+  then the ⋯ menu, always shown in its own slot, holding every action — Pull, Push, Clean included.
+  Nothing appears on hover: actions shown over the counts were pressed by mistake on the way to the
+  name, by the human's report), then cross-project status columns Todo → In Progress → In Review
   (`deskColumns`: a group per project inside each, empty groups gone, an empty column half width,
   "Other" only for a custom status, a status filter keeps only its columns; a Todo group shows
   `TODO_CAP` cards and "Show N more" unless `capsTodo` says a filter narrows), then the Backlog

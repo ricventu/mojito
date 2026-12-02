@@ -1,4 +1,4 @@
-import { Ellipsis, FileText, GitGraph, Loader2, Plus, Settings2, SquareTerminal } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, Ellipsis, FileText, GitGraph, Loader2, Plus, Settings2, SquareTerminal } from "lucide-react";
 import { Link } from "react-router";
 import type { Command } from "@mojito/shared";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,12 @@ import { useGitSync } from "@/hooks/useGitSync";
 import { CommandIconView } from "@/lib/commandIcons";
 import { docsHref } from "@/lib/docs/url";
 import { gitHref } from "@/lib/git/url";
-import { GIT_OPS } from "./GitButtons";
+import { cn } from "@/lib/utils";
+
+const GIT_OPS = [
+  { op: "pull", label: "Pull", Icon: ArrowDownToLine },
+  { op: "push", label: "Push", Icon: ArrowUpFromLine },
+] as const;
 
 interface Props {
   project: string;
@@ -23,21 +28,22 @@ interface Props {
   onNewSession: (project: string) => void;
   /** Absent where + New ticket is a button of its own (the list's header). */
   onNewTicket?: (project: string) => void;
-  /** Pull and Push as items: the list's header has no buttons for them, the rail has. */
+  /** Pull and Push as items (the list's header and the rail have no buttons for them). */
   sync?: boolean;
+  className?: string;
 }
 
 /**
  * A project's ⋯ menu, the same on the list's header and the desk's rail: everything that is not
  * at hand there — a new session (and ticket), Pull and Push, Git graph, Docs, the commands.
  */
-export function ProjectMenu({ project, commands, onRun, onNewSession, onNewTicket, sync = false }: Props) {
+export function ProjectMenu({ project, commands, onRun, onNewSession, onNewTicket, sync = false, className }: Props) {
   // Held here, not in the content: the menu closes on select while the operation runs.
   const git = useGitSync(project);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`More for ${project}`} title="More">
+        <Button variant="ghost" size="icon-sm" aria-label={`More for ${project}`} title="More" className={cn("shrink-0", className)}>
           {git.isPending ? <Loader2 size={16} className="animate-spin" /> : <Ellipsis size={16} />}
         </Button>
       </DropdownMenuTrigger>
