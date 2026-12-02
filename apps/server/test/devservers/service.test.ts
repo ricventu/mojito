@@ -43,7 +43,7 @@ describe("list", () => {
       available: true,
       servers: [
         {
-          pgid: 99,
+          pid: 100,
           runtime: "php",
           command: "php -S 0.0.0.0:8010 server.php",
           cwd: "~/code/fb/public",
@@ -75,7 +75,7 @@ describe("list", () => {
 describe("stop", () => {
   it("sends SIGTERM to the group's processes", async () => {
     const { sys, signals } = fakeSys();
-    expect(await devServerService(sys).stop(99)).toEqual({ ok: true, forced: false });
+    expect(await devServerService(sys).stop(100)).toEqual({ ok: true, forced: false });
     expect(signals).toEqual([
       [100, "SIGTERM"],
       [101, "SIGTERM"],
@@ -84,25 +84,26 @@ describe("stop", () => {
 
   it("sends SIGKILL to a survivor of the grace", async () => {
     const { sys, signals } = fakeSys({ survive: [101] });
-    expect(await devServerService(sys).stop(99)).toEqual({ ok: true, forced: true });
+    expect(await devServerService(sys).stop(100)).toEqual({ ok: true, forced: true });
     expect(signals).toContainEqual([101, "SIGKILL"]);
     expect(signals).not.toContainEqual([100, "SIGKILL"]);
   });
 
-  it("answers a group no longer listening with a 404 and signals nothing", async () => {
+  it("answers a pid that names no listed server with a 404 and signals nothing", async () => {
     const { sys, signals } = fakeSys();
     await expect(devServerService(sys).stop(500)).rejects.toMatchObject({ status: 404 });
+    await expect(devServerService(sys).stop(101)).rejects.toMatchObject({ status: 404, message: "no dev server with process 101" });
     await expect(devServerService(sys).stop(4242)).rejects.toBeInstanceOf(DevServerError);
     expect(signals).toEqual([]);
   });
 
   it("answers a refused signal with a 409", async () => {
     const { sys } = fakeSys({ deny: [100] });
-    await expect(devServerService(sys).stop(99)).rejects.toMatchObject({ status: 409, message: "not allowed to stop process 100" });
+    await expect(devServerService(sys).stop(100)).rejects.toMatchObject({ status: 409, message: "not allowed to stop process 100" });
   });
 
   it("answers an unavailable scan with a 503", async () => {
     const { sys } = fakeSys({ listen: errno("ENOENT") });
-    await expect(devServerService(sys).stop(99)).rejects.toMatchObject({ status: 503, message: "lsof is not installed" });
+    await expect(devServerService(sys).stop(100)).rejects.toMatchObject({ status: 503, message: "lsof is not installed" });
   });
 });

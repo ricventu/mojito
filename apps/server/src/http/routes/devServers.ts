@@ -1,4 +1,4 @@
-import { isPgid } from "@mojito/shared";
+import { isPid } from "@mojito/shared";
 import { Hono, type Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { DevServerError, devServerService, systemDevSys } from "../../devservers/service";
@@ -26,12 +26,12 @@ export function devServerRoutes(deps: AppDeps): Hono {
         return failure(c, err);
       }
     })
-    .post("/devservers/:pgid/:action", async (c) => {
+    .post("/devservers/:pid/:action", async (c) => {
       if (c.req.param("action") !== "stop") return c.json({ error: "not found" }, 404);
-      const pgid = c.req.param("pgid");
-      if (!isPgid(pgid)) return c.json({ error: "invalid process group" }, 400);
+      const pid = c.req.param("pid");
+      if (!isPid(pid)) return c.json({ error: "invalid process id" }, 400);
       try {
-        return c.json(await servers.stop(Number(pgid)));
+        return c.json(await servers.stop(Number(pid)));
       } catch (err) {
         return failure(c, err);
       }

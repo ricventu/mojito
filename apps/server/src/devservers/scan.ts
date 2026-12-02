@@ -141,18 +141,28 @@ export function representative(pids: number[], procs: Map<number, Proc>): number
   return pool.reduce((best, pid) => ((procs.get(pid)?.elapsed ?? 0) > (procs.get(best)?.elapsed ?? 0) ? pid : best));
 }
 
-/** The listening php/node processes grouped by process group, Mojito's own group left out, sorted by first port. */
+/**
+ * The listening php/node processes as servers, Mojito's own group left out, sorted by first port.
+ * A server is one process group and one top command: `php -S`'s workers (orphans, each its own
+ * top, same command) are one; a php and a node one shell started without job control (same group,
+ * different commands) are two.
+ */
 export function buildServers({ listeners, procs, cwds, selfPid, home, now }: BuildInput): DevServer[] {
   const selfPgid = procs.get(selfPid)?.pgid;
-  const groups = new Map<number, number[]>();
+  const groups = new Map<string, { pgid: number; listenerPids: number[] }>();
   for (const pid of listeners.keys()) {
     const p = procs.get(pid);
     if (!p || !runtimeOf(p.command) || pid === selfPid || p.pgid === selfPgid) continue;
-    groups.set(p.pgid, [...(groups.get(p.pgid) ?? []), pid]);
+    const chain = signalSet(p.pgid, [pid], procs, selfPid);
+    const top = procs.get(representative(chain, procs))!;
+    const key = `${p.pgid}\0${top.command}`;
+    const group = groups.get(key) ?? { pgid: p.pgid, listenerPids: [] };
+    group.listenerPids.push(pid);
+    groups.set(key, group);
   }
 
   const servers: DevServer[] = [];
-  for (const [pgid, listenerPids] of groups) {
+  for (const { pgid, listenerPids } of groups.values()) {
     const pids = signalSet(pgid, listenerPids, procs, selfPid);
     const top = procs.get(representative(pids, procs))!;
     const ports: DevServerPort[] = [];
@@ -164,7 +174,7 @@ export function buildServers({ listeners, procs, cwds, selfPid, home, now }: Bui
     ports.sort((a, b) => a.port - b.port || a.address.localeCompare(b.address, "en"));
     const cwd = cwds.get(top.pid);
     servers.push({
-      pgid,
+      pid: top.pid,
       runtime: runtimeOf(top.command)!,
       command: shortCommand(top.command, home),
       cwd: cwd ? (cwd === home ? "~" : tilde(cwd, home)) : null,

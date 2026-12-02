@@ -33,7 +33,8 @@ app's state, left in place.
   types (`DocEntry`, `DocList`, `DocFile`, `DOC_MAX_BYTES`) and `isDocPath`, the peer types
   (`PeerSnapshot`, `PeersAnswer`), the folder picker's `DirEntry`/`DirList`, the Docker panel's
   (`DockerContainer`, `DockerAnswer`, `DockerTarget`, `DockerActionResult`, `isDockerId`,
-  `isStackName`, `isLive`; `RemoveBody` in `api.ts`), and
+  `isStackName`, `isLive`; `RemoveBody` in `api.ts`) and its dev servers' (`DevServer`,
+  `DevServersAnswer`, `DevServerStopResult`, `isPid`), and
   `openEventStream` (used by the web and by the server's peer links; `schedule` is required — the package has no timer typings). Consumed as source, no build; zod **4** everywhere (the Agent
   SDK's peer). A module that builds a schema at load keeps zod in every bundle importing it, so
   schemas live apart from what the board imports (`commandSchemas.ts`; `PriorityBody` in `api.ts`):
@@ -278,6 +279,21 @@ app's state, left in place.
   only with `RemoveBody {volumes: true}`: the removed containers' volume mounts (not labels —
   `cerca-partner_mongodata` has none; binds never), each skipped when another container still
   mounts it (`keptVolumes`).
+- **Dev servers** (spec `2026-12-02-dev-servers-design.md`; `devservers/`, `http/routes/devServers.ts`):
+  every **php** or **node** process listening on a TCP port, for the Docker page — sessions leave
+  `artisan serve`/`vite` behind (the Mac once had eight orphaned `php -S` workers for 17 hours).
+  `lsof -nP -a -iTCP -sTCP:LISTEN -c node -c php -Fpcn` (exit 1 with nothing = empty), one
+  `ps -A -o pid=,ppid=,pgid=,etime=,command=`, then `lsof -d cwd`; the same flags on macOS and the
+  box. Runtime is `argv[0]`'s basename (`php8.4` counts, `php-fpm` does not). A server is one
+  process group **and** one top command (the highest php/node ancestor in the group): `php -S`'s
+  orphaned workers are one, a php and a node one shell started without job control are two; its
+  `pid` is its oldest top's. Mojito's own process group is never listed (in `pnpm dev` it holds its
+  Vite too; another Mojito instance is listed like any node). `GET /api/devservers` →
+  `DevServersAnswer` (no lsof is a 200 `available: false`); `POST /api/devservers/:pid/stop`
+  re-scans first (a pid that no longer tops a server is a 404: never signal a reused pid) and
+  signals each listener plus its php/node ancestors **in the group only** — the chain stops at any
+  other executable, so the shell or claude that shares a group with its server lives — SIGTERM,
+  5 s, then SIGKILL (`forced`), 1 s more; EPERM is a 409. No Start (nothing knows how to), no Delete.
 - **Git graph** (RIC-505, `git/graph.ts`, `ticketBranch.ts`, `defaultBranch.ts`, `commit.ts`,
   `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket`,
   `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`. Never a `fetch` or any write: the
@@ -342,7 +358,7 @@ app's state, left in place.
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
   and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for import), a command's `…/run` (the body is the command) and the
-  Docker panel's list and actions (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
+  Docker panel's list and actions and its dev servers' list and Stop (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
   rows are forgotten on the peer): off the table is 404, so a client bug
   cannot write a peer's settings. Each segment is decoded and must be one plain name (no
   `.`/`..`/`/`); the literal segments are matched verbatim and only the `:param` slots are
@@ -551,6 +567,14 @@ app's state, left in place.
   `Collapsible`s showing the `workdir`) then "No stack". Actions per `containerActions`/
   `stackActions`; Delete opens `DeleteDockerDialog` (the board's sheet styles) with an unticked
   "Also delete volumes" listing `volumePlan` (a volume another container mounts says "in use, kept").
+  Titled "Services" (the route and the entry icons' target stay `/docker`): under each band
+  "Containers" then "Dev servers" (`DevServers`, `DevServerRow`, `lib/devServers.ts`,
+  `hooks/useDevServers.ts`, `devServerKeys` beside `dockerKeys`, same poll and no retry; an older
+  peer's 404 reads "runs an older Mojito" in that group only). A row's folder is cut at the start
+  (`[direction:rtl]` + `<bdi>`: its end tells worktrees apart); each port chip is a link when this
+  client can reach it, Open takes the first (`portUrl`/`openTargets`: a wildcard listener at the
+  browser's hostname here, the peer url's hostname for a peer; a loopback one only from a browser on
+  this machine). Stop is two taps within 4 s (a stopped server cannot be started from here).
 - Settings → Projects: the Path field's Browse swaps the dialog's form for `FolderPicker` (same
   dialog, the other fields kept). It opens at the typed path, else HOME — a typed path that fails
   opens HOME with the error shown — and writes the pick as `~/…` under HOME (`lib/folderPicker.ts`).

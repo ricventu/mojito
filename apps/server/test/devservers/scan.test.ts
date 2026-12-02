@@ -117,7 +117,7 @@ describe("buildServers", () => {
     });
     expect(servers).toEqual([
       {
-        pgid: 75921,
+        pid: 75966,
         runtime: "php",
         command:
           "php -S 0.0.0.0:8010 ~/code/fb/backend/vendor/laravel/framework/src/Illuminate/Foundation/Console/../resources/server.php",
@@ -159,7 +159,7 @@ describe("buildServers", () => {
       [70, [{ address: "127.0.0.1", port: 2000 }]],
     ]);
     const servers = buildServers({ listeners, procs, cwds: new Map([[61, "/Users/me/code/app"]]), selfPid: 1, home, now });
-    expect(servers.map((s) => s.pgid)).toEqual([70, 61]);
+    expect(servers.map((s) => s.pid)).toEqual([70, 61]);
     expect(servers[1]).toMatchObject({
       runtime: "node",
       command: "node ~/.pnpm/pnpm.cjs dev",
@@ -172,5 +172,23 @@ describe("buildServers", () => {
       startedAt: now - 50_000,
     });
     expect(servers[0].cwd).toBeNull();
+  });
+
+  it("keeps apart two servers one shell started without job control", () => {
+    const procs = table(
+      proc(80, 1, 80, "claude"),
+      proc(81, 80, 80, "/bin/bash -c php -S … & node …", 30),
+      proc(82, 81, 80, "php -S 127.0.0.1:8799", 20),
+      proc(83, 81, 80, "node -e server", 25),
+    );
+    const listeners = new Map([
+      [82, [{ address: "127.0.0.1", port: 8799 }]],
+      [83, [{ address: "*", port: 8798 }]],
+    ]);
+    const servers = buildServers({ listeners, procs, cwds: new Map(), selfPid: 1, home, now });
+    expect(servers.map((s) => [s.pid, s.runtime, s.pids])).toEqual([
+      [83, "node", [83]],
+      [82, "php", [82]],
+    ]);
   });
 });

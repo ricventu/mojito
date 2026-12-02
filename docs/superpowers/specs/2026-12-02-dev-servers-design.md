@@ -25,15 +25,17 @@ on every host.
 
 ## Design
 
-- **What is a server**: the listening php/node processes grouped by **process group** (the eight
-  `php -S` workers share one). Runtime = the basename of `argv[0]`, `node`/`php` optionally
+- **What is a server**: the listening php/node processes grouped by **process group and top
+  command** (the top = the highest php/node ancestor in the group). The eight `php -S` workers —
+  orphans, each its own top, one command — are one server; a php and a node that one shell started
+  without job control (same group, different commands) are two. Identified by its oldest top's pid. Runtime = the basename of `argv[0]`, `node`/`php` optionally
   followed by a version (`php8.4`); anything else (`php-fpm`) is not a dev server. Mojito's own
   process group is never listed (its `pnpm dev` group holds its Vite too).
 - **Row**: runtime, command (the group's topmost php/node process, executable shown by basename,
   a HOME prefix as `~`), working directory (`lsof -d cwd`, `~`), ports (address and port, sorted,
   deduped), running since (oldest `etime`).
-- **Stop** (`POST /api/devservers/:pgid/stop`): re-scan; a pgid no longer listening is a 404
-  (never signal a reused pid). The signalled set is each listener plus its php/node ancestors in
+- **Stop** (`POST /api/devservers/:pid/stop`): re-scan; a pid that no longer tops a listed server
+  is a 404 (never signal a reused pid). The signalled set is each listener plus its php/node ancestors in
   the same group — a chain that stops at any other executable, so the group of a shell or of a
   claude that started the server is never signalled as a whole. SIGTERM, up to 5 s for all to go,
   then SIGKILL the survivors; answer `{ok: true, forced}`. Under the relay's 30 s.
@@ -41,7 +43,7 @@ on every host.
   peer URL's hostname for a peer. A loopback-only listener (`127.0.0.1`, `::1`) gets an Open only
   for this instance and only when the browser itself is on loopback.
 - **Unavailable** (`lsof` missing or failing): a 200 `{available: false, reason}`, as Docker.
-- **Relay**: `GET devservers` and `POST devservers/:pgid/stop` on the allowlist.
+- **Relay**: `GET devservers` and `POST devservers/:pid/stop` on the allowlist.
 - **Web**: under each host band, the containers, then a "Dev servers" group. Page title becomes
   "Services" (the route stays `/docker`). One query per host, 5 s poll, no retry, like Docker; an
   older peer's 404 reads "runs an older Mojito" in that group only. Stop takes two taps (a stopped

@@ -27,7 +27,7 @@ export class DevServerError extends Error {
 
 export interface DevServerService {
   list(): Promise<DevServersAnswer>;
-  stop(pgid: number): Promise<DevServerStopResult>;
+  stop(pid: number): Promise<DevServerStopResult>;
 }
 
 const RUN_TIMEOUT_MS = 5000;
@@ -95,7 +95,7 @@ export function devServerService(sys: DevSys): DevServerService {
       }
     },
 
-    async stop(pgid) {
+    async stop(pid) {
       let servers: DevServer[];
       try {
         servers = await scan();
@@ -103,9 +103,9 @@ export function devServerService(sys: DevSys): DevServerService {
         if (err instanceof Unavailable) throw new DevServerError(503, err.message);
         throw err;
       }
-      // A fresh scan: a group that stopped listening since the list may hold a reused pid.
-      const server = servers.find((s) => s.pgid === pgid);
-      if (!server) throw new DevServerError(404, `no dev server in process group ${pgid}`);
+      // A fresh scan: a pid that no longer tops a listening server may have been reused.
+      const server = servers.find((s) => s.pid === pid);
+      if (!server) throw new DevServerError(404, `no dev server with process ${pid}`);
 
       signal(server.pids, "SIGTERM");
       const survivors = await waitGone(server.pids, TERM_GRACE_MS);

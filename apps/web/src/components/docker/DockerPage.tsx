@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { useBackOr } from "@/hooks/useGitGraph";
 import { usePeers } from "@/hooks/usePeers";
 import { boardHref } from "@/lib/boardReturn";
-import { dockerKeys } from "@/lib/queryKeys";
+import { devServerKeys, dockerKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 import { DockerHost } from "./DockerHost";
 
 /**
- * `/docker` (RIC-637): every instance's containers, grouped by stack, with Start, Stop and Delete.
+ * `/docker` (RIC-637): every instance's containers, grouped by stack, with Start, Stop and Delete,
+ * then its dev servers (listening php/node processes) with Open and Stop. Titled "Services".
  * This instance first, then each peer, each through `hostApi` (the relay for a peer).
  */
 export function DockerPage() {
@@ -23,7 +24,10 @@ export function DockerPage() {
   const reload = async () => {
     setReloading(true);
     try {
-      await qc.refetchQueries({ queryKey: dockerKeys.all, type: "active" });
+      await Promise.all([
+        qc.refetchQueries({ queryKey: dockerKeys.all, type: "active" }),
+        qc.refetchQueries({ queryKey: devServerKeys.all, type: "active" }),
+      ]);
     } finally {
       setReloading(false);
     }
@@ -38,7 +42,7 @@ export function DockerPage() {
           <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(boardHref())}>
             <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
           </Button>
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Docker</h1>
+          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Services</h1>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -57,12 +61,12 @@ export function DockerPage() {
             <Loader2 size={20} className="animate-spin" aria-label="Loading" />
           </p>
         ) : peers.peers.length === 0 ? (
-          <DockerHost host={null} band={null} online />
+          <DockerHost host={null} band={null} peerUrl={null} online />
         ) : (
           <>
-            <DockerHost host={null} band={peers.self} online />
+            <DockerHost host={null} band={peers.self} peerUrl={null} online />
             {peers.peers.map((p) => (
-              <DockerHost key={p.name} host={p.name} band={p.name} online={p.online} />
+              <DockerHost key={p.name} host={p.name} band={p.name} peerUrl={p.url} online={p.online} />
             ))}
           </>
         )}

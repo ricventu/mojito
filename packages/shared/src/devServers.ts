@@ -1,5 +1,5 @@
-// Dev servers on the Docker page: every php or node process listening on a TCP port, grouped by
-// process group, with Stop and Open. Spec `2026-12-02-dev-servers-design.md`. No zod here (the
+// Dev servers on the Docker page: every php or node process listening on a TCP port, grouped into
+// servers (one process group and one top command), with Stop and Open. Spec `2026-12-02-dev-servers-design.md`. No zod here (the
 // board imports the barrel).
 
 export type DevRuntime = "node" | "php";
@@ -11,8 +11,8 @@ export interface DevServerPort {
 }
 
 export interface DevServer {
-  /** Its process group: what Stop addresses. */
-  pgid: number;
+  /** Its oldest topmost process: what Stop addresses, and what keys a row. */
+  pid: number;
   runtime: DevRuntime;
   /** Its topmost php/node process's command line: the executable by basename, HOME as `~`. */
   command: string;
@@ -34,7 +34,7 @@ export interface DevServerStopResult {
   forced: boolean;
 }
 
-/** A process group id as a path segment. */
-export function isPgid(value: string): boolean {
+/** A process id as a path segment. */
+export function isPid(value: string): boolean {
   return /^[1-9]\d{0,9}$/.test(value);
 }

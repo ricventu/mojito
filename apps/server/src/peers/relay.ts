@@ -28,7 +28,7 @@ const ALLOWED: { method: string; pattern: string[] }[] = [
   { method: "POST", pattern: ["docker", "stacks", ":stack", ":action"] },
   // Its dev servers: the listening php/node processes, and Stop on one (no Start, no Delete).
   { method: "GET", pattern: ["devservers"] },
-  { method: "POST", pattern: ["devservers", ":pgid", "stop"] },
+  { method: "POST", pattern: ["devservers", ":pid", "stop"] },
 ];
 
 /**

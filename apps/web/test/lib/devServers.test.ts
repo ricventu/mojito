@@ -4,7 +4,7 @@ import { ApiError } from "../../src/lib/api";
 import { devServerError, devServerStopPath, devServersView, openTargets, portText } from "../../src/lib/devServers";
 
 const server = (ports: DevServer["ports"]): DevServer => ({
-  pgid: 75921,
+  pid: 75966,
   runtime: "php",
   command: "php -S 0.0.0.0:8010 server.php",
   cwd: "~/code/fb",

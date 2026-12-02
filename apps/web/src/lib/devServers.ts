@@ -28,33 +28,38 @@ export interface OpenContext {
  * address at that address.
  */
 export function openTargets(server: DevServer, ctx: OpenContext): string[] {
-  let machineHost: string | null;
-  if (ctx.peerUrl === null) {
-    machineHost = ctx.browserHost;
-  } else {
-    try {
-      machineHost = new URL(ctx.peerUrl).hostname;
-    } catch {
-      return [];
-    }
-  }
-  const browserLocal = ctx.peerUrl === null && isLoopback(ctx.browserHost.replace(/^\[(.*)\]$/, "$1"));
-
   const urls: string[] = [];
   for (const p of server.ports) {
-    let host: string | null;
-    if (WILDCARDS.has(p.address)) host = machineHost;
-    else if (isLoopback(p.address)) host = browserLocal ? ctx.browserHost : null;
-    else host = p.address;
-    if (!host) continue;
-    const url = `http://${urlHost(host)}:${p.port}`;
-    if (!urls.includes(url)) urls.push(url);
+    const url = portUrl(p, ctx);
+    if (url && !urls.includes(url)) urls.push(url);
   }
   return urls;
 }
 
-export function devServerStopPath(host: string | null, pgid: number): string {
-  return hostApi(host, `/api/devservers/${pgid}/stop`);
+/** One listener's url, by `openTargets`' rule; null when this client cannot reach it. */
+export function portUrl(p: DevServerPort, ctx: OpenContext): string | null {
+  let host: string | null;
+  if (WILDCARDS.has(p.address)) {
+    if (ctx.peerUrl === null) {
+      host = ctx.browserHost;
+    } else {
+      try {
+        host = new URL(ctx.peerUrl).hostname;
+      } catch {
+        return null;
+      }
+    }
+  } else if (isLoopback(p.address)) {
+    const browserLocal = ctx.peerUrl === null && isLoopback(ctx.browserHost.replace(/^\[(.*)\]$/, "$1"));
+    host = browserLocal ? ctx.browserHost : null;
+  } else {
+    host = p.address;
+  }
+  return host ? `http://${urlHost(host)}:${p.port}` : null;
+}
+
+export function devServerStopPath(host: string | null, pid: number): string {
+  return hostApi(host, `/api/devservers/${pid}/stop`);
 }
 
 /** A peer on an older Mojito answers the relay's catch-all 404. */

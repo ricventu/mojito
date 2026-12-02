@@ -91,7 +91,7 @@ function Panel({ sidebar, current, replace, inSheet }: Props & { inSheet: boolea
         </Button>
         <Button asChild variant="ghost" size="icon-sm">
           {/* The overlay steps aside for the page; a docked column stays. */}
-          <Link to="/docker" aria-label="Docker" title="Docker" onClick={() => !sidebar.docked && sidebar.close()}>
+          <Link to="/docker" aria-label="Services" title="Services" onClick={() => !sidebar.docked && sidebar.close()}>
             <Container size={16} />
           </Link>
         </Button>

@@ -45,7 +45,7 @@ export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props
         </Button>
         {/* From `sm` only: at 320px this row already squeezes the host name; the sidebar's header has it at every width. */}
         <Button asChild variant="ghost" size="icon-sm" className="max-sm:hidden">
-          <Link to="/docker" aria-label="Docker" title="Docker">
+          <Link to="/docker" aria-label="Services" title="Services">
             <Container size={16} />
           </Link>
         </Button>

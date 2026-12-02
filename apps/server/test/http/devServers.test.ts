@@ -27,8 +27,8 @@ describe("GET /api/devservers", () => {
   });
 });
 
-describe("POST /api/devservers/:pgid/stop", () => {
-  it("stops a group", async () => {
+describe("POST /api/devservers/:pid/stop", () => {
+  it("stops a server", async () => {
     const ctx = withServers();
     const res = await post(ctx, "/api/devservers/75921/stop");
     expect(res.status).toBe(200);
@@ -36,9 +36,9 @@ describe("POST /api/devservers/:pgid/stop", () => {
     expect(ctx.devServers.stop).toHaveBeenCalledWith(75921);
   });
 
-  it.each(["0", "abc", "-1", "12345678901"])("refuses the group %s before asking", async (pgid) => {
+  it.each(["0", "abc", "-1", "12345678901"])("refuses the pid %s before asking", async (pid) => {
     const ctx = withServers();
-    expect((await post(ctx, `/api/devservers/${pgid}/stop`)).status).toBe(400);
+    expect((await post(ctx, `/api/devservers/${pid}/stop`)).status).toBe(400);
     expect(ctx.devServers.stop).not.toHaveBeenCalled();
   });
 
@@ -50,9 +50,9 @@ describe("POST /api/devservers/:pgid/stop", () => {
 
   it("answers a DevServerError with its status", async () => {
     const ctx = withServers();
-    ctx.devServers.stop.mockRejectedValueOnce(new DevServerError(404, "no dev server in process group 7"));
+    ctx.devServers.stop.mockRejectedValueOnce(new DevServerError(404, "no dev server with process 7"));
     const res = await post(ctx, "/api/devservers/7/stop");
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: "no dev server in process group 7" });
+    expect(await res.json()).toEqual({ error: "no dev server with process 7" });
   });
 });
