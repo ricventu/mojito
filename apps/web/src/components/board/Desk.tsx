@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { BoardTicketCard } from "./BoardTicketCard";
 import { ProjectRail } from "./ProjectRail";
 import { EndedSessions } from "./EndedSessions";
+import { LooseSessionRow } from "./LooseSessionRow";
 
 const EMPTY: Record<string, string> = {
   Todo: "Nothing to do.",
@@ -23,8 +24,8 @@ interface Props {
   sections: BoardSection[];
   columns: DeskColumn[];
   rail: RailRow[];
-  /** Ended loose sessions (`endedLoose`): the sidebar lists only live ones. */
-  ended: SessionMeta[];
+  /** Loose sessions (`deskLoose`): live ones over the columns, ended ones at the foot. */
+  loose: { live: SessionMeta[]; ended: SessionMeta[] };
   sessions: SessionMeta[];
   capTodo: boolean;
   selectedProjects: readonly string[];
@@ -37,17 +38,17 @@ interface Props {
 }
 
 /**
- * The wide board (from `@5xl` of the board column): the Projects rail, the status columns with
+ * The wide board (from `@5xl` of the board column): the Projects rail, the live sessions without a
+ * ticket card over the columns (a ticket's own session is on its card), the status columns with
  * every project's tickets grouped inside, then the Backlog and the ended loose sessions across
- * projects at the foot. Live sessions are the session sidebar's alone (docked by default on a
- * desktop): one list of them, the same on every page.
+ * projects at the foot.
  */
 export function Desk({
   className,
   sections,
   columns,
   rail,
-  ended,
+  loose,
   sessions,
   capTodo,
   selectedProjects,
@@ -82,7 +83,7 @@ export function Desk({
         className,
       )}
     >
-      <div className={cn("row-span-3 -ml-2", STICKY)}>
+      <div className={cn("row-span-4 -ml-2", STICKY)}>
         <ProjectRail
           rows={rail}
           selected={selectedProjects}
@@ -93,8 +94,21 @@ export function Desk({
       </div>
 
       {/* An empty column keeps its place (the columns read as one workflow) at half the width. */}
+      {loose.live.length > 0 && (
+        <section aria-labelledby="desk-sessions" className="col-start-2 row-start-1 flex flex-col gap-2">
+          <h2 id="desk-sessions" className="flex items-center gap-1.5 px-1 text-sm font-semibold">
+            Sessions <span className="font-normal text-muted-foreground tabular-nums">{loose.live.length}</span>
+          </h2>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-2">
+            {loose.live.map((s) => (
+              <LooseSessionRow key={s.id} session={s} compact showProject />
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div
-        className="col-start-2 row-start-1 grid items-start gap-3"
+        className="col-start-2 row-start-2 grid items-start gap-3"
         style={{ gridTemplateColumns: columns.map((c) => (c.count > 0 ? "minmax(0,1fr)" : "minmax(0,0.5fr)")).join(" ") }}
       >
         {columns.map((column) => (
@@ -139,7 +153,7 @@ export function Desk({
         <Collapsible
           key={String(backlogOpen)}
           defaultOpen={backlogOpen}
-          className="group/backlog col-start-2 row-start-2"
+          className="group/backlog col-start-2 row-start-3"
         >
           <CollapsibleTrigger className="flex items-center gap-1 rounded-sm py-1 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             <ChevronRight size={16} className="transition-transform group-data-[state=open]/backlog:rotate-90" />
@@ -158,9 +172,9 @@ export function Desk({
         </Collapsible>
       )}
 
-      {ended.length > 0 && (
-        <div className="col-start-2 row-start-3 max-w-xl">
-          <EndedSessions ended={ended} label="Ended sessions" compact groupByProject />
+      {loose.ended.length > 0 && (
+        <div className="col-start-2 row-start-4 max-w-xl">
+          <EndedSessions ended={loose.ended} label="Ended sessions" compact groupByProject />
         </div>
       )}
     </div>

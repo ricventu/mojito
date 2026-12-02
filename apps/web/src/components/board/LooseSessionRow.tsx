@@ -19,7 +19,16 @@ import { cn } from "@/lib/utils";
  * started again on its conversation, then its terminal) and Remove. A live one has nothing to
  * press: there is no Kill, claude is quit in its terminal.
  */
-export function LooseSessionRow({ session, compact = false }: { session: SessionMeta; compact?: boolean }) {
+export function LooseSessionRow({
+  session,
+  compact = false,
+  showProject = false,
+}: {
+  session: SessionMeta;
+  compact?: boolean;
+  /** Its project before the time: in a list across projects (the desk's strip). */
+  showProject?: boolean;
+}) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const path = `/api/sessions/${encodeURIComponent(session.id)}`;
@@ -50,6 +59,7 @@ export function LooseSessionRow({ session, compact = false }: { session: Session
             <span className={cn("truncate", session.kind === "ticket" && "font-mono")}>{label}</span>
             <span className={cn("shrink-0 text-xs font-normal whitespace-pre text-muted-foreground", !compact && "sm:text-sm")}>
               {!compact && <span className="hidden sm:inline"> · </span>}
+              {showProject && `${session.project ?? "General"} · `}
               {startedLabel(session.createdAt)}
             </span>
           </span>

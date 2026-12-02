@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { ChevronRight, Plus, SquareTerminal } from "lucide-react";
 import { effectiveCommands, type Command, type SessionMeta, type TicketSummary } from "@mojito/shared";
-import { useAppSidebar } from "@/components/AppShell";
 import { RunCommandSheet } from "@/components/sheets/RunCommandSheet";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -30,9 +29,7 @@ interface Props {
  */
 export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket, onDoneTicket, onNewTicket, onNewSession }: Props) {
   const { project } = section;
-  // A docked sidebar is the list of live sessions: here only the ended ones, which it never shows.
-  const docked = useAppSidebar().docked;
-  const loose = docked ? section.loose.filter((s) => s.state === "ended") : section.loose;
+  const { loose } = section;
   const name = project ?? "General";
   const settings = useSettings().data;
   const commands = project !== null && settings ? effectiveCommands(settings.commands) : [];
@@ -49,9 +46,6 @@ export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket
       onDone={onDoneTicket}
     />
   );
-
-  // General holds only loose sessions: with none left to show, it has nothing to say.
-  if (project === null && section.active.length + section.backlog.length + loose.length === 0) return null;
 
   return (
     <section className="flex flex-col gap-2">

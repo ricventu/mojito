@@ -9,7 +9,7 @@ import { useQuickDone, useQuickDoneHidden } from "@/hooks/useQuickDone";
 import { useSessions } from "@/hooks/useSessions";
 import { useTasks } from "@/hooks/useTasks";
 import { useTickets } from "@/hooks/useTickets";
-import { capsTodo, deskColumns, filterBoard, groupBoard, linearBanner, railRows, endedLoose } from "@/lib/board";
+import { capsTodo, deskColumns, filterBoard, groupBoard, linearBanner, railRows, deskLoose } from "@/lib/board";
 import { isFiltered, NO_FILTERS } from "@/lib/filters";
 import { Button } from "@/components/ui/button";
 import { Desk } from "./Desk";
@@ -63,7 +63,7 @@ export function Board() {
   // The desk: status columns over the filtered board, the rail over the whole one (a stable map).
   const columns = useMemo(() => deskColumns(sections, filters.statuses), [sections, filters.statuses]);
   const rail = useMemo(() => railRows(projects.data ?? [], ticketList, sessionList), [projects.data, ticketList, sessionList]);
-  const ended = useMemo(() => endedLoose(sections), [sections]);
+  const loose = useMemo(() => deskLoose(sections), [sections]);
   const toggleProject = (project: string) =>
     setFilters({
       ...filters,
@@ -155,7 +155,7 @@ export function Board() {
               sections={sections}
               columns={columns}
               rail={rail}
-              ended={ended}
+              loose={loose}
               sessions={sessionList}
               capTodo={capsTodo(filters)}
               selectedProjects={filters.projects}

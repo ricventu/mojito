@@ -210,15 +210,18 @@ export function railRows(projects: ProjectRow[], tickets: TicketSummary[], sessi
 }
 
 /**
- * The desk's ended loose sessions, newest first, from the filtered board (`sections`): the session
- * sidebar lists only live ones, so these keep a place at the desk's foot until removed. An ended
- * ticket session shows on its card instead.
+ * The desk's loose sessions from the filtered board (`sections`) — free sessions and ticket ones
+ * whose ticket left the board; a ticket's own session shows on its card. `live` in board order of
+ * projects (General last), newest first within each, never reordered by state: the strip over the
+ * columns. `ended` newest first, for the foot.
  */
-export function endedLoose(sections: BoardSection[]): SessionMeta[] {
-  return sections
-    .flatMap((s) => s.loose)
-    .filter((s) => s.state === "ended")
-    .sort((a, b) => b.createdAt - a.createdAt);
+export function deskLoose(sections: BoardSection[]): { live: SessionMeta[]; ended: SessionMeta[] } {
+  const loose = sections.flatMap((s) => s.loose);
+  const newest = (a: SessionMeta, b: SessionMeta) => b.createdAt - a.createdAt;
+  return {
+    live: byProject(loose.filter((s) => s.state !== "ended").sort(newest)).flatMap((g) => g.sessions),
+    ended: loose.filter((s) => s.state === "ended").sort(newest),
+  };
 }
 
 export interface SessionGroup {

@@ -11,7 +11,7 @@ import {
   needsInput,
   railRows,
   sessionForTicket,
-  endedLoose,
+  deskLoose,
   splitLoose,
   startedLabel,
   taskTicket,
@@ -579,23 +579,28 @@ describe("railRows", () => {
   });
 });
 
-describe("endedLoose", () => {
-  it("lists the board's ended loose sessions, newest first; an ended ticket session stays on its card", () => {
+describe("deskLoose", () => {
+  it("splits the board's loose sessions: live by project then newest, ended newest first", () => {
     const sessions = [
-      session("idle", { state: "idle" }),
+      session("idle", { state: "idle", createdAt: 2 }),
+      session("run-beta", { state: "running", createdAt: 9, project: "Beta" }),
+      session("wait", { state: "needs-input", createdAt: 5 }),
+      session("free", { state: "idle", createdAt: 1, project: null }),
       session("gone-old", { state: "ended", createdAt: 1 }),
       session("gone-new", { state: "ended", createdAt: 7 }),
       session("gone-tkt", { kind: "ticket", ticket: "RIC-1", state: "ended", createdAt: 8 }),
       session("gone-beta", { state: "ended", createdAt: 3, project: "Beta" }),
     ];
     const projects = [project("Alpha"), project("Beta")];
-    const ended = (f: Partial<BoardFilters> = {}) => {
+    const loose = (f: Partial<BoardFilters> = {}) => {
       const filters = { ...NO_FILTERS, ...f };
-      return endedLoose(filterBoard(groupBoard(projects, [ticket("RIC-1", "Todo")], sessions), filters, sessions)).map((s) => s.id);
+      const { live, ended } = deskLoose(filterBoard(groupBoard(projects, [ticket("RIC-1", "Todo")], sessions), filters, sessions));
+      return { live: live.map((s) => s.id), ended: ended.map((s) => s.id) };
     };
-    expect(ended()).toEqual(["gone-new", "gone-beta", "gone-old"]);
-    expect(ended({ projects: ["Beta"] })).toEqual(["gone-beta"]);
-    expect(ended({ statuses: ["Todo"] })).toEqual([]);
+    // A state never moves a row: "wait" stays under "idle"'s project, by creation.
+    expect(loose()).toEqual({ live: ["wait", "idle", "run-beta", "free"], ended: ["gone-new", "gone-beta", "gone-old"] });
+    expect(loose({ projects: ["Beta"] })).toEqual({ live: ["run-beta"], ended: ["gone-beta"] });
+    expect(loose({ statuses: ["Todo"] })).toEqual({ live: [], ended: [] });
   });
 });
 

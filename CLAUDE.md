@@ -636,11 +636,12 @@ app's state, left in place.
   (`deskColumns`: a group per project inside each, empty groups gone, an empty column half width,
   "Other" only for a custom status, a status filter keeps only its columns; a Todo group shows
   `TODO_CAP` cards and "Show N more" unless `capsTodo` says a filter narrows), then the Backlog
-  across projects and the ended loose sessions (`endedLoose`, by project) at the foot. **One list of
-  live sessions, the same on every page: the session sidebar** (asked for: the desk once had a
-  Sessions column too, and a pinned sidebar showed every session twice). So the sidebar is pinned
-  by default, and on the list layout a docked sidebar takes the live loose rows (`ProjectSection`
-  keeps the ended ones; General with nothing left is not drawn). The rail is sticky under the
+  across projects and the ended loose sessions (by project) at the foot. Over the columns, the live
+  loose sessions (`deskLoose`: free sessions and ticket ones whose ticket left the board, in board
+  order of projects, newest first, never reordered by state; each row names its project) — a
+  ticket's own session is on its card. There is no list of every live session on the board: that
+  is the session sidebar, pinned by default (a desk Sessions column of all of them repeated it, by
+  the human's report). The rail is sticky under the
   toolbar, whose height `Toolbar` publishes as `--board-toolbar`. Both layouts are rendered and CSS picks one
   (nothing to measure, no jump). On the list, loose sessions are one plain list
   (`LooseSessions`, `splitLoose`): live first, then an "Ended N" group (`EndedSessions`) whose
