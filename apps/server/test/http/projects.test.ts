@@ -166,8 +166,16 @@ describe("commands follow their project", () => {
     settings.setCommands({ items: [custom], removed: [] });
     const res = await req("/api/projects/Web", { method: "PUT", json: { ...web, name: "Site" } });
     expect(res.status).toBe(200);
-    expect(settings.get().commands.items).toEqual([{ ...custom, project: "Site" }]);
+    expect(settings.get().commands.items).toEqual([{ ...custom, project: "Site", editedAt: "1970-01-01T00:00:02.000Z" }]);
     expect(settingsUpdated(events)).toBe(1);
+  });
+
+  it("stamps a bound command on a rename", async () => {
+    const { req, projects, settings } = setup({ now: () => Date.parse("2026-12-02T10:00:00.000Z") });
+    projects.upsert(web);
+    settings.setCommands({ items: [custom], removed: [] });
+    await req("/api/projects/Web", { method: "PUT", json: { ...web, name: "Site" } });
+    expect(settings.get().commands.items[0]).toMatchObject({ project: "Site", editedAt: "2026-12-02T10:00:00.000Z" });
   });
 
   it("drops a bound custom command and an edited Clean on delete", async () => {

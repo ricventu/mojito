@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { isAbsolute } from "node:path";
-import { ProjectBody, removeCommandsProject, renameCommandsProject, type CommandsSetting } from "@mojito/shared";
+import { ProjectBody, removeCommandsProject, renameCommandsProject, stampEdits, type CommandsSetting } from "@mojito/shared";
 import { Hono } from "hono";
 import { expandHome } from "../../homePath";
 import type { AppDeps } from "../app";
@@ -29,7 +29,8 @@ export function projectRoutes(deps: AppDeps): Hono {
   // A project's own commands follow its rename and go with its deletion.
   const updateCommands = (next: (s: CommandsSetting) => CommandsSetting) => {
     const before = deps.settings.get().commands;
-    const after = next(before);
+    // Stamped like a settings write: a rename is an edit the sync must see, a removal's `excluded` cleanup is not.
+    const after = stampEdits(before, next(before), new Date((deps.now ?? Date.now)()).toISOString());
     if (JSON.stringify(after) === JSON.stringify(before)) return;
     deps.settings.setCommands(after);
     deps.bus.emit({ type: "settings.updated" });

@@ -16,6 +16,11 @@ describe("matchRelay", () => {
     expect(matchRelay("POST", ["projects", "Web", "commands", "cmd-a1b2c3", "run"])).toBe("/api/projects/Web/commands/cmd-a1b2c3/run");
   });
 
+  it("relays a command sync", () => {
+    expect(matchRelay("POST", ["commands", "sync"])).toBe("/api/commands/sync");
+    expect(matchRelay("PUT", ["settings"])).toBeNull();
+  });
+
   it("relays a command's run, never the stored-command route or a settings write", () => {
     expect(matchRelay("POST", ["projects", "Web", "commands", "clean"])).toBeNull();
     expect(matchRelay("POST", ["commands", "assist"])).toBeNull();

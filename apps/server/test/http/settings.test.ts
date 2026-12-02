@@ -136,6 +136,18 @@ describe("/api/settings", () => {
     }
   });
 
+  it("stamps a changed command and keeps an unchanged one's date", async () => {
+    const { req } = setup({ now: () => Date.parse("2026-12-02T10:00:00.000Z") });
+    const lint = { id: "cmd-a1b2c3", name: "Lint", prompt: "run lint", icon: "bug", project: null, excluded: [], model: "sonnet", effort: "low", worktree: false };
+    const put = (item: object) => req("/api/settings", { method: "PUT", json: { commands: { items: [item], removed: [] } } });
+    const lastEdit = async () => ((await (await req("/api/commands")).json()) as { commands: { editedAt?: string }[] }).commands.at(-1)?.editedAt;
+    await put(lint);
+    expect(await lastEdit()).toBe("2026-12-02T10:00:00.000Z");
+    // A client sending a date of its own is ignored.
+    await put({ ...lint, editedAt: "2030-01-01T00:00:00.000Z" });
+    expect(await lastEdit()).toBe("2026-12-02T10:00:00.000Z");
+  });
+
   it("answers no stored commands on a fresh database", async () => {
     const { req } = setup();
     expect(((await (await req("/api/settings")).json()) as Settings).commands).toEqual({ items: [], removed: [] });

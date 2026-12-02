@@ -173,3 +173,49 @@ describe("POST /api/commands/assist", () => {
     expect(await res.json()).toEqual({ error: "the assistant timed out" });
   });
 });
+
+describe("POST /api/commands/sync", () => {
+  const lint = { ...custom, project: null };
+  const sync = (ctx: ReturnType<typeof setup>, json: unknown) => ctx.req("/api/commands/sync", { method: "POST", json });
+  const updates = (ctx: ReturnType<typeof setup>) => ctx.events.filter((e) => e.type === "settings.updated").length;
+
+  it("writes the version sent and answers the list", async () => {
+    const ctx = setup();
+    const sent = { ...lint, editedAt: "2026-11-28T00:00:00.000Z" };
+    const res = await sync(ctx, { upsert: [sent], remove: [], expected: { [lint.id]: null } });
+    expect(res.status).toBe(200);
+    const { commands } = (await res.json()) as { commands: { id: string; editedAt?: string }[] };
+    expect(commands.find((c) => c.id === lint.id)?.editedAt).toBe("2026-11-28T00:00:00.000Z");
+    expect(ctx.settings.get().commands.items).toContainEqual(sent);
+    expect(updates(ctx)).toBe(1);
+  });
+
+  it("refuses a command changed since it was read", async () => {
+    const ctx = setup();
+    ctx.settings.setCommands({ items: [{ ...lint, prompt: "a" }], removed: [] });
+    const before = ctx.settings.get().commands;
+    const res = await sync(ctx, { upsert: [{ ...lint, prompt: "c" }], remove: [], expected: { [lint.id]: { ...lint, prompt: "b" } } });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "Lint changed on box, check again" });
+    expect(ctx.settings.get().commands).toEqual(before);
+    expect(updates(ctx)).toBe(0);
+  });
+
+  it("refuses a name another command holds", async () => {
+    const ctx = setup();
+    ctx.settings.setCommands({ items: [lint], removed: [] });
+    const other = { ...lint, id: "cmd-ffffff", name: "lint" };
+    const res = await sync(ctx, { upsert: [other], remove: [], expected: { [other.id]: null } });
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { error: string }).error).toContain("duplicate command name");
+    expect(ctx.settings.get().commands.items).toEqual([lint]);
+    expect(updates(ctx)).toBe(0);
+  });
+
+  it("400s an id touched without an expected entry", async () => {
+    const ctx = setup();
+    const res = await sync(ctx, { upsert: [lint], remove: [], expected: {} });
+    expect(res.status).toBe(400);
+    expect(updates(ctx)).toBe(0);
+  });
+});

@@ -1,6 +1,17 @@
 import { existsSync } from "node:fs";
 import { query } from "@anthropic-ai/claude-agent-sdk";
-import { AssistBody, CommandRunBody, commandsFor, effectiveCommands, isRunnableCommandId, type CommandResult } from "@mojito/shared";
+import {
+  applyCommandSync,
+  AssistBody,
+  CommandRunBody,
+  CommandsSettingBody,
+  CommandSyncBody,
+  commandsFor,
+  effectiveCommands,
+  isRunnableCommandId,
+  syncConflict,
+  type CommandResult,
+} from "@mojito/shared";
 import { Hono, type Context } from "hono";
 import { AssistError, assistCommand } from "../../commands/assist";
 import { expandHome } from "../../homePath";
@@ -11,13 +22,32 @@ import type { AppDeps } from "../app";
 /**
  * Quick commands (RIC-581): the list in force, and a command run in a project: a Claude session
  * under `mj-<slug>-<command id>`, answered like the project's git session (`alreadyOpen`). The
- * bodyless run of a stored command stays for a client on an older build.
+ * bodyless run of a stored command stays for a client on an older build. `POST /commands/sync`
+ * is the one write a peer may make to this instance's settings: commands only, by id, refused when
+ * the command is no longer what the sender last read (`expected`).
  */
 export function commandRoutes(deps: AppDeps): Hono {
   const exists = deps.exists ?? existsSync;
   const assist = deps.assist ?? ((b: AssistBody) => assistCommand(b, { query }));
   return new Hono()
     .get("/commands", (c) => c.json({ commands: effectiveCommands(deps.settings.get().commands) }))
+    .post("/commands/sync", async (c) => {
+      const body = await parseBody(c, CommandSyncBody);
+      if (!body.ok) return c.json({ error: body.error }, 400);
+      const stored = deps.settings.get().commands;
+      const conflict = syncConflict(effectiveCommands(stored), body.data.expected);
+      if (conflict !== null) {
+        const what = typeof conflict === "string" ? conflict : conflict.name;
+        return c.json({ error: `${what} changed on ${deps.cfg.name}, check again` }, 409);
+      }
+      const next = applyCommandSync(stored, body.data, deps.projects.list().map((p) => p.name));
+      // The result goes through the write schema: a name clash surfaces here.
+      const valid = CommandsSettingBody.safeParse(next);
+      if (!valid.success) return c.json({ error: valid.error.issues[0]?.message ?? "invalid commands" }, 409);
+      deps.settings.setCommands(next);
+      deps.bus.emit({ type: "settings.updated" });
+      return c.json({ commands: effectiveCommands(deps.settings.get().commands) });
+    })
     .post("/commands/assist", async (c) => {
       const body = await parseBody(c, AssistBody);
       if (!body.ok) return c.json({ error: body.error }, 400);
