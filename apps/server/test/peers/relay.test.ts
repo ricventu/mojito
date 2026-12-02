@@ -43,6 +43,13 @@ describe("matchRelay", () => {
     expect(matchRelay("GET", ["docker", "containers", "6500db1228e6", "stop"])).toBeNull();
   });
 
+  it("relays the dev servers' list and Stop, nothing else of theirs", () => {
+    expect(matchRelay("GET", ["devservers"])).toBe("/api/devservers");
+    expect(matchRelay("POST", ["devservers", "75921", "stop"])).toBe("/api/devservers/75921/stop");
+    expect(matchRelay("POST", ["devservers", "75921", "kill"])).toBeNull();
+    expect(matchRelay("GET", ["devservers", "75921", "stop"])).toBeNull();
+  });
+
   it("refuses anything off the allowlist", () => {
     // No Kill and no remove: a peer's sessions are quit in their terminal, and forgotten on the peer.
     expect(matchRelay("DELETE", ["sessions", "mj-a"])).toBeNull();

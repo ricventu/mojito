@@ -5,7 +5,7 @@ export const RELAY_TIMEOUT_MS = 30_000;
 /**
  * What a client may ask a peer through this instance (`/api/peers/<name>/…`): the HTTP side of
  * opening a peer's session in place — image upload and view, the git graph, the docs, the commands list (for import),
- * a command's run (the run sheet's Run on), and the Docker panel's list and actions. A
+ * a command's run (the run sheet's Run on), and the Docker panel's list and actions, its dev servers' too. A
  * `:slot` is one path segment; anything not listed is not relayed (settings, hooks, launch,
  * projects…: those are the peer's own client's).
  */
@@ -26,6 +26,9 @@ const ALLOWED: { method: string; pattern: string[] }[] = [
   { method: "GET", pattern: ["docker"] },
   { method: "POST", pattern: ["docker", "containers", ":id", ":action"] },
   { method: "POST", pattern: ["docker", "stacks", ":stack", ":action"] },
+  // Its dev servers: the listening php/node processes, and Stop on one (no Start, no Delete).
+  { method: "GET", pattern: ["devservers"] },
+  { method: "POST", pattern: ["devservers", ":pgid", "stop"] },
 ];
 
 /**
