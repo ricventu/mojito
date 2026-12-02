@@ -44,7 +44,12 @@ async function fire(s: Schedule, deps: SchedulerDeps): Promise<{ run: ScheduleRu
   if (!command) return { label: s.commandId, run: { at, outcome: "error", error: `command not found: ${s.commandId}` } };
   try {
     const result = await (deps.run ?? launchCommand)(s.project, command, deps.launch);
-    if (!result.ok) return { label: command.name, run: { at, outcome: "error", error: result.error } };
+    if (!result.ok) {
+      return {
+        label: command.name,
+        run: { at, outcome: "error", error: result.error, ...(result.sessionId ? { sessionId: result.sessionId } : {}) },
+      };
+    }
     return {
       label: command.name,
       run: { at, outcome: result.alreadyOpen ? "alreadyOpen" : "started", sessionId: result.session.id },
@@ -83,16 +88,9 @@ export function startScheduler(deps: SchedulerDeps): () => void {
       const t = setInterval(fn, ms);
       return () => clearInterval(t);
     });
-  // A tick still running when the next arrives would walk the same minute twice; the claim makes
-  // that harmless, but skipping it keeps launches strictly one after another.
-  let busy = false;
+  // Ticks may overlap on purpose: a skipped tick could skip a whole minute (a hung launch would
+  // stop the scheduler for good). `claimMinute` keeps overlapping runs from firing twice.
   return every(() => {
-    if (busy) return;
-    busy = true;
-    void fireDue(deps)
-      .catch((err) => console.error("scheduler tick failed:", err))
-      .finally(() => {
-        busy = false;
-      });
+    void fireDue(deps).catch((err) => console.error("scheduler tick failed:", err));
   }, TICK_MS);
 }

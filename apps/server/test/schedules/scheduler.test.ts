@@ -6,7 +6,7 @@ import { SchedulesRepo } from "../../src/db/schedules";
 import { SettingsRepo } from "../../src/db/settings";
 import { EventBus } from "../../src/events/bus";
 import type { LaunchDeps } from "../../src/sessions/launch";
-import { fireDue, isDue, localMinute, type SchedulerDeps } from "../../src/schedules/scheduler";
+import { fireDue, isDue, localMinute, startScheduler, type SchedulerDeps } from "../../src/schedules/scheduler";
 
 const command: Command = {
   ...DEFAULT_COMMANDS[0]!,
@@ -50,7 +50,10 @@ const setup = (run?: SchedulerDeps["run"]) => {
   return { db, deps, schedules, settings, events, runFn };
 };
 
-beforeEach(() => void vi.spyOn(console, "log").mockImplementation(() => {}));
+let log: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  log = vi.spyOn(console, "log").mockImplementation(() => {});
+});
 afterEach(() => vi.restoreAllMocks());
 
 describe("localMinute", () => {
@@ -85,6 +88,7 @@ describe("fireDue", () => {
       sessionId: "mj-web-cmd-a1b2c3",
     });
     expect(events).toContainEqual({ type: "schedules.changed" });
+    expect(log).toHaveBeenCalledWith("schedule sch-00000001 (Nightly in Web): started");
   });
 
   it("a second scheduler over the same db in the same minute does not fire again", async () => {
@@ -117,6 +121,21 @@ describe("fireDue", () => {
       outcome: "error",
       error: "project path is missing",
     });
+  });
+
+  it("keeps the session id of a refused launch", async () => {
+    const { deps, schedules } = setup(async () => ({ ok: false, status: 409, error: "busy", sessionId: "mj-web-x" }));
+    schedules.insert(sched());
+    await fireDue(deps);
+    expect(schedules.get("sch-00000001")!.lastRun).toMatchObject({ outcome: "error", sessionId: "mj-web-x" });
+  });
+
+  it("runs the command as it is now, never a copy", async () => {
+    const { deps, schedules, settings, runFn } = setup();
+    schedules.insert(sched());
+    settings.setCommands({ items: [{ ...command, prompt: "new prompt", model: "opus" }], removed: [] });
+    await fireDue(deps);
+    expect(runFn.mock.calls[0]![1]).toMatchObject({ prompt: "new prompt", model: "opus" });
   });
 
   it("records a missing command as an error", async () => {
@@ -159,5 +178,20 @@ describe("fireDue", () => {
     schedules.insert(sched({ id: "sch-00000002", time: "03:08" }));
     await fireDue(deps);
     expect(runFn).not.toHaveBeenCalled();
+  });
+});
+
+describe("startScheduler", () => {
+  it("ticks fireDue every 15 s and stops through the canceller", async () => {
+    const { deps, schedules, runFn } = setup();
+    schedules.insert(sched());
+    const stop = vi.fn();
+    const every = vi.fn((_fn: () => void, _ms: number) => stop);
+    const cancel = startScheduler({ ...deps, every });
+    expect(every).toHaveBeenCalledWith(expect.any(Function), 15_000);
+    every.mock.calls[0]![0]();
+    await vi.waitFor(() => expect(runFn).toHaveBeenCalledTimes(1));
+    cancel();
+    expect(stop).toHaveBeenCalledTimes(1);
   });
 });
