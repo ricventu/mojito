@@ -50,6 +50,9 @@ function Button({
     asChild?: boolean
   }) {
   const Comp = asChild ? Slot.Root : "button"
+  // An icon alone says little to a mouse: its accessible name doubles as the tooltip, unless the
+  // caller gives one (Mojito's own addition).
+  const title = props.title ?? (size?.startsWith("icon") ? props["aria-label"] : undefined)
 
   return (
     <Comp
@@ -58,6 +61,7 @@ function Button({
       data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
+      title={title}
     />
   )
 }

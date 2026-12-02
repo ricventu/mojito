@@ -77,7 +77,7 @@ export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props
           </Link>
         </Button>
         <Button asChild variant="ghost" size="icon-sm">
-          <Link to="/settings" aria-label="Settings">
+          <Link to="/settings" aria-label="Settings" title="Settings">
             <Settings size={16} />
           </Link>
         </Button>

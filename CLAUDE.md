@@ -796,7 +796,7 @@ app's state, left in place.
   one silently un-installs the app in Chromium.
 - Copy is English, like everything else (code, comments, server messages, agent
   prompts); the only Italian left is the create-ticket agent's output (tickets on Linear).
-  Only Tailwind utilities + shadcn components; icons are lucide with `size`. On a touch screen
+  Only Tailwind utilities + shadcn components; icons are lucide with `size` (the priority bars are our own SVG: lucide's Low read as a dot). Two local changes to `components/ui`: an icon-size `Button` uses its `aria-label` as its `title` (a tooltip for every icon button; a child `Link` under `asChild` carries its own), and `CardTitle` is a real heading, `h2` unless `level` says otherwise. On a touch screen
   (`pointer-coarse`) Button, Input and Select are 40px tall; phone header rows drop their gaps to fit
   375px. The terminal's ended panel is `dark`-scoped: its black is the terminal's in either theme.
 

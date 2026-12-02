@@ -27,9 +27,12 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
+// A real heading (Mojito's change): a card is a section under its page's h1, so `h2` by default;
+// a card that is the whole page (the token gate) is its `h1`.
+function CardTitle({ className, level = 2, ...props }: React.ComponentProps<"h2"> & { level?: 1 | 2 | 3 }) {
+  const Heading = `h${level}` as const
   return (
-    <div
+    <Heading
       data-slot="card-title"
       className={cn("leading-none font-semibold", className)}
       {...props}

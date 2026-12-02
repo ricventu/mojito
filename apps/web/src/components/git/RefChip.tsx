@@ -15,7 +15,7 @@ export function RefChip({
   return (
     <span
       className={cn(
-        "flex h-4.5 min-w-0 shrink items-center gap-0.5 rounded px-1 text-[10px] leading-none font-medium",
+        "flex h-5 min-w-0 shrink items-center gap-0.5 rounded px-1.5 text-xs leading-none font-medium",
         highlighted
           ? "bg-primary text-primary-foreground"
           : r.kind === "local"

@@ -29,7 +29,7 @@ export function ContainerRow({ host, container: c, all }: Props) {
         {c.ports.length > 0 && (
           <span className="flex flex-wrap gap-1">
             {c.ports.map((p) => (
-              <span key={`${p.public}/${p.private}/${p.type}`} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] tabular-nums">
+              <span key={`${p.public}/${p.private}/${p.type}`} className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums">
                 {portLabel(p)}
               </span>
             ))}

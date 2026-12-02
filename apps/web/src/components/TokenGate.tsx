@@ -23,7 +23,7 @@ export function TokenGate({ children }: { children: ReactNode }) {
     <main className="flex min-h-dvh items-center justify-center px-4 pt-[var(--sat)] pb-[var(--sab)]">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle level={1} className="flex items-center gap-2">
             <KeyRound size={18} /> Mojito
           </CardTitle>
           <CardDescription>Enter the access token to continue.</CardDescription>

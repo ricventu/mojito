@@ -60,7 +60,7 @@ export function DevServerRow({ host, server: s, open }: Props) {
         <span className="flex flex-wrap gap-1">
           {s.ports.map((p) => {
             const url = portUrl(p, open);
-            const chip = "rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] tabular-nums";
+            const chip = "rounded bg-muted px-1.5 py-0.5 font-mono text-xs tabular-nums";
             return url ? (
               <a key={`${p.address}/${p.port}`} href={url} target="_blank" rel="noreferrer" className={cn(chip, "underline-offset-2 hover:underline")}>
                 {portText(p)}
