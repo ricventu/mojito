@@ -53,3 +53,9 @@ export const dockerKeys = {
   all: ["docker"] as const,
   list: (host: string | null) => ["docker", host ?? ""] as const,
 };
+
+/** The Docker page's dev servers, one list per host: polled like `dockerKeys`, outside `qk` for the same reason. */
+export const devServerKeys = {
+  all: ["devservers"] as const,
+  list: (host: string | null) => ["devservers", host ?? ""] as const,
+};
