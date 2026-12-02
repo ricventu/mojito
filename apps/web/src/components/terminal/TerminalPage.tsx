@@ -270,7 +270,7 @@ export function TerminalPage() {
         {gone ? (
           // The terminal's own black (`terminalOptions`) in either theme: `dark` scopes the dark
           // tokens here, so its text and buttons are drawn for that black, not for the app's theme.
-          <div className="dark flex flex-1 flex-col items-center justify-center gap-3 bg-[#09100d] p-6 text-center text-foreground">
+          <div className="dark flex flex-1 flex-col items-center justify-center gap-3 bg-[#08090a] p-6 text-center text-foreground">
             <p className="text-sm">Session ended</p>
             {session?.endReason && <p className="max-w-sm text-xs text-muted-foreground">{endLook(session.endReason).description}</p>}
             <div className="flex flex-wrap justify-center gap-2">

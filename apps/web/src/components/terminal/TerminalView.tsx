@@ -317,7 +317,7 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
   return (
     <div
       ref={holder}
-      className="relative min-h-0 flex-1 overflow-hidden bg-[#09100d] [&_.xterm]:absolute [&_.xterm]:inset-x-0 [&_.xterm]:bottom-0 [&_.xterm]:touch-none"
+      className="relative min-h-0 flex-1 overflow-hidden bg-[#08090a] [&_.xterm]:absolute [&_.xterm]:inset-x-0 [&_.xterm]:bottom-0 [&_.xterm]:touch-none"
     />
   );
 }

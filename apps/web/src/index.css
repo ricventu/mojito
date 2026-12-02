@@ -19,32 +19,32 @@
 
   --radius: 0.625rem;
   /*
-   * The Mojito palette (chosen 2026-12-02 over warm graphite + mint): neutrals tinted mint (hue
-   * 140-165, chroma ≤ 0.03), and lime as the one accent — the primary action, focus, selection,
-   * an active favourite, a switch. Lime is never a state: emerald, sky, amber and red stay a
-   * session's, violet and blue a ticket's status. Light mode deepens the lime to read on white.
+   * Neutral greys (shadcn's) and lime as the one accent (chosen 2026-12-02, after a mint-tinted
+   * trial read as too green): the primary action, focus, a selected row, an active favourite, a
+   * switch. Lime is never a state: emerald, sky, amber and red stay a session's, violet and blue a
+   * ticket's status. Light mode deepens the lime to read on white.
    */
-  --background: oklch(0.985 0.008 140);
-  --foreground: oklch(0.2 0.02 160);
-  --card: oklch(0.997 0.004 140);
-  --card-foreground: oklch(0.2 0.02 160);
-  --popover: oklch(0.997 0.004 140);
-  --popover-foreground: oklch(0.2 0.02 160);
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.52 0.15 135);
   --primary-foreground: oklch(0.99 0.01 130);
-  --secondary: oklch(0.955 0.016 145);
-  --secondary-foreground: oklch(0.25 0.03 155);
-  --muted: oklch(0.955 0.016 145);
-  /* Secondary text sits on `muted` bands too: 0.47 keeps 4.5:1 there. */
-  --muted-foreground: oklch(0.47 0.025 160);
-  --accent: oklch(0.94 0.03 135);
-  --accent-foreground: oklch(0.25 0.03 155);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  /* 0.52, not shadcn's 0.556: secondary text sits on `muted` bands too, where 0.556 is 4.35:1. */
+  --muted-foreground: oklch(0.52 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.018 145);
-  --input: oklch(0.88 0.02 145);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
   --ring: oklch(0.62 0.16 132);
-  /* A selected row (the rail's filtered project): the lime, opaque, so what lies over it can match. */
-  --selection: oklch(0.93 0.05 135);
+  /* A selected row (the rail's filtered project): a lime wash, opaque, so what lies over it can match. */
+  --selection: oklch(0.95 0.035 135);
 
   /*
    * A session's state (and a diff's lines): text tones that keep 4.5:1 on the card and on their own
@@ -73,25 +73,25 @@
 }
 
 .dark {
-  --background: oklch(0.165 0.012 165);
-  --foreground: oklch(0.97 0.008 140);
-  --card: oklch(0.205 0.015 165);
-  --card-foreground: oklch(0.97 0.008 140);
-  --popover: oklch(0.215 0.015 165);
-  --popover-foreground: oklch(0.97 0.008 140);
-  --primary: oklch(0.87 0.19 125);
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.85 0.16 125);
   --primary-foreground: oklch(0.22 0.05 135);
-  --secondary: oklch(0.265 0.02 165);
-  --secondary-foreground: oklch(0.97 0.008 140);
-  --muted: oklch(0.255 0.018 165);
-  --muted-foreground: oklch(0.73 0.025 155);
-  --accent: oklch(0.29 0.03 150);
-  --accent-foreground: oklch(0.97 0.008 140);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.3 0.02 165);
-  --input: oklch(0.34 0.022 165);
-  --ring: oklch(0.8 0.17 125);
-  --selection: oklch(0.28 0.055 135);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.78 0.14 125);
+  --selection: oklch(0.28 0.03 135);
 
   --success: oklch(0.765 0.177 163.223);
   --info: oklch(0.746 0.16 232.661);
