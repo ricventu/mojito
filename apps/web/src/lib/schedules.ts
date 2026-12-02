@@ -1,6 +1,7 @@
 import type { ScheduleRun, ScheduleView } from "@mojito/shared";
 import { commandsFor, syncedFieldsEqual } from "@mojito/shared";
 import { editedLabel, syncError, type HostCommands } from "@/lib/commandSync";
+import { hostApi } from "@/lib/host";
 
 export const schedulesPath = "/api/schedules";
 export const schedulePath = (id: string) => `/api/schedules/${encodeURIComponent(id)}`;
@@ -79,3 +80,23 @@ export function moveTargets(
 
 /** Same reading as the sync's: a peer's catch-all 404 is an older Mojito. */
 export const scheduleError = syncError;
+
+/**
+ * Creates the schedule on `to` first (a failure there throws: nothing changed), then removes it
+ * on `from`. A remove that fails leaves it on both, which is "copied" — never a lost schedule.
+ */
+export async function moveSchedule(
+  s: ScheduleView,
+  from: string | null,
+  to: string | null,
+  post: (path: string, body?: unknown) => Promise<unknown>,
+): Promise<"moved" | "copied"> {
+  const { project, commandId, time, days, enabled } = s;
+  await post(hostApi(to, schedulesPath), { project, commandId, time, days, enabled });
+  try {
+    await post(hostApi(from, `${schedulePath(s.id)}/remove`));
+    return "moved";
+  } catch {
+    return "copied";
+  }
+}

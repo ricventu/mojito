@@ -2,7 +2,7 @@ import type { Command, ScheduleView } from "@mojito/shared";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/lib/api";
 import type { HostCommands } from "../../src/lib/commandSync";
-import { daysLabel, moveTargets, outcomeLabel, scheduleError, schedulePath, schedulesPath } from "../../src/lib/schedules";
+import { daysLabel, moveSchedule, moveTargets, outcomeLabel, scheduleError, schedulePath, schedulesPath } from "../../src/lib/schedules";
 
 const now = new Date("2026-12-02T12:00:00Z");
 
@@ -86,5 +86,45 @@ describe("scheduleError and paths", () => {
   it("builds paths", () => {
     expect(schedulesPath).toBe("/api/schedules");
     expect(schedulePath("a/b")).toBe("/api/schedules/a%2Fb");
+  });
+});
+
+describe("moveSchedule", () => {
+  const sched: ScheduleView = {
+    id: "sch-0123abcd",
+    project: "mojito",
+    commandId: "clean",
+    time: "03:00",
+    days: [1, 2],
+    enabled: true,
+    createdAt: "2026-12-01T00:00:00Z",
+    lastRun: null,
+    command: null,
+  };
+  const body = { project: "mojito", commandId: "clean", time: "03:00", days: [1, 2], enabled: true };
+
+  it("creates on the target, then removes on the source", async () => {
+    const calls: [string, unknown][] = [];
+    const post = async (path: string, b?: unknown) => void calls.push([path, b]);
+    expect(await moveSchedule(sched, null, "mac", post)).toBe("moved");
+    expect(calls).toEqual([
+      ["/api/peers/mac/schedules", body],
+      ["/api/schedules/sch-0123abcd/remove", undefined],
+    ]);
+  });
+  it("changes nothing when the create fails", async () => {
+    const calls: string[] = [];
+    const post = async (path: string) => {
+      calls.push(path);
+      throw new Error("no");
+    };
+    await expect(moveSchedule(sched, null, "mac", post)).rejects.toThrow("no");
+    expect(calls).toHaveLength(1);
+  });
+  it("reports a copy when the remove fails", async () => {
+    const post = async (path: string) => {
+      if (path.endsWith("/remove")) throw new Error("no");
+    };
+    expect(await moveSchedule(sched, "mac", null, post)).toBe("copied");
   });
 });
