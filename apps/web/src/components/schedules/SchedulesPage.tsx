@@ -48,7 +48,7 @@ export function SchedulesPage() {
     // It starts after a docked session sidebar (AppShell), which pays the left inset there.
     <main className="ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
       <div className="sticky top-0 z-10 border-b bg-background pt-[var(--sat)]">
-        <header className="mx-auto flex h-13 w-full max-w-3xl items-center gap-2 px-3">
+        <header className="mx-auto flex h-13 w-full max-w-5xl items-center gap-2 px-3">
           <SidebarToggle />
           <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(boardHref())}>
             <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
@@ -69,7 +69,7 @@ export function SchedulesPage() {
           </Button>
         </header>
       </div>
-      <div className="mx-auto w-full max-w-3xl min-w-0 flex-1">
+      <div className="mx-auto w-full max-w-5xl min-w-0 flex-1">
         {!peers ? (
           <p className="flex justify-center p-6 text-muted-foreground">
             <Loader2 size={20} className="animate-spin" aria-label="Loading" />

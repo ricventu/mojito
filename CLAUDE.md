@@ -490,8 +490,11 @@ app's state, left in place.
   document pushes, so Back steps document → list → origin. Entry points: project header, ticket
   sheet (beside Git), terminal header (absent for General), and `.md` paths in the terminal.
   With a ticket the list shows its group first, then "All documents". `docKeys` lives outside `qk`
-  (as `gitKeys`), `gcTime: 0`, no focus refetch: each entry reads afresh, Reload resets; the list
-  is not read under an open document. `MarkdownView`: `react-markdown` + `remark-gfm`, no raw HTML,
+  (as `gitKeys`), `gcTime: 0`, no focus refetch: each entry reads afresh, Reload resets. Below
+  `@5xl` one pane, the document or the list; from `@5xl` (the column's own width) the list stays
+  beside the open document (its row `aria-current`, "Pick a document" when none), so the list is
+  read under an open document too; from `lg` the page is one screen tall and each pane scrolls
+  (a new document starts at its top), a phone scrolls the page. `MarkdownView`: `react-markdown` + `remark-gfm`, no raw HTML,
   `prose` from `@tailwindcss/typography`; links by `classifyHref` — http(s) a new tab, mailto plain,
   a relative `.md` the viewer (resolved against the document's directory, climbing above a relative
   root is inert), anything else inert text; images show their alt text only (no fetch).
@@ -672,6 +675,9 @@ app's state, left in place.
   disabled "runs an older Mojito", `isOlderPeer`) as buttons, a disabled one with its reason and, when
   the node lacks the command, a "Sync in Settings" link (`/settings#commands`); notes (differs,
   another zone) under each.
+- Settings (`max-w-5xl`): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
+  buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
+  are `max-w-5xl` too (a dev server's path fits whole).
 - Settings → Projects: the Path field's Browse swaps the dialog's form for `FolderPicker` (same
   dialog, the other fields kept). It opens at the typed path, else HOME — a typed path that fails
   opens HOME with the error shown — and writes the pick as `~/…` under HOME (`lib/folderPicker.ts`).

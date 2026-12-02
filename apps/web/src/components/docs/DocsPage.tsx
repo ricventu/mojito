@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, RotateCw } from "lucide-react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
@@ -36,7 +36,7 @@ function HostGate({ project }: { project: string }) {
     return (
       <main className="ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
         <div className="border-b pt-[var(--sat)]">
-          <header className="mx-auto flex w-full max-w-3xl items-center gap-2 px-3 py-2">
+          <header className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 py-2">
             <SidebarToggle />
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
               {project}
@@ -44,7 +44,7 @@ function HostGate({ project }: { project: string }) {
             </h1>
           </header>
         </div>
-        <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-1 flex-col">
+        <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col">
           {host.kind === "loading" ? (
             <Spinner />
           ) : (
@@ -67,20 +67,28 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
   const { ticket, path } = parseDocsSearch(params);
   const back = useBackOr();
   const qc = useQueryClient();
-  // The list is not read under an open document: the document view never shows it.
-  const list = useDocList(host, project, ticket, path === null);
+  // Read under an open document too: from `@5xl` the list stays beside it.
+  const list = useDocList(host, project, ticket);
   const file = useDocFile(host, project, ticket, path);
   const fetching = path ? file.isFetching : list.isFetching;
   const label = path ? docLabel(path) : null;
 
   const reload = () => void qc.resetQueries({ queryKey: docKeys.project(host, project) });
 
+  // Side by side, the document scrolls in its own pane: a new one starts at its top.
+  const pane = useRef<HTMLDivElement>(null);
+  // A block body: newer Chromes return a promise from `scrollTo`, which React would call as a cleanup.
+  useLayoutEffect(() => {
+    pane.current?.scrollTo({ top: 0 });
+  }, [path]);
+
   return (
     // It starts after a docked session sidebar (AppShell), which pays the left inset there.
-    <main className="ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
+    // From `lg` the page is one screen tall and its panes scroll; a phone scrolls the page (iOS).
+    <main className="ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)] lg:h-dvh">
       {/* Sticky, so Back and Reload stay in reach down a long document: it pays the top inset itself. */}
       <div className="sticky top-0 z-10 border-b bg-background pt-[var(--sat)]">
-        <header className="mx-auto flex w-full max-w-3xl items-center gap-2 px-3 py-2">
+        <header className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 py-2">
           <SidebarToggle />
           <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(path ? docsHref(project, { host, ticket }) : boardHref())}>
             <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
@@ -100,31 +108,47 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
             <RotateCw size={16} className={cn(fetching && "animate-spin")} />
           </Button>
         </header>
-        {label?.dir && <Dir className="mx-auto w-full max-w-3xl px-4 pb-2">{label.dir}</Dir>}
+        {label?.dir && <Dir className="mx-auto w-full max-w-7xl px-4 pb-2">{label.dir}</Dir>}
       </div>
 
-      <div className="mx-auto flex w-full max-w-3xl min-w-0 flex-1 flex-col">
-        {path ? (
-          file.isPending ? (
-            <Spinner />
-          ) : file.data ? (
-            <article className="px-4 py-4">
-              <MarkdownView content={file.data.content} host={host} project={project} ticket={ticket} path={path} />
-            </article>
-          ) : (
-            <Failure error={file.error} path={path} onReload={reload} onBack={() => back(boardHref())} />
-          )
-        ) : list.isPending ? (
-          <Spinner />
-        ) : !list.data ? (
-          <Failure error={list.error} path={null} onReload={reload} onBack={() => back(boardHref())} />
-        ) : list.data.docs.length === 0 ? (
-          <Centered>
-            <p className="text-sm text-muted-foreground">No markdown documents.</p>
-          </Centered>
-        ) : (
-          <DocLists groups={docGroups(list.data, ticket)} ticket={ticket} host={host} project={project} />
-        )}
+      {/*
+        * Below `@5xl` one pane: the document when one is open, else the list. From `@5xl` (by the
+        * column's own width, which a docked sidebar narrows) the list stays beside the document.
+        */}
+      <div className="@container mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col lg:min-h-0">
+        <div className="flex min-h-0 flex-1 flex-col @5xl:grid @5xl:grid-cols-[20rem_minmax(0,1fr)]">
+          <nav
+            aria-label="Documents"
+            className={cn("flex min-h-0 flex-col lg:overflow-y-auto @5xl:border-r", path !== null && "hidden @5xl:flex")}
+          >
+            {list.isPending ? (
+              <Spinner />
+            ) : !list.data ? (
+              <Failure error={list.error} path={null} onReload={reload} onBack={() => back(boardHref())} />
+            ) : list.data.docs.length === 0 ? (
+              <Centered>
+                <p className="text-sm text-muted-foreground">No markdown documents.</p>
+              </Centered>
+            ) : (
+              <DocLists groups={docGroups(list.data, ticket)} ticket={ticket} host={host} project={project} current={path} />
+            )}
+          </nav>
+          <div ref={pane} className={cn("flex min-h-0 flex-1 flex-col lg:overflow-y-auto", path === null && "hidden @5xl:flex")}>
+            {path === null ? (
+              <Centered>
+                <p className="text-sm text-muted-foreground">Pick a document</p>
+              </Centered>
+            ) : file.isPending ? (
+              <Spinner />
+            ) : file.data ? (
+              <article className="w-full max-w-3xl px-4 py-4 @5xl:px-8 @5xl:py-6">
+                <MarkdownView content={file.data.content} host={host} project={project} ticket={ticket} path={path} />
+              </article>
+            ) : (
+              <Failure error={file.error} path={path} onReload={reload} onBack={() => back(boardHref())} />
+            )}
+          </div>
+        </div>
       </div>
     </main>
   );
@@ -135,17 +159,20 @@ function DocLists({
   ticket,
   host,
   project,
+  current,
 }: {
   groups: ReturnType<typeof docGroups>;
   ticket: string | null;
   host: string | null;
   project: string;
+  /** The open document's path, marked in the list beside it. */
+  current: string | null;
 }) {
   const rows = (docs: DocEntry[]) => (
     <ul className="flex flex-col">
       {docs.map((d) => (
         <li key={d.path}>
-          <DocRow doc={d} href={docsHref(project, { host, ticket, path: d.path })} />
+          <DocRow doc={d} href={docsHref(project, { host, ticket, path: d.path })} current={d.path === current} />
         </li>
       ))}
     </ul>
@@ -173,10 +200,14 @@ function GroupHeading({ children }: { children: ReactNode }) {
   return <h2 className="px-4 py-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{children}</h2>;
 }
 
-function DocRow({ doc, href }: { doc: DocEntry; href: string }) {
+function DocRow({ doc, href, current }: { doc: DocEntry; href: string; current: boolean }) {
   const { name, dir } = docLabel(doc.path);
   return (
-    <Link to={href} className="flex min-h-11 flex-col justify-center px-4 py-1.5 hover:bg-accent">
+    <Link
+      to={href}
+      aria-current={current ? "page" : undefined}
+      className={cn("flex min-h-11 flex-col justify-center px-4 py-1.5 hover:bg-accent", current && "bg-selection hover:bg-selection")}
+    >
       <span className="truncate text-sm font-medium">{name}</span>
       <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
         {dir && (

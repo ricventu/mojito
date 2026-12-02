@@ -13,6 +13,16 @@ import { ProjectsCard } from "./ProjectsCard";
 import { PromptsCard } from "./PromptsCard";
 import { ThemeCard } from "./ThemeCard";
 
+/** The cards in page order, for the index beside them. */
+const SECTIONS = [
+  { id: "projects", label: "Projects", card: <ProjectsCard /> },
+  { id: "commands", label: "Commands", card: <CommandsCard /> },
+  { id: "favourites", label: "Favourites", card: <FavoritesCard /> },
+  { id: "defaults", label: "Defaults per status", card: <DefaultsCard /> },
+  { id: "prompts", label: "Prompts", card: <PromptsCard /> },
+  { id: "theme", label: "Theme", card: <ThemeCard /> },
+] as const;
+
 /**
  * `#commands` (the board's "Manage commands") scrolls to the Commands card once, after the cards
  * above it have loaded: scrolled earlier, the Projects list landing would push it down again.
@@ -36,7 +46,7 @@ export function SettingsPage() {
   return (
     // It starts after a docked session sidebar (AppShell).
     <main className="ml-[var(--dock-width)] min-h-dvh pt-[var(--sat)] pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
-      <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-3">
+      <div className="@container mx-auto flex max-w-5xl flex-col gap-4 px-4 py-3">
         <header className="flex items-center gap-2">
           <SidebarToggle />
           <Button asChild variant="ghost" size="sm" className="shrink-0">
@@ -46,14 +56,32 @@ export function SettingsPage() {
           </Button>
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Settings</h1>
         </header>
-        <ProjectsCard />
-        <div id="commands" className="scroll-mt-[calc(var(--sat)+0.75rem)]">
-          <CommandsCard />
+        {/* From `@4xl` an index of the cards sits beside them, sticky; a phone just scrolls. */}
+        <div className="flex flex-col gap-4 @4xl:grid @4xl:grid-cols-[11rem_minmax(0,1fr)] @4xl:gap-8">
+          <nav aria-label="Settings sections" className="hidden @4xl:block">
+            <ul className="sticky top-[calc(var(--sat)+0.75rem)] flex flex-col">
+              {SECTIONS.map((section) => (
+                <li key={section.id}>
+                  {/* A button, not a hash link: jumping around the page must not stack history entries. */}
+                  <button
+                    type="button"
+                    className="w-full rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    onClick={() => document.getElementById(section.id)?.scrollIntoView({ block: "start" })}
+                  >
+                    {section.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="flex min-w-0 flex-col gap-4">
+            {SECTIONS.map((section) => (
+              <div key={section.id} id={section.id} className="scroll-mt-[calc(var(--sat)+0.75rem)]">
+                {section.card}
+              </div>
+            ))}
+          </div>
         </div>
-        <FavoritesCard />
-        <DefaultsCard />
-        <PromptsCard />
-        <ThemeCard />
       </div>
     </main>
   );
