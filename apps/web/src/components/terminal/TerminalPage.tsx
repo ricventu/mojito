@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { Terminal } from "@xterm/xterm";
-import { ArrowLeft, FileText, GitGraph, Plus, RotateCcw } from "lucide-react";
+import { ArrowLeft, FileText, GitGraph, Plus, RotateCcw, SquareTerminal, Ticket } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
 import { StateBadge } from "@/components/StateBadge";
-import { useKeyboardUp, useNewTicket } from "@/components/AppShell";
+import { useKeyboardUp, useNewSession, useNewTicket } from "@/components/AppShell";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { AccessoryBar } from "@/components/terminal/AccessoryBar";
 import { Composer } from "@/components/terminal/Composer";
@@ -13,6 +13,7 @@ import { CopyBuffer } from "@/components/terminal/CopyBuffer";
 import { ImageViewer } from "@/components/terminal/ImageViewer";
 import { TerminalView } from "@/components/terminal/TerminalView";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useHost } from "@/hooks/useHost";
 import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
 import { useResume } from "@/hooks/useResume";
@@ -91,6 +92,7 @@ export function TerminalPage() {
   const navigate = useNavigate();
   const host = useHost();
   const newTicket = useNewTicket();
+  const newSession = useNewSession();
   // The peer's name; null for this instance and for a host not resolved yet (nothing uses it then).
   const hostName = hostOf(host);
   // Keyed by host and id: the route reuses this component when one terminal links to another,
@@ -223,17 +225,26 @@ export function TerminalPage() {
                 </Link>
               </Button>
             )}
-            {/* A ticket is created on this instance; the sheet keeps the project only if it maps it. */}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="shrink-0"
-              aria-label="New ticket"
-              title="New ticket"
-              onClick={() => newTicket(session?.project)}
-            >
-              <Plus size={16} />
-            </Button>
+            {/* One button for both: the phone header has no room for a second. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="New" title="New">
+                  <Plus size={16} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {/* A ticket is created on this instance; the sheet keeps the project only if it maps it. */}
+                <DropdownMenuItem onSelect={() => newTicket(session?.project)}>
+                  <Ticket size={16} />
+                  New ticket
+                </DropdownMenuItem>
+                {/* On this session's host and project, both still changeable in the sheet. */}
+                <DropdownMenuItem onSelect={() => newSession(session?.project, hostName)}>
+                  <SquareTerminal size={16} />
+                  New session
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </header>
         )}
         {gone ? (

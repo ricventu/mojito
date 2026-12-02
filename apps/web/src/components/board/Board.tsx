@@ -16,8 +16,7 @@ import { FilterBar } from "./FilterBar";
 import { ProjectSection } from "./ProjectSection";
 import { TaskStrip } from "./TaskStrip";
 import { Toolbar } from "./Toolbar";
-import { NewSessionSheet } from "@/components/sheets/NewSessionSheet";
-import { useNewTicket } from "@/components/AppShell";
+import { useNewSession, useNewTicket } from "@/components/AppShell";
 import { TicketSheet } from "@/components/sheets/TicketSheet";
 
 function Banner({ text }: { text: string }) {
@@ -73,10 +72,9 @@ export function Board() {
     ? (tickets.data?.tickets.find((t) => t.identifier === selectedTicket.identifier) ?? selectedTicket)
     : null;
 
-  // `{ project }` is the section the sheet was opened from; `{}` is the toolbar's, with none preselected.
-  const [newSession, setNewSession] = useState<{ project?: string } | null>(null);
   const onNewTicket = useNewTicket();
-  const onNewSession = (project?: string) => setNewSession({ project });
+  // A section's opens with its project; the toolbar's with none preselected.
+  const onNewSession = useNewSession();
 
   return (
     // A docked sidebar (AppShell) is fixed on the left and pays its own insets; the page starts after it.
@@ -140,7 +138,6 @@ export function Board() {
         )}
       </main>
       {openTicket && <TicketSheet ticket={openTicket} onClose={() => setSelectedTicket(null)} />}
-      {newSession && <NewSessionSheet project={newSession.project} onClose={() => setNewSession(null)} />}
     </div>
   );
 }

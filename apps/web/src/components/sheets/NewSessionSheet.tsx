@@ -24,14 +24,20 @@ const GENERAL = "__general__";
 
 type FreeKind = Exclude<SessionKind, "ticket">;
 
-function Form({ project: preselected, settings, onClose }: { project?: string; settings: Settings; onClose: () => void }) {
+function Form({
+  project: preselected,
+  host: preselectedHost,
+  replace,
+  settings,
+  onClose,
+}: Omit<Props, "host"> & { host: string | null; settings: Settings }) {
   const projects = useProjects();
   const peers = usePeers();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const defaults = settings.statusDefaults["In Progress"] ?? FALLBACK;
   const [projectPick, setProject] = useState(preselected ?? GENERAL);
-  const [hostName, setHostName] = useState<string | null>(null);
+  const [hostName, setHostName] = useState<string | null>(preselectedHost);
   const [kind, setKind] = useState<FreeKind>("claude");
   const [model, setModel] = useState<Model>(defaults.model);
   const [effort, setEffort] = useState<Effort>(defaults.effort);
@@ -62,7 +68,7 @@ function Form({ project: preselected, settings, onClose }: { project?: string; s
       onClose();
       if (peer) toast.success(`Started on ${peer.name}`);
       else void qc.invalidateQueries({ queryKey: qk.sessions });
-      navigate(sessionHref(peer?.name ?? null, session.id));
+      navigate(sessionHref(peer?.name ?? null, session.id), { replace });
     },
     onError: (e, { peer }) => {
       const action =
@@ -71,7 +77,7 @@ function Form({ project: preselected, settings, onClose }: { project?: string; s
           : { kind: "toast" as const, message: e instanceof Error ? e.message : "Launch failed" };
       if (action.kind === "open") {
         onClose();
-        navigate(sessionHref(peer?.name ?? null, action.sessionId));
+        navigate(sessionHref(peer?.name ?? null, action.sessionId), { replace });
       } else {
         toast.error(action.message);
       }
@@ -143,11 +149,15 @@ function Form({ project: preselected, settings, onClose }: { project?: string; s
 interface Props {
   /** Preselected project; omitted = General. */
   project?: string;
+  /** Preselected host, a peer's name; omitted or null = the first that can run the pick (this one first). */
+  host?: string | null;
+  /** Opened from a terminal: the new one replaces it in the history (Back stays "the board"), as the sidebar does. */
+  replace?: boolean;
   onClose: () => void;
 }
 
 /** A session that belongs to no ticket: claude or a plain shell, in a project's repo or in the home directory. */
-export function NewSessionSheet({ project, onClose }: Props) {
+export function NewSessionSheet({ project, host = null, replace, onClose }: Props) {
   const settings = useSettings();
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
@@ -157,7 +167,7 @@ export function NewSessionSheet({ project, onClose }: Props) {
           <SheetDescription className="sr-only">Launch a free session, with no ticket</SheetDescription>
         </SheetHeader>
         {settings.data ? (
-          <Form project={project} settings={settings.data} onClose={onClose} />
+          <Form project={project} host={host} replace={replace} settings={settings.data} onClose={onClose} />
         ) : (
           <p className="px-4 text-sm text-muted-foreground">
             {settings.error instanceof Error ? settings.error.message : "Loading…"}
