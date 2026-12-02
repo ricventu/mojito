@@ -11,7 +11,6 @@ import {
   EMPTY_COMMANDS,
   commandsFor,
   effectiveCommands,
-  importCommands,
   isCustomCommandId,
   isRunnableCommandId,
   newCommandId,
@@ -54,11 +53,6 @@ describe("commands", () => {
     // An edited default that keeps its shipped name is not hidden either: two Cleans in force are refused.
     expect(effectiveCommands({ items: [{ ...clean, model: "opus" as const }, mine], removed: [] }).map((c) => c.id)).toEqual(["clean", "cmd-abcdef"]);
     expect(CommandsSettingBody.safeParse({ items: [{ ...clean, model: "opus" as const }, mine], removed: [] }).success).toBe(false);
-  });
-  it("importCommands of a custom Clean keeps a renamed Clean in force", () => {
-    const tidy = { ...clean, name: "Tidy" };
-    const mine = custom({ id: "cmd-abcdef", name: "Clean" });
-    expect(effectiveCommands(importCommands({ items: [tidy], removed: [] }, [mine])).map((c) => c.name)).toEqual(["Tidy", "Clean"]);
   });
   it("default ids are plain words, unique, and never git (the git-resolve session's suffix)", () => {
     const ids = DEFAULT_COMMANDS.map((c) => c.id);
@@ -138,25 +132,6 @@ describe("commands", () => {
     expect(removeCommandsProject({ items: [deps], removed: [] }, "Web").items[0]!.excluded).toEqual(["Api"]);
     // Clean edited only to skip Web is the default again once Web is gone.
     expect(removeCommandsProject({ items: [{ ...clean, excluded: ["Web"] }], removed: [] }, "Web")).toEqual(EMPTY_COMMANDS);
-  });
-  describe("importCommands", () => {
-    it("same id replaces", () => {
-      const local = { items: [custom()], removed: [] };
-      expect(importCommands(local, [custom({ prompt: "New." })]).items).toEqual([custom({ prompt: "New." })]);
-    });
-    it("same name keeps the local id; a local default matched by name becomes its edited copy", () => {
-      const local = { items: [custom()], removed: [] };
-      expect(importCommands(local, [custom({ id: "cmd-ffffff", name: "deps", prompt: "X" })]).items)
-        .toEqual([custom({ name: "deps", prompt: "X" })]);
-      expect(importCommands(EMPTY_COMMANDS, [custom({ id: "cmd-ffffff", name: "Clean", prompt: "X" })]).items)
-        .toEqual([{ ...custom({ name: "Clean", prompt: "X" }), id: "clean" }]);
-    });
-    it("no match adds; an unknown default id gets a fresh cmd- id; equal default stores nothing; removed default is un-removed", () => {
-      expect(importCommands(EMPTY_COMMANDS, [custom()]).items).toEqual([custom()]);
-      const fresh = importCommands(EMPTY_COMMANDS, [custom({ id: "deploy", name: "Deploy" })], () => "abcdef");
-      expect(fresh.items[0].id).toBe("cmd-abcdef");
-      expect(importCommands({ items: [], removed: ["clean"] }, [clean])).toEqual(EMPTY_COMMANDS);
-    });
   });
   describe("readCommandsSetting", () => {
     const warn = () => vi.fn<(message: string) => void>();

@@ -1,24 +1,27 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Download, Plus } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { DEFAULT_COMMANDS, effectiveCommands, type Command, type CommandsSetting, type Settings } from "@mojito/shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useHostCommands, useSyncCommands } from "@/hooks/useCommandSync";
 import { usePeers } from "@/hooks/usePeers";
 import { useSettings } from "@/hooks/useSettings";
 import { apiJson } from "@/lib/api";
 import { commandGroups, commandTag, excludedNote, restoreBlocked, restoreDefault } from "@/lib/commandForm";
 import { CommandIconView } from "@/lib/commandIcons";
-import { commandsMutationKey, qk } from "@/lib/queryKeys";
+import { addToLabel, conflictsLeftNote, syncAllWrites, syncWrites, type HostWrite, type SyncRow } from "@/lib/commandSync";
+import { commandKeys, commandsMutationKey, qk } from "@/lib/queryKeys";
 import { CommandDialog, type CommandsWrite } from "./CommandDialog";
-import { ImportCommandsDialog } from "./ImportCommandsDialog";
+import { SyncChips } from "./SyncChips";
+import { SyncCommandSheet } from "./SyncCommandSheet";
 
 /**
  * The commands writes, one at a time in one scope. Each reads the stored commands from the cache
  * when it runs — after the previous write's answer is in it — so two quick edits both land.
- * Settings are re-read once the queue drains.
+ * Settings are re-read once the queue drains, and this node's list with them, so its chips follow.
  */
 function useCommandsWrite(): CommandsWrite {
   const qc = useQueryClient();
@@ -34,7 +37,9 @@ function useCommandsWrite(): CommandsWrite {
     },
     // This write is still counted: 1 means it is the last one queued.
     onSettled: () => {
-      if (qc.isMutating({ mutationKey: commandsMutationKey }) === 1) void qc.invalidateQueries({ queryKey: qk.settings });
+      if (qc.isMutating({ mutationKey: commandsMutationKey }) !== 1) return;
+      void qc.invalidateQueries({ queryKey: qk.settings });
+      void qc.invalidateQueries({ queryKey: commandKeys.list(null) });
     },
   });
   return write.mutateAsync;
@@ -44,21 +49,62 @@ function shippedName(id: string): string {
   return DEFAULT_COMMANDS.find((d) => d.id === id)?.name ?? id;
 }
 
-/** Settings → Commands: the quick commands in force, grouped by project, with add, edit and restore. */
+const ROW_CLASS =
+  "flex w-full min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-md py-2 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50";
+// Below `sm` the chips take a line of their own under the name, indented past the icon.
+const CHIPS_CLASS = "basis-full pl-6 sm:basis-auto sm:pl-0";
+
+/**
+ * Settings → Commands: the quick commands in force, grouped by project, with add, edit and restore.
+ * With peers each row shows its state on every node, and the commands only peers hold follow.
+ */
 export function CommandsCard() {
   const settings = useSettings();
   const write = useCommandsWrite();
   // `undefined` = closed, `null` = adding, a command = editing it.
   const [editing, setEditing] = useState<Command | null | undefined>(undefined);
   const stored = settings.data?.commands;
-  const onlinePeers = (usePeers().data?.peers ?? []).filter((p) => p.online);
-  // The peer whose import list is open.
-  const [importing, setImporting] = useState<string | null>(null);
+  const withPeers = (usePeers().data?.peers.length ?? 0) > 0;
+  const { hosts, rows, loading } = useHostCommands();
+  const sync = useSyncCommands();
+  // The row whose Sync sheet is open, by id: the sheet always shows the row as last read.
+  const [syncing, setSyncing] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const showSync = withPeers && !loading;
+  const now = new Date();
+
+  const effective = stored ? effectiveCommands(stored) : [];
+  const rowOf = (id: string): SyncRow | undefined => (showSync ? rows.find((r) => r.id === id) : undefined);
+  const peerOnly = showSync && stored ? rows.filter((r) => !effective.some((c) => c.id === r.id)) : [];
+  const syncRow = syncing === null ? undefined : rowOf(syncing);
+  // Gone from every node (deleted everywhere, here or elsewhere): nothing left to sync.
+  if (syncing !== null && showSync && !syncRow) setSyncing(null);
 
   function restore(id: string) {
     write((s) => restoreDefault(s, id)).then(
       () => toast.success(`Restored ${shippedName(id)}`),
       (e: unknown) => toast.error(e instanceof Error ? e.message : "Restoring the command failed."),
+    );
+  }
+
+  async function runSync(writes: HostWrite[], note: string | null = null) {
+    setBusy(true);
+    await sync(writes);
+    setBusy(false);
+    if (note) toast(note);
+  }
+
+  function syncButton(row: SyncRow | undefined) {
+    if (!row || row.inSync) return null;
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        onClick={() => (row.oneTap ? void runSync(syncWrites(row, hosts, row.command)) : setSyncing(row.id))}
+      >
+        {row.oneTap ? addToLabel(row) : "Sync"}
+      </Button>
     );
   }
 
@@ -68,7 +114,17 @@ export function CommandsCard() {
         <CardTitle>Commands</CardTitle>
         <CardDescription>Saved prompts, run from a project's header. Each opens one session per project.</CardDescription>
         {stored && (
-          <CardAction>
+          <CardAction className="flex flex-wrap justify-end gap-2">
+            {showSync && rows.some((r) => r.oneTap) && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                onClick={() => void runSync(syncAllWrites(rows, hosts), conflictsLeftNote(rows))}
+              >
+                <RefreshCw size={14} /> Sync all
+              </Button>
+            )}
             <Button size="sm" onClick={() => setEditing(null)}>
               <Plus size={14} /> Add command
             </Button>
@@ -82,44 +138,55 @@ export function CommandsCard() {
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : (
           <>
-            {commandGroups(effectiveCommands(stored)).map((group) => (
+            {commandGroups(effective).map((group) => (
               <section key={group.project ?? ""} className="flex flex-col gap-1">
                 <h3 className="text-xs font-medium text-muted-foreground">{group.project ?? "All projects"}</h3>
                 <ul className="flex flex-col divide-y">
                   {group.commands.map((c) => {
                     const tag = commandTag(stored, c.id);
                     const note = excludedNote(c);
+                    const row = rowOf(c.id);
                     return (
-                      <li key={c.id}>
-                        <button
-                          type="button"
-                          onClick={() => setEditing(c)}
-                          className="flex w-full items-center gap-2 rounded-md py-2 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        >
+                      <li key={c.id} className="flex items-center gap-2">
+                        <button type="button" onClick={() => setEditing(c)} className={ROW_CLASS}>
                           <CommandIconView icon={c.icon} size={16} />
-                          <span className="flex min-w-0 flex-1 flex-col">
+                          <span className="flex min-w-24 flex-1 flex-col">
                             <span className="truncate text-sm font-medium">{c.name}</span>
                             {note && <span className="truncate text-xs text-muted-foreground">{note}</span>}
                           </span>
                           {tag && <Badge variant={tag === "Edited" ? "outline" : "secondary"}>{tag}</Badge>}
+                          {row && <SyncChips cells={row.cells} now={now} className={CHIPS_CLASS} />}
                         </button>
+                        {syncButton(row)}
                       </li>
                     );
                   })}
                 </ul>
               </section>
             ))}
-            {effectiveCommands(stored).length === 0 && (
+            {effective.length === 0 && peerOnly.length === 0 && (
               <p className="text-sm text-muted-foreground">No commands. Add one, or restore a default.</p>
             )}
-            {onlinePeers.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {onlinePeers.map((p) => (
-                  <Button key={p.name} variant="outline" size="sm" onClick={() => setImporting(p.name)}>
-                    <Download size={14} /> Import from {p.name}
-                  </Button>
-                ))}
-              </div>
+            {peerOnly.length > 0 && (
+              <section className="flex flex-col gap-1">
+                <h3 className="text-xs font-medium text-muted-foreground">Only on other nodes</h3>
+                <ul className="flex flex-col divide-y">
+                  {peerOnly.map((row) => (
+                    // No Edit here: a command is edited on a node that holds it, so tapping opens its Sync.
+                    <li key={row.id} className="flex items-center gap-2">
+                      <button type="button" onClick={() => setSyncing(row.id)} className={ROW_CLASS}>
+                        <CommandIconView icon={row.command.icon} size={16} />
+                        <span className="flex min-w-24 flex-1 flex-col">
+                          <span className="truncate text-sm font-medium">{row.command.name}</span>
+                          <span className="truncate text-xs text-muted-foreground">{row.command.project ?? "All projects"}</span>
+                        </span>
+                        <SyncChips cells={row.cells} now={now} className={CHIPS_CLASS} />
+                      </button>
+                      {syncButton(row)}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
             {stored.removed.length > 0 && (
               <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
@@ -154,7 +221,7 @@ export function CommandsCard() {
       {editing !== undefined && settings.data && (
         <CommandDialog command={editing} settings={settings.data} write={write} onClose={() => setEditing(undefined)} />
       )}
-      {importing !== null && <ImportCommandsDialog peer={importing} write={write} onClose={() => setImporting(null)} />}
+      {syncRow && <SyncCommandSheet row={syncRow} hosts={hosts} sync={sync} onClose={() => setSyncing(null)} />}
     </Card>
   );
 }

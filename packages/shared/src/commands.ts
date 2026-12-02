@@ -225,33 +225,6 @@ export function removeCommandsProject(s: CommandsSetting, project: string): Comm
   return normalizeCommands({ ...s, items });
 }
 
-/**
- * Merges commands read from another instance into the stored setting. Per incoming command: a
- * local one with the same id, else the same name, is replaced keeping the local id; no match adds
- * it (a custom id kept, a default id this version does not ship gets a fresh one).
- */
-export function importCommands(local: CommandsSetting, incoming: Command[], random?: () => string): CommandsSetting {
-  const items = [...local.items];
-  let removed = [...local.removed];
-  for (const cmd of incoming) {
-    const current = effectiveCommands({ items, removed });
-    const match = current.find((c) => c.id === cmd.id) ?? current.find((c) => commandNameKey(c.name) === commandNameKey(cmd.name));
-    let id: string;
-    if (match) id = match.id;
-    else if (isDefaultCommandId(cmd.id) || (isCustomCommandId(cmd.id) && !items.some((c) => c.id === cmd.id))) id = cmd.id;
-    else {
-      do id = newCommandId(random);
-      while (items.some((c) => c.id === id));
-    }
-    removed = removed.filter((r) => r !== id);
-    const next = { ...cmd, id };
-    const at = items.findIndex((c) => c.id === id);
-    if (at >= 0) items[at] = next;
-    else items.push(next);
-  }
-  return normalizeCommands({ items, removed });
-}
-
 /** The system prompt of the command form's AI help: fixed, not a setting. One line per paragraph. */
 export const ASSIST_PROMPT = [
   "You help write a quick command for Mojito: a prompt that starts a Claude Code session working in a project's git repository.",

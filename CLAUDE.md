@@ -28,8 +28,9 @@ app's state, left in place.
   `SESSION_GONE_CODE` (4404), the git graph types (`GitGraphPage`, `GraphCommit`, `GraphRef`,
   `GraphHighlight`, `CommitDetails`, `CommitFile`, `CommitDiff`) and `isValidHash`/`isValidTicket`,
   `CommandResult`/`WorktreeCount`, the commands types (`Command`, `CommandsSetting`, `COMMAND_ICONS`,
-  `DEFAULT_COMMANDS`, `CLEAN_PROMPT`, `COMMAND_PROMPT_MAX`, `effectiveCommands`, `commandsFor`, `importCommands`,
-  `sanitizeCommand`, `readCommandsSetting`, `AssistBody`), the docs
+  `DEFAULT_COMMANDS`, `CLEAN_PROMPT`, `COMMAND_PROMPT_MAX`, `effectiveCommands`, `commandsFor`,
+  `sanitizeCommand`, `readCommandsSetting`, `AssistBody`, the sync's `syncedFieldsEqual`, `stampEdits`,
+  `applyCommandSync`, `syncConflict`, `CommandSyncBody`), the docs
   types (`DocEntry`, `DocList`, `DocFile`, `DOC_MAX_BYTES`) and `isDocPath`, the peer types
   (`PeerSnapshot`, `PeersAnswer`), the folder picker's `DirEntry`/`DirList`, the Docker panel's
   (`DockerContainer`, `DockerAnswer`, `DockerTarget`, `DockerActionResult`, `isDockerId`,
@@ -249,10 +250,23 @@ app's state, left in place.
   minus the main checkout and `prunable` ones; a `GitError` is a 409), belongs to the `clean` id
   only. `POST /api/commands/assist` (`commands/assist.ts`) is a one-shot Agent SDK call (no tools,
   sonnet, 60 s) that turns a rough idea into name/prompt/icon (an icon outside the list falls back
-  to the form's); its `ASSIST_PROMPT` is fixed, not a setting. `GET /api/commands` (import reads a
-  peer, never writes it) and the `…/run` route are on the peer relay table. A project **rename** moves
+  to the form's); its `ASSIST_PROMPT` is fixed, not a setting. A project **rename** moves
   its bound commands, its **removal** drops them (an edited default bound to it falls back to the
   shipped one) — `http/routes/projects.ts`.
+  **Sync across nodes** (spec `2026-12-02-command-schedules-design.md`, Part 1): `Command.editedAt`
+  (ISO, optional; absent = a default or a command older than this) is **stamped by the server**,
+  never trusted from a client: `stampEdits` on every `PUT /api/settings` carrying `commands` and on a
+  project rename — a command whose synced fields (`syncedFieldsEqual`: all but `editedAt` and
+  `excluded`) changed gets now, an unchanged one keeps its date, an `excluded`-only change is no
+  edit. Commands match **by id** across nodes. `POST /api/commands/sync` (`CommandSyncBody`: `upsert`,
+  `remove`, `expected` = for every id touched, the target's command as the client read it, null =
+  none) is the one write a peer may make to this instance's settings: `syncConflict` against the
+  commands in force → 409 `<name> changed on <node>, check again`, nothing written (a sync never
+  overwrites a version the human did not see); `applyCommandSync` by id (an upsert keeps the
+  sender's `editedAt`; `excluded` stays each node's own — an id already here keeps its, a new one
+  takes the sent projects this node maps), then `CommandsSettingBody` (a name taken by another id →
+  409), `settings.updated`. `GET /api/commands` (sync reads a peer, never writes it), `…/sync` and
+  the `…/run` route are on the peer relay table.
 - **Folder picker** (RIC-585, `GET /api/fs/dirs?path` → `DirList`, `fs/dirs.ts`,
   `http/routes/fs.ts`): a folder's subfolders, for the Path field in Settings. `path` absent or
   empty = HOME, `~`/`~/…` expanded, else absolute, then `resolve`d (`..` and a trailing slash
@@ -362,10 +376,10 @@ app's state, left in place.
   client** (spec `2026-11-02-peer-sessions-in-place-design.md`), so the browser only ever talks to
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
-  and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for import), a command's `…/run` (the body is the command) and the
+  and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command) and the
   Docker panel's list and actions and its dev servers' list and Stop (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
   rows are forgotten on the peer): off the table is 404, so a client bug
-  cannot write a peer's settings. Each segment is decoded and must be one plain name (no
+  cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
   `.`/`..`/`/`); the literal segments are matched verbatim and only the `:param` slots are
   re-encoded into the peer URL; the body is streamed (never parsed, the peer
   validates it), the response comes back verbatim with only `content-type|length`, `nosniff`,
@@ -596,9 +610,23 @@ app's state, left in place.
   and a removable badge per skipped project — not one checkbox per project, by the human's choice;
   the card shows "Not on …". Duplicate (`duplicateDraft`) turns the edit dialog
   into "New command" with the form as it stands and a free `<name> copy` name (`copyName`); nothing
-  is written until Save, and a default's copy is a custom command. "Import" (`ImportCommandsDialog`) reads another instance's
-  commands through the relay and merges them with `importCommands`; the answer goes through
-  `peerCommands` first (an unknown icon becomes `zap`, an invalid command is dropped).
+  is written until Save, and a default's copy is a custom command. With peers the card lists every
+  node's commands (`hooks/useCommandSync.ts`: `useHostCommands` reads each online host's `GET
+  /api/commands` under `commandKeys`, outside `qk`, each through `peerCommands` — an unknown icon
+  becomes `zap`, an invalid command is dropped; `lib/commandSync.ts`: `compareCommands`, pure): this
+  node's groups, then "Only on other nodes" (no Edit: tapping opens the Sync sheet). Each row's
+  `SyncChips` (`syncChip`), per host: `✓ <date>` same, `≠ <date>` differs (`text-warning`), `—`
+  missing, dimmed "not here" (bound to a project the host does not map, never a target) and
+  "offline"; the date is `editedLabel` ("default"/"unknown" unstamped). Below `sm` the chips wrap
+  under the name, the row one tap target for Edit. A row out of sync has a button: one version and
+  only `missing` hosts is one tap ("Add to <names>", `addToLabel`), else Sync opens
+  `SyncCommandSheet` — each version (its hosts, date, name, model · effort, the prompt's first 3
+  lines) and "Not there (delete everywhere)"; `syncWrites` sends one `…/sync` per host in parallel
+  with what it read as `expected` (`useSyncCommands`: a toast per refused host, everything re-read),
+  and the sheet closes only when every host took it. The header's "Sync all" (shown when some row is
+  one tap) runs `syncAllWrites`, one body per host, and toasts what is left (`conflictsLeftNote`).
+  A Settings write re-reads `commandKeys.list(null)` with the settings, so this node's chips follow.
+  Import is gone: syncing a command here does what it did. Without peers the card is the plain list.
 - Overlay sheets (filter, sidebar) draw their own ✕ (`showCloseButton={false}`): shadcn's
   built-in one is absolutely positioned and ignores the safe-area insets.
 - Terminal (`components/terminal`, `lib/terminal`): `syncGeometry` always publishes the size,

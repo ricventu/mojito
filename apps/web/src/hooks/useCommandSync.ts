@@ -33,7 +33,8 @@ export function useHostCommands(): { hosts: HostCommands[]; rows: SyncRow[]; loa
       name: host ?? peers.data?.self ?? "This node",
       online: online(host),
       projects: peer ? peer.projects : (projects.data ?? []).map((p) => p.name),
-      commands: results[i]?.data ?? null,
+      // A failed read is not compared: its last good list may no longer be what the host holds.
+      commands: results[i]?.isError ? null : (results[i]?.data ?? null),
     };
   });
   const rows = compareCommands(hosts);
@@ -44,10 +45,12 @@ export function useHostCommands(): { hosts: HostCommands[]; rows: SyncRow[]; loa
 /**
  * Applies the writes, one request per host in parallel: a toast per refusal (a stale expectation is a
  * 409 naming the command), one for the all-clear. Always re-reads, since a part may have landed.
+ * Answers whether every write landed; nothing to write is a no-op.
  */
-export function useSyncCommands(): (writes: HostWrite[]) => Promise<void> {
+export function useSyncCommands(): (writes: HostWrite[]) => Promise<boolean> {
   const qc = useQueryClient();
   return async (writes) => {
+    if (writes.length === 0) return true;
     const settled = await Promise.allSettled(writes.map((w) => apiJson<unknown>(hostApi(w.host, "/api/commands/sync"), "POST", w.body)));
     let failed = 0;
     settled.forEach((r, i) => {
@@ -58,5 +61,6 @@ export function useSyncCommands(): (writes: HostWrite[]) => Promise<void> {
     });
     if (failed === 0) toast.success(`Synced ${writes.length} node${writes.length === 1 ? "" : "s"}`);
     await Promise.all([qc.invalidateQueries({ queryKey: commandKeys.all }), qc.invalidateQueries({ queryKey: qk.settings })]);
+    return failed === 0;
   };
 }

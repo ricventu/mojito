@@ -1,7 +1,17 @@
 import { DEFAULT_COMMANDS, type Command } from "@mojito/shared";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/lib/api";
-import { compareCommands, editedLabel, syncAllWrites, syncError, syncWrites, type HostCommands } from "../../src/lib/commandSync";
+import {
+  addToLabel,
+  compareCommands,
+  conflictsLeftNote,
+  editedLabel,
+  syncAllWrites,
+  syncChip,
+  syncError,
+  syncWrites,
+  type HostCommands,
+} from "../../src/lib/commandSync";
 
 const cmd = (id: string, over: Partial<Command> = {}): Command => ({
   id, name: id, icon: "zap", project: null, excluded: [], model: "sonnet", effort: "high", worktree: false, prompt: "a", ...over,
@@ -108,5 +118,45 @@ describe("syncError", () => {
   it("names an older peer", () => {
     expect(syncError(new ApiError(404, "not found", { error: "not found" }), "mac")).toBe("runs an older Mojito");
     expect(syncError(new ApiError(409, "Lint changed on mac, check again", null), "mac")).toBe("Lint changed on mac, check again");
+  });
+});
+
+describe("syncChip", () => {
+  it("reads each state with the host's date for its version", () => {
+    const now = new Date("2026-12-02T12:00:00Z");
+    const dated = { ...lint, editedAt: "2026-11-28T09:00:00.000Z" };
+    const deploy = cmd("cmd-d00000", { project: "Api" });
+    const rows = compareCommands([
+      host("ai-tonic", [dated, clean, deploy]),
+      host("mac", [{ ...lintB, editedAt: "2026-11-30T09:00:00.000Z" }], { projects: ["Web"] }),
+      host("box2", null, { online: false }),
+    ]);
+    const chips = (id: string) => rows.find((r) => r.id === id)!.cells.map((c) => syncChip(c, now));
+    expect(chips(lint.id)).toEqual([
+      { text: "ai-tonic ✓ 28 Nov", tone: "plain" },
+      { text: "mac ≠ 30 Nov", tone: "warning" },
+      { text: "box2 · offline", tone: "dim" },
+    ]);
+    expect(chips("clean").slice(0, 2)).toEqual([
+      { text: "ai-tonic ✓ default", tone: "plain" },
+      { text: "mac —", tone: "plain" },
+    ]);
+    expect(chips(deploy.id)[1]).toEqual({ text: "mac · not here", tone: "dim" });
+  });
+});
+
+describe("addToLabel", () => {
+  it("names the hosts a one-tap sync fills", () => {
+    const rows = compareCommands([host(null, [lint]), host("mac", []), host("box2", [])]);
+    expect(addToLabel(rows[0])).toBe("Add to mac, box2");
+  });
+});
+
+describe("conflictsLeftNote", () => {
+  it("counts the rows Sync all cannot settle", () => {
+    expect(conflictsLeftNote(compareCommands([host(null, [lint]), host("mac", [])]))).toBeNull();
+    expect(conflictsLeftNote(compareCommands([host(null, [lint]), host("mac", [lintB])]))).toBe("1 command differs — sync them one by one");
+    const two = compareCommands([host(null, [lint, clean]), host("mac", [lintB, { ...clean, prompt: "z" }])]);
+    expect(conflictsLeftNote(two)).toBe("2 commands differ — sync them one by one");
   });
 });

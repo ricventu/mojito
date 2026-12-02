@@ -126,6 +126,40 @@ export function editedLabel(c: Command | null, now: Date): string {
   return d.toLocaleDateString("en-GB", opts);
 }
 
+export interface SyncChipView {
+  text: string;
+  /** `warning` = a version that differs; `dim` = not compared (not here, offline). */
+  tone: "plain" | "warning" | "dim";
+}
+
+/** One host's chip on a command's row: ✓ same, ≠ differs (with that host's date), — missing. */
+export function syncChip(cell: SyncCell, now: Date): SyncChipView {
+  switch (cell.state) {
+    case "same":
+      return { text: `${cell.name} ✓ ${editedLabel(cell.command, now)}`, tone: "plain" };
+    case "differs":
+      return { text: `${cell.name} ≠ ${editedLabel(cell.command, now)}`, tone: "warning" };
+    case "missing":
+      return { text: `${cell.name} —`, tone: "plain" };
+    case "notHere":
+      return { text: `${cell.name} · not here`, tone: "dim" };
+    case "offline":
+      return { text: `${cell.name} · offline`, tone: "dim" };
+  }
+}
+
+/** A one-tap row's button: the hosts it fills. */
+export function addToLabel(row: SyncRow): string {
+  return `Add to ${row.cells.filter((c) => c.state === "missing").map((c) => c.name).join(", ")}`;
+}
+
+/** What Sync all leaves to resolve one by one: the rows with versions to choose between, or null. */
+export function conflictsLeftNote(rows: SyncRow[]): string | null {
+  const n = rows.filter((r) => !r.inSync && !r.oneTap).length;
+  if (n === 0) return null;
+  return `${n} command${n === 1 ? " differs" : "s differ"} — sync them one by one`;
+}
+
 /** A peer on an older Mojito answers the relay's catch-all 404 to `/api/commands/sync`. */
 export function syncError(e: unknown, host: string | null): string {
   if (host !== null && e instanceof ApiError && e.status === 404) return "runs an older Mojito";
