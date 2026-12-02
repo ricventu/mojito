@@ -11,7 +11,7 @@ interface Props {
   sessions: SessionMeta[];
   onNewTicket: () => void;
   onNewSession: () => void;
-  /** The filters: inline in the row from `lg`, a line of their own below it. */
+  /** The filters: inline in the row from `@5xl` of the toolbar's own width, a line of their own below it. */
   children?: React.ReactNode;
 }
 
@@ -37,14 +37,14 @@ export function Toolbar({ sessions, onNewTicket, onNewSession, children }: Props
   }, []);
 
   return (
-    <div ref={bar} className="sticky top-0 z-10 border-b bg-background/95 pt-[var(--sat)] pr-[var(--sar)] pl-[var(--sal)] backdrop-blur">
+    <div ref={bar} className="@container/toolbar sticky top-0 z-10 border-b bg-background/95 pt-[var(--sat)] pr-[var(--sar)] pl-[var(--sal)] backdrop-blur">
       {/* Tighter on a phone: its 40px touch targets would otherwise squeeze the host name out. */}
-      {/* One row from `lg`; below it the filters wrap onto a line of their own (`order-last`). */}
-      <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-1 gap-y-2 px-4 py-2 min-[420px]:gap-x-2 lg:flex-nowrap lg:gap-x-2 lg:px-6">
+      {/* One row from `@5xl` (the toolbar's width, which a docked sidebar narrows); below it the filters wrap onto a line of their own (`order-last`). */}
+      <div className="mx-auto flex max-w-[120rem] flex-wrap items-center gap-x-1 gap-y-2 px-4 py-2 min-[420px]:gap-x-2 @5xl/toolbar:flex-nowrap @5xl/toolbar:gap-x-2 lg:px-6">
         <SidebarToggle />
-        <h1 className="min-w-0 flex-1 truncate text-base font-semibold lg:max-w-64 lg:flex-none lg:pr-2">{self}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-base font-semibold @5xl/toolbar:max-w-64 @5xl/toolbar:flex-none @5xl/toolbar:pr-2">{self}</h1>
         {children && (
-          <div className="flex min-w-0 items-center gap-2 max-lg:order-last max-lg:basis-full lg:flex-1">{children}</div>
+          <div className="flex min-w-0 items-center gap-2 @max-5xl/toolbar:order-last @max-5xl/toolbar:basis-full @5xl/toolbar:flex-1">{children}</div>
         )}
         {waiting.length > 0 && (
           <Button

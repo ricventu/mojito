@@ -20,7 +20,7 @@ export function FavoriteChips({ filters, setFilters, className }: Props) {
 
   return (
     // On a phone the chips bleed to the left edge as they scroll; the row's buttons sit to their right.
-    <div className={cn("-ml-4 flex gap-2 overflow-x-auto pl-4 lg:ml-0 lg:pl-0", className)}>
+    <div className={cn("-ml-4 flex gap-2 overflow-x-auto pl-4 @5xl/toolbar:ml-0 @5xl/toolbar:pl-0", className)}>
       {favorites.map((fav, i) => (
         <Button
           key={fav.name}

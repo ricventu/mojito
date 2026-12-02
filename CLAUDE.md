@@ -520,11 +520,11 @@ app's state, left in place.
   sheet) is `byProjectName`, `localeCompare(b, "en")`. The search field keeps a local draft: react-router 8 applies
   navigations asynchronously in a transition, so a url-controlled input loses caret and
   keystrokes. Search is the least used control, so it never takes a row (`FilterBar`, laid in
-  `Toolbar`'s row): from `lg` the toolbar is one line — host, favourite chips, a compact search
-  that widens while focused, Filter, the actions; below `lg` the filters wrap to a line of their
+  `Toolbar`'s row): from `@5xl` of the toolbar's own width (`@container/toolbar`: a docked sidebar narrows it) the toolbar is one line — host, favourite chips, a compact search
+  that widens while focused, Filter, the actions; below it the filters wrap to a line of their
   own where search is an icon that opens the field in place of the chips (focused within the tap,
   `flushSync`, for iOS's keyboard; kept open while it holds a search). `/` focuses it unless
-  something editable, a dialog or a menu has the keyboard; Escape leaves it. From `lg` the active
+  something editable, a dialog or a menu has the keyboard; Escape leaves it. On the one-line toolbar the active
   filters show as chips before the search (`filterChips`: one per value, × removes that one; four,
   then "+N" opening the sheet; none while a favourite is lit, which already names them; never the
   search text). `filterBoard` runs after `groupBoard`: a project filter drops General, a status,
@@ -566,7 +566,8 @@ app's state, left in place.
   ended terminal, the board's loose row and the ticket sheet (beside a fresh Launch); this
   instance only.
   Unpinned it is a left `Sheet` overlay (never resizes the pty); pinned it is a docked `w-72`
-  column, only at ≥ 1024px (`useMediaQuery`), pin in `localStorage` (`mojito-sidebar-pinned`,
+  column, only at ≥ 1024px (`useMediaQuery`), pin in `localStorage` (`mojito-sidebar-pinned`:
+  `"0"` unpinned, anything else — absent included — pinned, so a desktop shows it until closed;
   read in the `useReducer` initialiser so it docks on the first render, no pty resize twice).
   The open/pin state machine is `lib/sidebarState.ts`: closing a docked sidebar — unpin, ✕ or
   the toggle — also **drops the pin** (as v1 did: a kept pin would re-dock it on the next
@@ -633,13 +634,13 @@ app's state, left in place.
   their own on a coarse pointer), then cross-project status columns Todo → In Progress → In Review
   (`deskColumns`: a group per project inside each, empty groups gone, an empty column half width,
   "Other" only for a custom status, a status filter keeps only its columns; a Todo group shows
-  `TODO_CAP` cards and "Show N more" unless `capsTodo` says a filter narrows), a Sessions list
-  (`SessionQueue`, `sessionQueue`, `byProject`: every live session here, ticket ones too, under its
-  project, newest first — never reordered by state, the human's call: a session must stay where it
-  was; the state is its dot — then the ended loose ones, by project too) under the columns and a
-  fourth column from `@7xl`, and the
-  Backlog across projects at the foot. The rail and that column are sticky under the toolbar, whose
-  height `Toolbar` publishes as `--board-toolbar`. Both layouts are rendered and CSS picks one
+  `TODO_CAP` cards and "Show N more" unless `capsTodo` says a filter narrows), then the Backlog
+  across projects and the ended loose sessions (`endedLoose`, by project) at the foot. **One list of
+  live sessions, the same on every page: the session sidebar** (asked for: the desk once had a
+  Sessions column too, and a pinned sidebar showed every session twice). So the sidebar is pinned
+  by default, and on the list layout a docked sidebar takes the live loose rows (`ProjectSection`
+  keeps the ended ones; General with nothing left is not drawn). The rail is sticky under the
+  toolbar, whose height `Toolbar` publishes as `--board-toolbar`. Both layouts are rendered and CSS picks one
   (nothing to measure, no jump). On the list, loose sessions are one plain list
   (`LooseSessions`, `splitLoose`): live first, then an "Ended N" group (`EndedSessions`) whose
   "Remove all" (two taps) forgets them all; each row's time carries its day (`startedLabel`). The board's modals (ticket,

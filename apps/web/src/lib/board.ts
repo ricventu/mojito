@@ -209,40 +209,16 @@ export function railRows(projects: ProjectRow[], tickets: TicketSummary[], sessi
     });
 }
 
-export interface SessionQueue {
-  /**
-   * Every live session, newest `createdAt` first — immutable keys only, as the sidebar: a row
-   * never moves when its state changes, so the human finds a session where it was (asked for:
-   * grouping by state made them search for it every time).
-   */
-  live: SessionMeta[];
-  /** Ended loose sessions only (an ended ticket session shows on its card), newest first. */
-  ended: SessionMeta[];
-}
-
 /**
- * The wide board's Sessions list: every live session of this instance, ticket ones too — what is
- * running now. Narrowed like loose rows: a project filter keeps those projects' (General's go), a
- * search matches ticket, id or kind, and a status, priority or label filter empties it (sessions
- * have none). `sections` are the filtered board, for the ended loose ones.
+ * The desk's ended loose sessions, newest first, from the filtered board (`sections`): the session
+ * sidebar lists only live ones, so these keep a place at the desk's foot until removed. An ended
+ * ticket session shows on its card instead.
  */
-export function sessionQueue(sections: BoardSection[], sessions: SessionMeta[], f: BoardFilters): SessionQueue {
-  const empty: SessionQueue = { live: [], ended: [] };
-  if (f.statuses.length > 0 || f.priorities.length > 0 || f.labels.length > 0) return empty;
-  const q = f.q.trim().toLowerCase();
-  const has = (text: string) => text.toLowerCase().includes(q);
-  const live = sessions
-    .filter((s) => s.state !== "ended")
-    .filter((s) => f.projects.length === 0 || (s.project !== null && f.projects.includes(s.project)))
-    .filter((s) => q === "" || has(s.ticket ?? "") || has(s.id) || has(s.kind))
+export function endedLoose(sections: BoardSection[]): SessionMeta[] {
+  return sections
+    .flatMap((s) => s.loose)
+    .filter((s) => s.state === "ended")
     .sort((a, b) => b.createdAt - a.createdAt);
-  return {
-    live,
-    ended: sections
-      .flatMap((s) => s.loose)
-      .filter((s) => s.state === "ended")
-      .sort((a, b) => b.createdAt - a.createdAt),
-  };
 }
 
 export interface SessionGroup {

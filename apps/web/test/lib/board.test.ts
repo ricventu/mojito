@@ -11,7 +11,7 @@ import {
   needsInput,
   railRows,
   sessionForTicket,
-  sessionQueue,
+  endedLoose,
   splitLoose,
   startedLabel,
   taskTicket,
@@ -579,47 +579,23 @@ describe("railRows", () => {
   });
 });
 
-describe("sessionQueue", () => {
-  const sessions = [
-    session("idle-old", { state: "idle", createdAt: 1 }),
-    session("idle-new", { state: "idle", createdAt: 5 }),
-    session("run", { state: "running", createdAt: 2 }),
-    session("start", { state: "starting", createdAt: 3 }),
-    session("wait-late", { state: "needs-input", lastEventAt: 9 }),
-    session("wait-long", { state: "needs-input", lastEventAt: 4, project: "Beta" }),
-    session("tkt", { kind: "ticket", ticket: "RIC-1", state: "running", createdAt: 4 }),
-    session("gone", { state: "ended", createdAt: 7 }),
-    session("gone-tkt", { kind: "ticket", ticket: "RIC-1", state: "ended", createdAt: 8 }),
-  ];
-  const projects = [project("Alpha"), project("Beta")];
-  const queue = (f: Partial<BoardFilters> = {}) => {
-    const filters = { ...NO_FILTERS, ...f };
-    const sections = filterBoard(groupBoard(projects, [ticket("RIC-1", "Todo")], sessions), filters, sessions);
-    const q = sessionQueue(sections, sessions, filters);
-    return { live: q.live.map((s) => s.id), ended: q.ended.map((s) => s.id) };
-  };
-
-  it("lists every live session, ticket ones too, newest first whatever its state: a row never moves", () => {
-    expect(queue()).toEqual({
-      live: ["idle-new", "tkt", "start", "run", "idle-old", "wait-late", "wait-long"],
-      // An ended ticket session shows on its card: only loose ended ones are listed.
-      ended: ["gone"],
-    });
-  });
-
-  it("keeps the selected projects' sessions only", () => {
-    expect(queue({ projects: ["Beta"] })).toEqual({ live: ["wait-long"], ended: [] });
-  });
-
-  it("matches a search as the board does", () => {
-    expect(queue({ q: "RIC-1" })).toEqual({ live: ["tkt"], ended: [] });
-  });
-
-  it("is empty under a status, priority or label filter: sessions have none", () => {
-    const empty = { live: [], ended: [] };
-    expect(queue({ statuses: ["Todo"] })).toEqual(empty);
-    expect(queue({ priorities: ["high"] })).toEqual(empty);
-    expect(queue({ labels: ["bug"] })).toEqual(empty);
+describe("endedLoose", () => {
+  it("lists the board's ended loose sessions, newest first; an ended ticket session stays on its card", () => {
+    const sessions = [
+      session("idle", { state: "idle" }),
+      session("gone-old", { state: "ended", createdAt: 1 }),
+      session("gone-new", { state: "ended", createdAt: 7 }),
+      session("gone-tkt", { kind: "ticket", ticket: "RIC-1", state: "ended", createdAt: 8 }),
+      session("gone-beta", { state: "ended", createdAt: 3, project: "Beta" }),
+    ];
+    const projects = [project("Alpha"), project("Beta")];
+    const ended = (f: Partial<BoardFilters> = {}) => {
+      const filters = { ...NO_FILTERS, ...f };
+      return endedLoose(filterBoard(groupBoard(projects, [ticket("RIC-1", "Todo")], sessions), filters, sessions)).map((s) => s.id);
+    };
+    expect(ended()).toEqual(["gone-new", "gone-beta", "gone-old"]);
+    expect(ended({ projects: ["Beta"] })).toEqual(["gone-beta"]);
+    expect(ended({ statuses: ["Todo"] })).toEqual([]);
   });
 });
 

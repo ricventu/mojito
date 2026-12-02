@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronRight, Plus, SquareTerminal } from "lucide-react";
 import { effectiveCommands, type Command, type SessionMeta, type TicketSummary } from "@mojito/shared";
+import { useAppSidebar } from "@/components/AppShell";
 import { RunCommandSheet } from "@/components/sheets/RunCommandSheet";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -29,6 +30,9 @@ interface Props {
  */
 export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket, onDoneTicket, onNewTicket, onNewSession }: Props) {
   const { project } = section;
+  // A docked sidebar is the list of live sessions: here only the ended ones, which it never shows.
+  const docked = useAppSidebar().docked;
+  const loose = docked ? section.loose.filter((s) => s.state === "ended") : section.loose;
   const name = project ?? "General";
   const settings = useSettings().data;
   const commands = project !== null && settings ? effectiveCommands(settings.commands) : [];
@@ -45,6 +49,9 @@ export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket
       onDone={onDoneTicket}
     />
   );
+
+  // General holds only loose sessions: with none left to show, it has nothing to say.
+  if (project === null && section.active.length + section.backlog.length + loose.length === 0) return null;
 
   return (
     <section className="flex flex-col gap-2">
@@ -90,13 +97,13 @@ export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket
         </Collapsible>
       )}
 
-      {section.loose.length > 0 && <LooseSessions project={name} loose={section.loose} />}
+      {loose.length > 0 && <LooseSessions project={name} loose={loose} />}
 
       {/* Outside the commands menu: a sheet inside its content would close with it. */}
       {project !== null && running && <RunCommandSheet project={project} command={running} onClose={() => setRunning(null)} />}
 
       {/* Only a project can be empty (General is dropped then), and only with no filter narrowing the board. */}
-      {section.active.length + section.backlog.length + section.loose.length === 0 && (
+      {section.active.length + section.backlog.length + loose.length === 0 && (
         <p className="text-xs text-muted-foreground">No open tickets.</p>
       )}
     </section>

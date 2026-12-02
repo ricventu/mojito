@@ -2,7 +2,11 @@ import { useEffect, useReducer, useState } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isDocked, sidebarReducer, type SidebarModel } from "@/lib/sidebarState";
 
-/** localStorage key of the sidebar's pin: a preference of this browser, shared by its tabs. */
+/**
+ * localStorage key of the sidebar's pin: a preference of this browser, shared by its tabs. Absent
+ * means pinned: the sidebar is the one list of live sessions, so a desktop shows it until the
+ * human closes it ("0").
+ */
 export const SIDEBAR_PIN_KEY = "mojito-sidebar-pinned";
 /** Where a pinned sidebar docks; below it the pin is not offered and a remembered one is ignored. */
 export const SIDEBAR_DOCK_QUERY = "(min-width: 1024px)";
@@ -23,16 +27,15 @@ export interface SidebarState {
 
 function readPinned(): boolean {
   try {
-    return localStorage.getItem(SIDEBAR_PIN_KEY) === "1";
+    return localStorage.getItem(SIDEBAR_PIN_KEY) !== "0";
   } catch {
-    return false;
+    return true;
   }
 }
 
 function writePinned(p: boolean): void {
   try {
-    if (p) localStorage.setItem(SIDEBAR_PIN_KEY, "1");
-    else localStorage.removeItem(SIDEBAR_PIN_KEY);
+    localStorage.setItem(SIDEBAR_PIN_KEY, p ? "1" : "0");
   } catch {
     // Not remembered: the pin lasts until this page goes away.
   }

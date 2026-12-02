@@ -3,11 +3,11 @@ import { ChevronRight } from "lucide-react";
 import type { SessionMeta, TicketSummary } from "@mojito/shared";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { TODO_CAP, type BoardSection, type DeskColumn, type RailRow, type SessionQueue as Queue } from "@/lib/board";
+import { TODO_CAP, type BoardSection, type DeskColumn, type RailRow } from "@/lib/board";
 import { cn } from "@/lib/utils";
 import { BoardTicketCard } from "./BoardTicketCard";
 import { ProjectRail } from "./ProjectRail";
-import { SessionQueue } from "./SessionQueue";
+import { EndedSessions } from "./EndedSessions";
 
 const EMPTY: Record<string, string> = {
   Todo: "Nothing to do.",
@@ -23,9 +23,9 @@ interface Props {
   sections: BoardSection[];
   columns: DeskColumn[];
   rail: RailRow[];
-  queue: Queue;
+  /** Ended loose sessions (`endedLoose`): the sidebar lists only live ones. */
+  ended: SessionMeta[];
   sessions: SessionMeta[];
-  tickets: TicketSummary[];
   capTodo: boolean;
   selectedProjects: readonly string[];
   selectedTicket?: string;
@@ -38,17 +38,17 @@ interface Props {
 
 /**
  * The wide board (from `@5xl` of the board column): the Projects rail, the status columns with
- * every project's tickets grouped inside, the Sessions list — a fourth column from `@7xl`, under
- * the columns before — and the Backlog across projects at the foot.
+ * every project's tickets grouped inside, then the Backlog and the ended loose sessions across
+ * projects at the foot. Live sessions are the session sidebar's alone (docked by default on a
+ * desktop): one list of them, the same on every page.
  */
 export function Desk({
   className,
   sections,
   columns,
   rail,
-  queue,
+  ended,
   sessions,
-  tickets,
   capTodo,
   selectedProjects,
   selectedTicket,
@@ -78,7 +78,7 @@ export function Desk({
   return (
     <div
       className={cn(
-        "grid-cols-[14rem_minmax(0,1fr)] items-start gap-x-6 gap-y-8 @7xl:grid-cols-[14rem_minmax(0,1fr)_20rem]",
+        "grid-cols-[14rem_minmax(0,1fr)] items-start gap-x-6 gap-y-8",
         className,
       )}
     >
@@ -135,16 +135,11 @@ export function Desk({
         ))}
       </div>
 
-      <div className={cn("col-start-2 row-start-2 @7xl:col-start-3 @7xl:row-span-3 @7xl:row-start-1", "@7xl:sticky @7xl:top-[calc(var(--board-toolbar,0px)+0.75rem)] @7xl:max-h-[calc(100dvh-var(--board-toolbar,0px)-1.5rem)] @7xl:overflow-y-auto")}>
-        <SessionQueue queue={queue} tickets={tickets} />
-      </div>
-
       {backlogCount > 0 && (
         <Collapsible
           key={String(backlogOpen)}
           defaultOpen={backlogOpen}
-          // Third row under the columns and Sessions; second once Sessions moves to its own column.
-          className="group/backlog col-start-2 row-start-3 @7xl:row-start-2"
+          className="group/backlog col-start-2 row-start-2"
         >
           <CollapsibleTrigger className="flex items-center gap-1 rounded-sm py-1 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             <ChevronRight size={16} className="transition-transform group-data-[state=open]/backlog:rotate-90" />
@@ -161,6 +156,12 @@ export function Desk({
             ))}
           </CollapsibleContent>
         </Collapsible>
+      )}
+
+      {ended.length > 0 && (
+        <div className="col-start-2 row-start-3 max-w-xl">
+          <EndedSessions ended={ended} label="Ended sessions" compact groupByProject />
+        </div>
       )}
     </div>
   );

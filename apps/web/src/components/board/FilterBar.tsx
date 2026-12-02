@@ -22,14 +22,14 @@ const CHIPS_SHOWN = 4;
 /** A key typed into something editable is text, not a shortcut. */
 /**
  * The favourite chips, the search and the Filter button, laid inside the toolbar's row (`Toolbar`
- * moves them to a line of their own below `lg`). Search is the least used of them, so it never
- * takes the row: from `lg` a compact field that widens while focused, on a phone an icon that opens
+ * moves them to a line of their own below `@5xl` of the toolbar (its own width: a docked sidebar narrows it)). Search is the least used of them, so it never
+ * takes the row: from `@5xl` a compact field that widens while focused, on a phone an icon that opens
  * the field in place of the chips (kept open while it holds a search). `/` focuses it.
  */
 export function FilterBar({ filters, setFilters }: Props) {
   const [open, setOpen] = useState(false);
   const count = filterCount(filters);
-  // What "Filter 3" means, from `lg`: a lit favourite already names it, so no chips then.
+  // What "Filter 3" means, from `@5xl`: a lit favourite already names it, so no chips then.
   const { favorites } = useFavorites();
   const chips = activeFavorite(favorites, canonicalSearch(filters)) === -1 ? filterChips(filters) : [];
   const input = useRef<HTMLInputElement>(null);
@@ -53,7 +53,7 @@ export function FilterBar({ filters, setFilters }: Props) {
     setFilters({ ...filters, q });
   };
 
-  // Below `lg` the field shows only once asked for, or while it holds a search.
+  // Below `@5xl` the field shows only once asked for, or while it holds a search.
   const [searching, setSearching] = useState(false);
   const expanded = searching || draft !== "";
   // Synchronously, inside the tap: iOS raises its keyboard only for a focus within the gesture.
@@ -75,9 +75,9 @@ export function FilterBar({ filters, setFilters }: Props) {
 
   return (
     <>
-      <FavoriteChips filters={filters} setFilters={setFilters} className={cn("min-w-0 flex-1", expanded && "max-lg:hidden")} />
+      <FavoriteChips filters={filters} setFilters={setFilters} className={cn("min-w-0 flex-1", expanded && "@max-5xl/toolbar:hidden")} />
       {chips.length > 0 && (
-        <ul aria-label="Active filters" className="hidden shrink-0 items-center gap-1 lg:flex">
+        <ul aria-label="Active filters" className="hidden shrink-0 items-center gap-1 @5xl/toolbar:flex">
           {chips.slice(0, CHIPS_SHOWN).map((chip) => (
             <li key={chip.key}>
               <button
@@ -107,8 +107,8 @@ export function FilterBar({ filters, setFilters }: Props) {
       )}
       <div
         className={cn(
-          "relative min-w-0 lg:w-48 lg:transition-[width] lg:focus-within:w-72 motion-reduce:transition-none",
-          expanded ? "max-lg:flex-1" : "max-lg:hidden",
+          "relative min-w-0 @5xl/toolbar:w-48 @5xl/toolbar:transition-[width] @5xl/toolbar:focus-within:w-72 motion-reduce:transition-none",
+          expanded ? "@max-5xl/toolbar:flex-1" : "@max-5xl/toolbar:hidden",
         )}
       >
         <Search size={14} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground" />
@@ -149,7 +149,7 @@ export function FilterBar({ filters, setFilters }: Props) {
         )}
       </div>
       {!expanded && (
-        <Button variant="ghost" size="icon-sm" className="shrink-0 lg:hidden" aria-label="Search tickets" onClick={focusSearch}>
+        <Button variant="ghost" size="icon-sm" className="shrink-0 @5xl/toolbar:hidden" aria-label="Search tickets" onClick={focusSearch}>
           <Search size={16} />
         </Button>
       )}
@@ -161,7 +161,7 @@ export function FilterBar({ filters, setFilters }: Props) {
         onClick={() => setOpen(true)}
       >
         <ListFilter size={14} />
-        <span className="max-lg:sr-only">Filter</span>
+        <span className="@max-5xl/toolbar:sr-only">Filter</span>
         {count > 0 && <span className="tabular-nums">{count}</span>}
       </Button>
       <FilterSheet open={open} onOpenChange={setOpen} filters={filters} setFilters={setFilters} />
