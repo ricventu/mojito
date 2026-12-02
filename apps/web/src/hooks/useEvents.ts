@@ -6,7 +6,7 @@ import { entryScript, hasNewBuild } from "@/lib/appUpdate";
 import { openEventStream, type EventSocket } from "@/lib/eventStream";
 import { removeById, upsertById } from "@/lib/eventCache";
 import { replacePeer } from "@/lib/peers";
-import { commandsMutationKey, favoritesMutationKey, qk } from "@/lib/queryKeys";
+import { commandsMutationKey, favoritesMutationKey, qk, scheduleKeys } from "@/lib/queryKeys";
 import { getToken, subscribeToken } from "@/lib/token";
 
 function applyEvent(qc: QueryClient, e: MojitoEvent) {
@@ -34,6 +34,9 @@ function applyEvent(qc: QueryClient, e: MojitoEvent) {
       break;
     case "projects.changed":
       void qc.invalidateQueries({ queryKey: qk.projects });
+      break;
+    case "schedules.changed":
+      void qc.invalidateQueries({ queryKey: scheduleKeys.list(null) });
       break;
     case "peers.updated":
       qc.setQueryData<PeersAnswer>(qk.peers, (answer) => replacePeer(answer, e.peer));

@@ -68,3 +68,12 @@ export const commandKeys = {
   all: ["host-commands"] as const,
   list: (host: string | null) => ["host-commands", host ?? ""] as const,
 };
+
+/**
+ * A node's schedules, one list per host. Outside `qk` like `commandKeys`: `schedules.changed` and
+ * the write paths invalidate it, so the reconnect sweep would only add a read.
+ */
+export const scheduleKeys = {
+  all: ["schedules"] as const,
+  list: (host: string | null) => ["schedules", host ?? ""] as const,
+};

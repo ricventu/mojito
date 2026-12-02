@@ -6,7 +6,7 @@ import {
   type MojitoEvent,
   type PeerSnapshot,
   type ProjectRow,
-  type Schedule,
+  type ScheduleTimer,
   type SessionMeta,
 } from "@mojito/shared";
 import WebSocket from "ws";
@@ -21,7 +21,7 @@ export interface PeerLinkDeps {
   fetch?: typeof fetch;
   /** Dials the socket; `report` is told why a dial failed (`ws`'s error message). */
   connect?: (url: string, report: (problem: string) => void) => EventSocket;
-  schedule?: Schedule;
+  schedule?: ScheduleTimer;
   /** Each read's limit. Default 10 s. */
   readTimeoutMs?: number;
 }
@@ -30,7 +30,7 @@ const READ_TIMEOUT_MS = 10_000;
 /** How often the default socket pings the peer; a peer silent for a whole interval is dropped. */
 const PING_MS = 30_000;
 
-const defaultSchedule: Schedule = (fn, ms) => {
+const defaultSchedule: ScheduleTimer = (fn, ms) => {
   const timer = setTimeout(fn, ms);
   return () => clearTimeout(timer);
 };

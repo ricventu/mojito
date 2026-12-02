@@ -55,7 +55,7 @@ export interface EventStreamHandlers {
  * required here: this package has no timer typings, so the browser and the server each pass
  * their own `setTimeout` wrapper.
  */
-export type Schedule = (fn: () => void, ms: number) => () => void;
+export type ScheduleTimer = (fn: () => void, ms: number) => () => void;
 
 /**
  * Keeps an event socket dialled, reconnecting after every close with a backoff (`retryDelay`),
@@ -69,7 +69,7 @@ export type Schedule = (fn: () => void, ms: number) => () => void;
 export function openEventStream(
   connect: () => EventSocket,
   { onEvent, onConnect }: EventStreamHandlers,
-  schedule: Schedule,
+  schedule: ScheduleTimer,
 ): () => void {
   let socket: EventSocket | null = null;
   let cancelRetry: (() => void) | null = null;

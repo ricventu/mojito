@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { openEventStream, retryDelay, EVENT_RETRY_MS, EVENT_RETRY_MAX_MS, type EventSocket, type Schedule } from "@/lib/eventStream";
+import { openEventStream, retryDelay, EVENT_RETRY_MS, EVENT_RETRY_MAX_MS, type EventSocket, type ScheduleTimer } from "@/lib/eventStream";
 import type { MojitoEvent } from "@mojito/shared";
 
 /** A socket whose open/message/close can be driven by hand, like a real one is by the network. */
@@ -19,7 +19,7 @@ function fakeSocket() {
 /** Collects scheduled retries instead of waiting for them. */
 function fakeClock() {
   const pending: { fn: () => void; ms: number; cancelled: boolean }[] = [];
-  const schedule: Schedule = (fn, ms) => {
+  const schedule: ScheduleTimer = (fn, ms) => {
     const entry = { fn, ms, cancelled: false };
     pending.push(entry);
     return () => { entry.cancelled = true; };

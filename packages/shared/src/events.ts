@@ -8,5 +8,7 @@ export type MojitoEvent =
   | { type: "settings.updated" }
   /** A project was created, edited or deleted. */
   | { type: "projects.changed" }
+  /** A schedule was created, edited, deleted or fired. */
+  | { type: "schedules.changed" }
   /** A peer's snapshot changed (connected, a session moved, went offline). */
   | { type: "peers.updated"; peer: PeerSnapshot };

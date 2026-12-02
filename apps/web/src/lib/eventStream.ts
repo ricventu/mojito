@@ -1,9 +1,9 @@
-import { openEventStream as openShared, type EventSocket, type EventStreamHandlers, type Schedule } from "@mojito/shared";
+import { openEventStream as openShared, type EventSocket, type EventStreamHandlers, type ScheduleTimer } from "@mojito/shared";
 
 export { EVENT_RETRY_MAX_MS, EVENT_RETRY_MS, retryDelay } from "@mojito/shared";
-export type { EventSocket, EventStreamHandlers, Schedule } from "@mojito/shared";
+export type { EventSocket, EventStreamHandlers, ScheduleTimer } from "@mojito/shared";
 
-const defaultSchedule: Schedule = (fn, ms) => {
+const defaultSchedule: ScheduleTimer = (fn, ms) => {
   const timer = setTimeout(fn, ms);
   return () => clearTimeout(timer);
 };
@@ -12,7 +12,7 @@ const defaultSchedule: Schedule = (fn, ms) => {
 export function openEventStream(
   connect: () => EventSocket,
   handlers: EventStreamHandlers,
-  schedule: Schedule = defaultSchedule,
+  schedule: ScheduleTimer = defaultSchedule,
 ): () => void {
   return openShared(connect, handlers, schedule);
 }
