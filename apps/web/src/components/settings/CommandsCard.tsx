@@ -87,11 +87,14 @@ export function CommandsCard() {
     );
   }
 
+  /** `note` (Sync all's conflicts left) follows a sync that landed; a refusal has its own toast per host. */
   async function runSync(writes: HostWrite[], note: string | null = null) {
     setBusy(true);
-    await sync(writes);
-    setBusy(false);
-    if (note) toast(note);
+    try {
+      if ((await sync(writes)) && note) toast(note);
+    } finally {
+      setBusy(false);
+    }
   }
 
   function syncButton(row: SyncRow | undefined) {
@@ -115,7 +118,8 @@ export function CommandsCard() {
         <CardDescription>Saved prompts, run from a project's header. Each opens one session per project.</CardDescription>
         {stored && (
           <CardAction className="flex flex-wrap justify-end gap-2">
-            {showSync && rows.some((r) => r.oneTap) && (
+            {/* One-tap rows only; with conflicts alone it writes nothing and names them. */}
+            {showSync && rows.some((r) => !r.inSync) && (
               <Button
                 variant="outline"
                 size="sm"

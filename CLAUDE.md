@@ -621,10 +621,13 @@ app's state, left in place.
   under the name, the row one tap target for Edit. A row out of sync has a button: one version and
   only `missing` hosts is one tap ("Add to <names>", `addToLabel`), else Sync opens
   `SyncCommandSheet` — each version (its hosts, date, name, model · effort, the prompt's first 3
-  lines) and "Not there (delete everywhere)"; `syncWrites` sends one `…/sync` per host in parallel
+  lines), and "Not there (delete everywhere)" only when some node lacks it (versions that merely
+  differ are never resolved by a delete); `syncWrites` sends one `…/sync` per host in parallel
   with what it read as `expected` (`useSyncCommands`: a toast per refused host, everything re-read),
   and the sheet closes only when every host took it. The header's "Sync all" (shown when some row is
-  one tap) runs `syncAllWrites`, one body per host, and toasts what is left (`conflictsLeftNote`).
+  out of sync) runs `syncAllWrites` — the one-tap rows only, one body per host — and once that lands
+  names the conflicts left (`conflictsLeftNote`: "Clean differs — sync it one by one"); with
+  conflicts alone it writes nothing and just says that.
   A Settings write re-reads `commandKeys.list(null)` with the settings, so this node's chips follow.
   Import is gone: syncing a command here does what it did. Without peers the card is the plain list.
 - Overlay sheets (filter, sidebar) draw their own ✕ (`showCloseButton={false}`): shadcn's

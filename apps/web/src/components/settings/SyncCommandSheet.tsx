@@ -23,15 +23,22 @@ export function SyncCommandSheet({ row, hosts, sync, onClose }: Props) {
   const [picked, setPicked] = useState<Command | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const now = new Date();
-  // A pick no refetched version still matches is dropped: the human chooses again among what is there.
-  const choice = picked && !row.versions.some((v) => syncedFieldsEqual(v.command, picked)) ? undefined : picked;
+  // Deleting everywhere is offered only when some node already lacks it: versions that merely differ
+  // are resolved by picking one, never by wiping the command from every node.
+  const offerNone = row.cells.some((c) => c.state === "missing");
+  // A pick the refetched row no longer offers is dropped: the human chooses again among what is there.
+  const stillOffered =
+    picked === null ? offerNone : picked === undefined || row.versions.some((v) => syncedFieldsEqual(v.command, picked));
+  const choice = stillOffered ? picked : undefined;
 
   async function run() {
     if (choice === undefined) return;
     setBusy(true);
-    const ok = await sync(syncWrites(row, hosts, choice));
-    setBusy(false);
-    if (ok) onClose();
+    try {
+      if (await sync(syncWrites(row, hosts, choice))) onClose();
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -62,9 +69,11 @@ export function SyncCommandSheet({ row, hosts, sync, onClose }: Props) {
               <span className="line-clamp-3 text-xs whitespace-pre-wrap text-muted-foreground">{v.command.prompt}</span>
             </button>
           ))}
-          <button type="button" aria-pressed={choice === null} onClick={() => setPicked(null)} className={OPTION_CLASS}>
-            <span className="text-sm font-medium">Not there (delete everywhere)</span>
-          </button>
+          {offerNone && (
+            <button type="button" aria-pressed={choice === null} onClick={() => setPicked(null)} className={OPTION_CLASS}>
+              <span className="text-sm font-medium">Not there (delete everywhere)</span>
+            </button>
+          )}
           <SheetFooter className="flex-row justify-end gap-2 p-0 pt-2">
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel

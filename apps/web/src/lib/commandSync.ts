@@ -153,11 +153,12 @@ export function addToLabel(row: SyncRow): string {
   return `Add to ${row.cells.filter((c) => c.state === "missing").map((c) => c.name).join(", ")}`;
 }
 
-/** What Sync all leaves to resolve one by one: the rows with versions to choose between, or null. */
+/** What Sync all leaves to resolve one by one, by name: the rows with versions to choose between, or null. */
 export function conflictsLeftNote(rows: SyncRow[]): string | null {
-  const n = rows.filter((r) => !r.inSync && !r.oneTap).length;
-  if (n === 0) return null;
-  return `${n} command${n === 1 ? " differs" : "s differ"} — sync them one by one`;
+  const names = rows.filter((r) => !r.inSync && !r.oneTap).map((r) => r.command.name);
+  if (names.length === 0) return null;
+  if (names.length === 1) return `${names[0]} differs — sync it one by one`;
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} differ — sync them one by one`;
 }
 
 /** A peer on an older Mojito answers the relay's catch-all 404 to `/api/commands/sync`. */

@@ -153,10 +153,13 @@ describe("addToLabel", () => {
 });
 
 describe("conflictsLeftNote", () => {
-  it("counts the rows Sync all cannot settle", () => {
+  it("names the rows Sync all cannot settle", () => {
     expect(conflictsLeftNote(compareCommands([host(null, [lint]), host("mac", [])]))).toBeNull();
-    expect(conflictsLeftNote(compareCommands([host(null, [lint]), host("mac", [lintB])]))).toBe("1 command differs — sync them one by one");
-    const two = compareCommands([host(null, [lint, clean]), host("mac", [lintB, { ...clean, prompt: "z" }])]);
-    expect(conflictsLeftNote(two)).toBe("2 commands differ — sync them one by one");
+    expect(conflictsLeftNote(compareCommands([host(null, [lint]), host("mac", [lintB])]))).toBe("Lint differs — sync it one by one");
+    const deploy = cmd("cmd-d00000", { name: "Deploy" });
+    const two = compareCommands([host(null, [clean, lint]), host("mac", [{ ...clean, prompt: "z" }, lintB])]);
+    expect(conflictsLeftNote(two)).toBe("clean and Lint differ — sync them one by one");
+    const three = compareCommands([host(null, [clean, lint, deploy]), host("mac", [{ ...clean, prompt: "z" }, lintB, { ...deploy, prompt: "z" }])]);
+    expect(conflictsLeftNote(three)).toBe("clean, Lint and Deploy differ — sync them one by one");
   });
 });
