@@ -1,3 +1,4 @@
+import { ApiError } from "@/lib/api";
 import { isDefaultCommandId, syncedFieldsEqual, type Command, type CommandSyncBody } from "@mojito/shared";
 
 export type CellState = "same" | "differs" | "missing" | "notHere" | "offline";
@@ -123,4 +124,10 @@ export function editedLabel(c: Command | null, now: Date): string {
   const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
   if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
   return d.toLocaleDateString("en-GB", opts);
+}
+
+/** A peer on an older Mojito answers the relay's catch-all 404 to `/api/commands/sync`. */
+export function syncError(e: unknown, host: string | null): string {
+  if (host !== null && e instanceof ApiError && e.status === 404) return "runs an older Mojito";
+  return e instanceof Error ? e.message : "unknown error";
 }

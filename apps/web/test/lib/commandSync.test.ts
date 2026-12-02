@@ -1,6 +1,7 @@
 import { DEFAULT_COMMANDS, type Command } from "@mojito/shared";
 import { describe, expect, it } from "vitest";
-import { compareCommands, editedLabel, syncAllWrites, syncWrites, type HostCommands } from "../../src/lib/commandSync";
+import { ApiError } from "../../src/lib/api";
+import { compareCommands, editedLabel, syncAllWrites, syncError, syncWrites, type HostCommands } from "../../src/lib/commandSync";
 
 const cmd = (id: string, over: Partial<Command> = {}): Command => ({
   id, name: id, icon: "zap", project: null, excluded: [], model: "sonnet", effort: "high", worktree: false, prompt: "a", ...over,
@@ -100,5 +101,12 @@ describe("editedLabel", () => {
     expect(editedLabel({ ...lint, editedAt: undefined }, now)).toBe("unknown");
     expect(editedLabel({ ...lint, editedAt: "2026-11-28T09:00:00.000Z" }, now)).toBe("28 Nov");
     expect(editedLabel({ ...lint, editedAt: "2025-11-28T09:00:00.000Z" }, now)).toBe("28 Nov 2025");
+  });
+});
+
+describe("syncError", () => {
+  it("names an older peer", () => {
+    expect(syncError(new ApiError(404, "not found", { error: "not found" }), "mac")).toBe("runs an older Mojito");
+    expect(syncError(new ApiError(409, "Lint changed on mac, check again", null), "mac")).toBe("Lint changed on mac, check again");
   });
 });

@@ -59,3 +59,12 @@ export const devServerKeys = {
   all: ["devservers"] as const,
   list: (host: string | null) => ["devservers", host ?? ""] as const,
 };
+
+/**
+ * Every node's commands, one list per host, for the sync comparison: outside `qk` like `gitKeys` (a
+ * snapshot, not refetched under the reader by the reconnect sweep). The write paths invalidate it.
+ */
+export const commandKeys = {
+  all: ["host-commands"] as const,
+  list: (host: string | null) => ["host-commands", host ?? ""] as const,
+};
