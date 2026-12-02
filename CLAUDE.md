@@ -282,9 +282,14 @@ app's state, left in place.
 - **Dev servers** (spec `2026-12-02-dev-servers-design.md`; `devservers/`, `http/routes/devServers.ts`):
   every **php** or **node** process listening on a TCP port, for the Docker page — sessions leave
   `artisan serve`/`vite` behind (the Mac once had eight orphaned `php -S` workers for 17 hours).
-  `lsof -nP -a -iTCP -sTCP:LISTEN -c node -c php -Fpcn` (exit 1 with nothing = empty), one
-  `ps -A -o pid=,ppid=,pgid=,etime=,command=`, then `lsof -d cwd`; the same flags on macOS and the
-  box. Runtime is `argv[0]`'s basename (`php8.4` counts, `php-fpm` does not). A server is one
+  The runtime comes from the **executable**, never the command line: `next dev`'s server renames
+  itself `next-server (v15…)`, and Herd's php lives under `Application Support`. macOS: `lsof -nP -a
+  -iTCP -sTCP:LISTEN -Fpcn` (exit 1 with nothing = empty), whose `c` is the kernel's executable name
+  (kept through a rename); cwd from `lsof -d cwd`. Linux: `ss -Hltnp` — lsof there skips a process
+  whose name holds a `)` — with the executable and cwd from `/proc/<pid>/exe|cwd` (` (deleted)`
+  dropped). Both: one `ps -A -o pid=,ppid=,pgid=,etime=,command=`; a failing listing or ps is
+  `available: false`, a failing cwd only blanks the folder (a stale network mount hangs lsof).
+  `php`/`node` plus a version count (`php84`), `php-fpm` does not. A server is one
   process group **and** one top command (the highest php/node ancestor in the group): `php -S`'s
   orphaned workers are one, a php and a node one shell started without job control are two; its
   `pid` is its oldest top's. Mojito's own process group is never listed (in `pnpm dev` it holds its
@@ -574,7 +579,9 @@ app's state, left in place.
   (`[direction:rtl]` + `<bdi>`: its end tells worktrees apart); each port chip is a link when this
   client can reach it, Open takes the first (`portUrl`/`openTargets`: a wildcard listener at the
   browser's hostname here, the peer url's hostname for a peer; a loopback one only from a browser on
-  this machine). Stop is two taps within 4 s (a stopped server cannot be started from here).
+  this machine, at `localhost` from `localhost`, else at its own address — Vite on macOS binds `::1`
+  only). Stop is two taps within 4 s, the second at least 300 ms after the first (`stopTap`: a
+  double-click must not stop it — a stopped server cannot be started from here).
 - Settings → Projects: the Path field's Browse swaps the dialog's form for `FolderPicker` (same
   dialog, the other fields kept). It opens at the typed path, else HOME — a typed path that fails
   opens HOME with the error shown — and writes the pick as `~/…` under HOME (`lib/folderPicker.ts`).

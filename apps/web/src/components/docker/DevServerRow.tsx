@@ -4,7 +4,7 @@ import type { DevServer } from "@mojito/shared";
 import { Button } from "@/components/ui/button";
 import { useStopDevServer } from "@/hooks/useDevServers";
 import { startedLabel } from "@/lib/board";
-import { openTargets, portText, portUrl, type OpenContext } from "@/lib/devServers";
+import { openTargets, portText, portUrl, stopTap, type OpenContext } from "@/lib/devServers";
 import { cn } from "@/lib/utils";
 
 /** How long Stop waits for its confirming second tap. */
@@ -22,15 +22,26 @@ interface Props {
  */
 export function DevServerRow({ host, server: s, open }: Props) {
   const stop = useStopDevServer(host);
-  const [confirming, setConfirming] = useState(false);
+  /** When Stop was armed; null = not armed. */
+  const [armedAt, setArmedAt] = useState<number | null>(null);
+  const confirming = armedAt !== null;
   const label = `${s.runtime} ${portText(s.ports[0])}`;
   const first = openTargets(s, open)[0];
 
   useEffect(() => {
-    if (!confirming) return;
-    const timer = setTimeout(() => setConfirming(false), CONFIRM_MS);
+    if (armedAt === null) return;
+    const timer = setTimeout(() => setArmedAt(null), CONFIRM_MS);
     return () => clearTimeout(timer);
-  }, [confirming]);
+  }, [armedAt]);
+
+  const tap = () => {
+    const now = Date.now();
+    const what = stopTap(armedAt, now);
+    if (what === "arm") return setArmedAt(now);
+    if (what === "ignore") return;
+    setArmedAt(null);
+    stop.mutate({ pid: s.pid, label });
+  };
 
   return (
     <li className="flex items-center gap-2 py-2 pr-1 pl-3">
@@ -77,11 +88,7 @@ export function DevServerRow({ host, server: s, open }: Props) {
           aria-label={confirming ? `Confirm stop ${label}` : `Stop ${label}`}
           title={`Stop ${label}`}
           disabled={stop.isPending}
-          onClick={() => {
-            if (!confirming) return setConfirming(true);
-            setConfirming(false);
-            stop.mutate({ pid: s.pid, label });
-          }}
+          onClick={tap}
         >
           {stop.isPending ? <Loader2 size={16} className="animate-spin" /> : <Square size={16} />}
           <span className={cn(!confirming && "max-sm:sr-only")}>{confirming ? "Stop?" : "Stop"}</span>

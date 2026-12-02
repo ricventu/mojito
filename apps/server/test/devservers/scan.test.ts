@@ -4,7 +4,9 @@ import {
   parseCwds,
   parseEtime,
   parseListeners,
+  parseLsofNames,
   parseProcesses,
+  parseSsListeners,
   runtimeOf,
   signalSet,
 } from "../../src/devservers/scan";
@@ -190,5 +192,86 @@ describe("buildServers", () => {
       [83, "node", [83]],
       [82, "php", [82]],
     ]);
+  });
+});
+
+describe("parseSsListeners", () => {
+  it("reads ss -Hltnp, a renamed process and an interface suffix included", () => {
+    const out = [
+      'LISTEN 0      511                 *:8797             *:*    users:(("next-server (v1",pid=966919,fd=21))',
+      'LISTEN 0      511         127.0.0.1:8700       0.0.0.0:*    users:(("node-MainThread",pid=965882,fd=24))',
+      "LISTEN 0      4096    127.0.0.53%lo:53         0.0.0.0:*",
+      'LISTEN 0      511             [::1]:5173          [::]:*    users:(("node",pid=7,fd=20),("node",pid=8,fd=20))',
+      'LISTEN 0      511    [fe80::1%eth0]:9000          [::]:*    users:(("php",pid=9,fd=3))',
+      "",
+    ].join("\n");
+    expect(parseSsListeners(out)).toEqual(
+      new Map([
+        [966919, [{ address: "*", port: 8797 }]],
+        [965882, [{ address: "127.0.0.1", port: 8700 }]],
+        [7, [{ address: "::1", port: 5173 }]],
+        [8, [{ address: "::1", port: 5173 }]],
+        [9, [{ address: "fe80::1", port: 9000 }]],
+      ]),
+    );
+  });
+});
+
+describe("parseLsofNames", () => {
+  it("reads each pid's command name", () => {
+    expect(parseLsofNames(["p1", "cnode", "f3", "n*:1", "p2", "cphp84", ""].join("\n"))).toEqual(
+      new Map([
+        [1, "node"],
+        [2, "php84"],
+      ]),
+    );
+  });
+});
+
+describe("the executable decides the runtime", () => {
+  const now = 1_800_000_000_000;
+
+  it("lists a node that renamed itself (next dev), by its executable", () => {
+    const procs = table(proc(90, 1, 90, "next-server (v15.1.0)"));
+    const servers = buildServers({
+      listeners: new Map([[90, [{ address: "*", port: 3000 }]]]),
+      procs,
+      exes: new Map([[90, "node"]]),
+      cwds: new Map(),
+      selfPid: 1,
+      home,
+      now,
+    });
+    expect(servers.map((s) => [s.runtime, s.command])).toEqual([["node", "next-server (v15.1.0)"]]);
+  });
+
+  it("does not list a node-looking command whose executable is something else", () => {
+    const procs = table(proc(91, 1, 91, "node server.js"));
+    const listeners = new Map([[91, [{ address: "*", port: 3000 }]]]);
+    expect(buildServers({ listeners, procs, exes: new Map([[91, "bun"]]), cwds: new Map(), selfPid: 1, home, now })).toEqual([]);
+  });
+
+  it("lists a php whose path has a space, named by its executable", () => {
+    const herd = "/Users/me/Library/Application Support/Herd/bin/php84";
+    const procs = table(proc(92, 1, 92, `${herd} -S 127.0.0.1:8000 server.php`));
+    const servers = buildServers({
+      listeners: new Map([[92, [{ address: "127.0.0.1", port: 8000 }]]]),
+      procs,
+      exes: new Map([[92, "php84"]]),
+      cwds: new Map(),
+      selfPid: 1,
+      home,
+      now,
+    });
+    expect(servers.map((s) => [s.runtime, s.command])).toEqual([["php", "php84 -S 127.0.0.1:8000 server.php"]]);
+  });
+
+  it("climbs through a renamed ancestor known by its executable", () => {
+    const procs = table(proc(93, 1, 93, "next dev parent"), proc(94, 93, 93, "next-server (v15.1.0)"));
+    const exes = new Map([
+      [93, "node"],
+      [94, "node"],
+    ]);
+    expect(signalSet(93, [94], procs, undefined, exes)).toEqual([93, 94]);
   });
 });

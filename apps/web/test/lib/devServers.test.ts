@@ -1,7 +1,7 @@
 import type { DevServer } from "@mojito/shared";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/lib/api";
-import { devServerError, devServerStopPath, devServersView, openTargets, portText } from "../../src/lib/devServers";
+import { devServerError, devServerStopPath, devServersView, openTargets, portText, stopTap } from "../../src/lib/devServers";
 
 const server = (ports: DevServer["ports"]): DevServer => ({
   pid: 75966,
@@ -32,10 +32,16 @@ describe("openTargets", () => {
       { address: "::1", port: 5173 },
     ]);
     expect(openTargets(loop, self("localhost"))).toEqual(["http://localhost:5173"]);
-    expect(openTargets(loop, self("127.0.0.1"))).toEqual(["http://127.0.0.1:5173"]);
-    expect(openTargets(loop, self("[::1]"))).toEqual(["http://[::1]:5173"]);
     expect(openTargets(loop, self("mac.tail1234.ts.net"))).toEqual([]);
     expect(openTargets(loop, peer)).toEqual([]);
+  });
+
+  it("opens a loopback listener at its own address from a browser on a loopback ip", () => {
+    // Vite on macOS binds ::1 only: from http://127.0.0.1:8700 a link to 127.0.0.1:5173 is refused.
+    const v6 = server([{ address: "::1", port: 5173 }]);
+    expect(openTargets(v6, self("127.0.0.1"))).toEqual(["http://[::1]:5173"]);
+    const v4 = server([{ address: "127.0.0.1", port: 8000 }]);
+    expect(openTargets(v4, self("[::1]"))).toEqual(["http://127.0.0.1:8000"]);
   });
 
   it("opens a listener bound to one address at that address", () => {
@@ -93,6 +99,14 @@ describe("devServerError", () => {
   it("names an older peer", () => {
     expect(devServerError(new ApiError(404, "not found", {}), "ai-tonic")).toBe("ai-tonic runs an older Mojito, update it to see its dev servers");
     expect(devServerError(new ApiError(404, "no dev server in process group 7", {}), "ai-tonic")).toBe("no dev server in process group 7");
+  });
+});
+
+describe("stopTap", () => {
+  it("arms on the first tap, ignores a double-click's second, confirms a later one", () => {
+    expect(stopTap(null, 1000)).toBe("arm");
+    expect(stopTap(1000, 1150)).toBe("ignore");
+    expect(stopTap(1000, 1400)).toBe("confirm");
   });
 });
 

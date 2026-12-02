@@ -17,10 +17,12 @@ on every host.
 
 ## Approaches
 
-1. **`lsof` + `ps`** (chosen): `lsof -nP -a -iTCP -sTCP:LISTEN -c node -c php -Fpcn` lists the
-   listeners in ~40 ms; one `ps -A -o pid=,ppid=,pgid=,etime=,command=` gives the tree. Both
-   exist on macOS and on the box (`/usr/bin/lsof`) with the same flags.
-2. `/proc` + `ss` on Linux, `lsof` on macOS: two code paths for no gain.
+1. **`lsof` on macOS, `ss` + `/proc` on Linux, `ps` on both** (chosen after review). One `lsof`
+   on both was the first pick, but on Linux lsof skips a process whose name holds a `)` — `next
+   dev`'s server renames itself `next-server (v15…)` — and the renamed name hides the runtime; `ss`
+   lists it and `/proc/<pid>/exe` still says `node`. On macOS lsof's `c` is the kernel's executable
+   name, which a rename does not touch. The runtime always comes from the executable.
+2. `lsof` + `ps` on both, runtime from the command line: misses `next dev` on both platforms.
 3. Only sessions' own processes (tmux pane trees): misses exactly the orphans this is for.
 
 ## Design

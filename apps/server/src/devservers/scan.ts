@@ -14,11 +14,24 @@ export interface Proc {
 /** `node`, `php`, optionally followed by a version (`php8.4`, `node22`); `php-fpm` is no dev server. */
 const RUNTIME = /^(node|php)(\d+(\.\d+)*)?$/;
 
-/** The runtime of a command line, by its executable's basename. */
-export function runtimeOf(command: string): DevRuntime | null {
-  const exe = command.trimStart().split(/\s/, 1)[0] ?? "";
-  const match = RUNTIME.exec(basename(exe));
+/** The runtime of an executable's name (`node`, `php84`). */
+export function runtimeOfName(name: string): DevRuntime | null {
+  const match = RUNTIME.exec(basename(name.trim()));
   return match ? (match[1] as DevRuntime) : null;
+}
+
+/** The runtime of a command line, by its first word: the fallback when the executable is unknown. */
+export function runtimeOf(command: string): DevRuntime | null {
+  return runtimeOfName(command.trimStart().split(/\s/, 1)[0] ?? "");
+}
+
+/**
+ * A process's runtime: by its executable's name when known (`exes`), since a node may rename
+ * itself (`next dev`'s server reads `next-server (v15…)` in ps), else by its command line.
+ */
+function runtimeOfProc(p: Proc, exes: Map<number, string>): DevRuntime | null {
+  const exe = exes.get(p.pid);
+  return exe === undefined ? runtimeOf(p.command) : runtimeOfName(exe);
 }
 
 /** lsof's `-F` output as `pid → [field letter, value][]`, the fields in order. */
@@ -65,6 +78,38 @@ export function parseListeners(out: string): Map<number, DevServerPort[]> {
   return result;
 }
 
+/** lsof's `c` field per pid: on macOS the kernel's name of the executable, which a renamed process keeps. */
+export function parseLsofNames(out: string): Map<number, string> {
+  const result = new Map<number, string>();
+  for (const [pid, fields] of lsofFields(out)) {
+    const name = fields.find(([field]) => field === "c");
+    if (name) result.set(pid, name[1]);
+  }
+  return result;
+}
+
+/**
+ * `ss -Hltnp` (Linux): each pid's listening sockets. lsof is no use there: it skips a process whose
+ * name holds a `)`, as `next-server (v15…)` does. Another user's sockets carry no pid and are left out.
+ */
+export function parseSsListeners(out: string): Map<number, DevServerPort[]> {
+  const result = new Map<number, DevServerPort[]>();
+  for (const line of out.split("\n")) {
+    const fields = line.trim().split(/\s+/);
+    if (fields.length < 5) continue;
+    // `127.0.0.53%lo:53`, `[fe80::1%eth0]:9000`: the interface is no part of the address.
+    const port = parseAddress(fields[3].replace(/%[^\]:]+(?=\]?:\d+$)/, ""));
+    if (!port) continue;
+    for (const match of fields.slice(5).join(" ").matchAll(/pid=(\d+)/g)) {
+      const pid = Number(match[1]);
+      const ports = result.get(pid) ?? [];
+      if (!ports.some((p) => p.address === port.address && p.port === port.port)) ports.push(port);
+      result.set(pid, ports);
+    }
+  }
+  return result;
+}
+
 /** `lsof -a -d cwd -p … -Fpn`: each pid's working directory. */
 export function parseCwds(out: string): Map<number, string> {
   const result = new Map<number, string>();
@@ -101,11 +146,17 @@ export function parseProcesses(out: string): Map<number, Proc> {
  * chain stops at any other executable, another group or Mojito itself — a server started without
  * job control shares the group of the shell or the claude that started it, and those must live.
  */
-export function signalSet(pgid: number, listenerPids: number[], procs: Map<number, Proc>, selfPid?: number): number[] {
+export function signalSet(
+  pgid: number,
+  listenerPids: number[],
+  procs: Map<number, Proc>,
+  selfPid?: number,
+  exes: Map<number, string> = new Map(),
+): number[] {
   const set = new Set<number>();
   for (const pid of listenerPids) {
     let p = procs.get(pid);
-    while (p && p.pid > 1 && p.pid !== selfPid && p.pgid === pgid && runtimeOf(p.command) && !set.has(p.pid)) {
+    while (p && p.pid > 1 && p.pid !== selfPid && p.pgid === pgid && runtimeOfProc(p, exes) && !set.has(p.pid)) {
       set.add(p.pid);
       p = procs.get(p.ppid);
     }
@@ -116,17 +167,27 @@ export function signalSet(pgid: number, listenerPids: number[], procs: Map<numbe
 const tilde = (text: string, home: string) => text.split(`${home}/`).join("~/");
 
 /** The command line with its executable by basename and HOME as `~`. */
-function shortCommand(command: string, home: string): string {
+function shortCommand(command: string, home: string, exe?: string): string {
   const trimmed = command.trim();
+  // A known executable cuts a path with spaces (`…/Application Support/Herd/bin/php84 -S …`) right.
+  if (exe) {
+    const at = trimmed.indexOf(`/${exe}`);
+    const end = at + exe.length + 1;
+    if (at >= 0 && !trimmed.slice(0, at).includes(" -") && (end === trimmed.length || /\s/.test(trimmed[end]))) {
+      return tilde(exe + trimmed.slice(end), home);
+    }
+  }
   const space = trimmed.search(/\s/);
-  const exe = space < 0 ? trimmed : trimmed.slice(0, space);
+  const first = space < 0 ? trimmed : trimmed.slice(0, space);
   const rest = space < 0 ? "" : trimmed.slice(space);
-  return tilde(basename(exe) + rest, home);
+  return tilde(basename(first) + rest, home);
 }
 
 export interface BuildInput {
   listeners: Map<number, DevServerPort[]>;
   procs: Map<number, Proc>;
+  /** Executable names where known (lsof's `c` on macOS, `/proc/<pid>/exe` on Linux). */
+  exes?: Map<number, string>;
   cwds: Map<number, string>;
   selfPid: number;
   home: string;
@@ -147,13 +208,13 @@ export function representative(pids: number[], procs: Map<number, Proc>): number
  * top, same command) are one; a php and a node one shell started without job control (same group,
  * different commands) are two.
  */
-export function buildServers({ listeners, procs, cwds, selfPid, home, now }: BuildInput): DevServer[] {
+export function buildServers({ listeners, procs, exes = new Map(), cwds, selfPid, home, now }: BuildInput): DevServer[] {
   const selfPgid = procs.get(selfPid)?.pgid;
   const groups = new Map<string, { pgid: number; listenerPids: number[] }>();
   for (const pid of listeners.keys()) {
     const p = procs.get(pid);
-    if (!p || !runtimeOf(p.command) || pid === selfPid || p.pgid === selfPgid) continue;
-    const chain = signalSet(p.pgid, [pid], procs, selfPid);
+    if (!p || !runtimeOfProc(p, exes) || pid === selfPid || p.pgid === selfPgid) continue;
+    const chain = signalSet(p.pgid, [pid], procs, selfPid, exes);
     const top = procs.get(representative(chain, procs))!;
     const key = `${p.pgid}\0${top.command}`;
     const group = groups.get(key) ?? { pgid: p.pgid, listenerPids: [] };
@@ -163,7 +224,7 @@ export function buildServers({ listeners, procs, cwds, selfPid, home, now }: Bui
 
   const servers: DevServer[] = [];
   for (const { pgid, listenerPids } of groups.values()) {
-    const pids = signalSet(pgid, listenerPids, procs, selfPid);
+    const pids = signalSet(pgid, listenerPids, procs, selfPid, exes);
     const top = procs.get(representative(pids, procs))!;
     const ports: DevServerPort[] = [];
     for (const pid of listenerPids) {
@@ -175,8 +236,8 @@ export function buildServers({ listeners, procs, cwds, selfPid, home, now }: Bui
     const cwd = cwds.get(top.pid);
     servers.push({
       pid: top.pid,
-      runtime: runtimeOf(top.command)!,
-      command: shortCommand(top.command, home),
+      runtime: runtimeOfProc(top, exes)!,
+      command: shortCommand(top.command, home, exes.get(top.pid)),
       cwd: cwd ? (cwd === home ? "~" : tilde(cwd, home)) : null,
       ports,
       pids,
