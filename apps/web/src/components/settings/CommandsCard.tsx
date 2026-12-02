@@ -12,9 +12,19 @@ import { useSettings } from "@/hooks/useSettings";
 import { apiJson } from "@/lib/api";
 import { commandGroups, commandTag, excludedNote, restoreBlocked, restoreDefault } from "@/lib/commandForm";
 import { CommandIconView } from "@/lib/commandIcons";
-import { addToLabel, conflictsLeftNote, syncAllWrites, syncWrites, type HostWrite, type SyncRow } from "@/lib/commandSync";
+import {
+  addToLabel,
+  conflictsLeftNote,
+  syncAllLines,
+  syncAllWrites,
+  syncWrites,
+  withRemovedHere,
+  type HostWrite,
+  type SyncRow,
+} from "@/lib/commandSync";
 import { commandKeys, commandsMutationKey, qk } from "@/lib/queryKeys";
 import { CommandDialog, type CommandsWrite } from "./CommandDialog";
+import { SyncAllSheet } from "./SyncAllSheet";
 import { SyncChips } from "./SyncChips";
 import { SyncCommandSheet } from "./SyncCommandSheet";
 
@@ -65,10 +75,12 @@ export function CommandsCard() {
   const [editing, setEditing] = useState<Command | null | undefined>(undefined);
   const stored = settings.data?.commands;
   const withPeers = (usePeers().data?.peers.length ?? 0) > 0;
-  const { hosts, rows, loading } = useHostCommands();
+  const { hosts, rows: compared, loading } = useHostCommands();
+  const rows = withRemovedHere(compared, stored?.removed ?? []);
   const sync = useSyncCommands();
   // The row whose Sync sheet is open, by id: the sheet always shows the row as last read.
   const [syncing, setSyncing] = useState<string | null>(null);
+  const [confirmAll, setConfirmAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const showSync = withPeers && !loading;
   const now = new Date();
@@ -87,13 +99,22 @@ export function CommandsCard() {
     );
   }
 
-  /** `note` (Sync all's conflicts left) follows a sync that landed; a refusal has its own toast per host. */
-  async function runSync(writes: HostWrite[], note: string | null = null) {
+  /** Answers whether every write landed; a refusal has its own toast per host. */
+  async function runSync(writes: HostWrite[]): Promise<boolean> {
     setBusy(true);
     try {
-      if ((await sync(writes)) && note) toast(note);
+      return await sync(writes);
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** Asks first; with only conflicts there is nothing to add, so it just names them. */
+  function syncAll() {
+    if (syncAllLines(rows).length > 0) setConfirmAll(true);
+    else {
+      const note = conflictsLeftNote(rows);
+      if (note) toast(note);
     }
   }
 
@@ -118,14 +139,9 @@ export function CommandsCard() {
         <CardDescription>Saved prompts, run from a project's header. Each opens one session per project.</CardDescription>
         {stored && (
           <CardAction className="flex flex-wrap justify-end gap-2">
-            {/* One-tap rows only; with conflicts alone it writes nothing and names them. */}
+            {/* One-tap rows only, confirmed first; with conflicts alone it writes nothing and names them. */}
             {showSync && rows.some((r) => !r.inSync) && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={() => void runSync(syncAllWrites(rows, hosts), conflictsLeftNote(rows))}
-              >
+              <Button variant="outline" size="sm" disabled={busy} onClick={syncAll}>
                 <RefreshCw size={14} /> Sync all
               </Button>
             )}
@@ -226,6 +242,15 @@ export function CommandsCard() {
         <CommandDialog command={editing} settings={settings.data} write={write} onClose={() => setEditing(undefined)} />
       )}
       {syncRow && <SyncCommandSheet row={syncRow} hosts={hosts} sync={sync} onClose={() => setSyncing(null)} />}
+      {confirmAll && (
+        <SyncAllSheet
+          lines={syncAllLines(rows)}
+          note={conflictsLeftNote(rows)}
+          busy={busy}
+          onCancel={() => setConfirmAll(false)}
+          onConfirm={() => void runSync(syncAllWrites(rows, hosts)).then((ok) => ok && setConfirmAll(false))}
+        />
+      )}
     </Card>
   );
 }

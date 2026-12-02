@@ -97,6 +97,29 @@ export function syncWrites(row: SyncRow, _hosts: HostCommands[], choice: Command
   return writes;
 }
 
+/**
+ * A default deleted on this node (its stored `removed`) is a choice, not a gap: filling it in from a
+ * peer would undo the delete. Its row stops being one tap and goes to its Sync sheet, where keeping
+ * it and "Not there" are both offered.
+ */
+export function withRemovedHere(rows: SyncRow[], removedHere: readonly string[]): SyncRow[] {
+  return rows.map((row) =>
+    row.oneTap && removedHere.includes(row.id) && row.cells.some((c) => c.host === null && c.state === "missing")
+      ? { ...row, oneTap: false }
+      : row,
+  );
+}
+
+const missingHosts = (row: SyncRow): string =>
+  row.cells.filter((c) => c.state === "missing").map((c) => c.name).join(", ");
+
+/** What Sync all is about to do, one line per one-tap command, for its confirmation. */
+export function syncAllLines(rows: SyncRow[]): string[] {
+  return rows
+    .filter((r) => r.oneTap)
+    .map((r) => `Add ${r.command.name} to ${missingHosts(r)}`);
+}
+
 /** The one-tap rows' writes, merged into one body per host. */
 export function syncAllWrites(rows: SyncRow[], hosts: HostCommands[]): HostWrite[] {
   const merged: HostWrite[] = [];
@@ -150,7 +173,7 @@ export function syncChip(cell: SyncCell, now: Date): SyncChipView {
 
 /** A one-tap row's button: the hosts it fills. */
 export function addToLabel(row: SyncRow): string {
-  return `Add to ${row.cells.filter((c) => c.state === "missing").map((c) => c.name).join(", ")}`;
+  return `Add to ${missingHosts(row)}`;
 }
 
 /** What Sync all leaves to resolve one by one, by name: the rows with versions to choose between, or null. */

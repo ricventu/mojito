@@ -7,10 +7,12 @@ import {
   conflictsLeftNote,
   editedLabel,
   isOlderPeer,
+  syncAllLines,
   syncAllWrites,
   syncChip,
   syncError,
   syncWrites,
+  withRemovedHere,
   type HostCommands,
 } from "../../src/lib/commandSync";
 
@@ -102,6 +104,39 @@ describe("syncAllWrites", () => {
     expect(syncAllWrites(compareCommands(more), more)).toEqual([
       { host: "mac", name: "mac", body: { upsert: [lint, clean], remove: [], expected: { [lint.id]: null, clean: null } } },
     ]);
+  });
+});
+
+describe("withRemovedHere", () => {
+  it("leaves a default deleted on this node to its Sync sheet, never to a one-tap add", () => {
+    const hosts = [host(null, [lint]), host("mac", [lint, clean]), host("box", [])];
+    const rows = withRemovedHere(compareCommands(hosts), ["clean"]);
+    const cleanRow = rows.find((r) => r.id === "clean")!;
+    expect(cleanRow.oneTap).toBe(false);
+    expect(cleanRow.inSync).toBe(false);
+    // Lint still fills box; Clean goes nowhere, box included, until it is settled one by one.
+    expect(syncAllWrites(rows, hosts)).toEqual([
+      { host: "box", name: "box", body: { upsert: [lint], remove: [], expected: { [lint.id]: null } } },
+    ]);
+    expect(conflictsLeftNote(rows)).toBe("clean differs — sync it one by one");
+  });
+
+  it("changes nothing for a default this node holds or never deleted", () => {
+    const hosts = [host(null, [clean]), host("mac", [])];
+    const rows = compareCommands(hosts);
+    expect(withRemovedHere(rows, ["clean"])).toEqual(rows);
+    const elsewhere = [host(null, []), host("mac", [clean])];
+    expect(withRemovedHere(compareCommands(elsewhere), [])[0].oneTap).toBe(true);
+  });
+});
+
+describe("syncAllLines", () => {
+  it("names each one-tap command and where it goes", () => {
+    const deploy = cmd("cmd-d00000", { name: "Deploy" });
+    const hosts = [host("ai-tonic", [lint, clean, deploy]), host("mac", [deploy]), host("box", [lintB, deploy])];
+    expect(syncAllLines(compareCommands(hosts))).toEqual(["Add clean to mac, box"]);
+    const two = [host(null, [lint, clean]), host("mac", [lint]), host("box", [clean])];
+    expect(syncAllLines(compareCommands(two))).toEqual(["Add Lint to box", "Add clean to mac"]);
   });
 });
 

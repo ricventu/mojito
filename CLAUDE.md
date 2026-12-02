@@ -265,7 +265,9 @@ app's state, left in place.
   `remove`, `expected` = for every id touched, the target's command as the client read it, null =
   none) is the one write a peer may make to this instance's settings: `syncConflict` against the
   commands in force → 409 `<name> changed on <node>, check again`, nothing written (a sync never
-  overwrites a version the human did not see); `applyCommandSync` by id (an upsert keeps the
+  overwrites a version the human did not see; a known cross-build limit: an icon one build lacks
+  reaches the client as `zap` and goes back as `expected`, so that command's sync is a 409 every time
+  until both run the same build); `applyCommandSync` by id (an upsert keeps the
   sender's `editedAt`; `excluded` stays each node's own — an id already here keeps its, a new one
   takes the sent projects this node maps), then `CommandsSettingBody` (a name taken by another id →
   409), `settings.updated`. `GET /api/commands` (sync reads a peer, never writes it), `…/sync` and
@@ -274,8 +276,9 @@ app's state, left in place.
   `db/schedules.ts`, `http/routes/schedules.ts`): a node runs one of **its own** commands in a
   project at `HH:MM` of its local time, every day (`days: []`) or on weekdays (0 = Sunday;
   `canonicalDays`: unique, sorted, all seven = `[]`), with the command's model, effort and worktree
-  (no per-schedule overrides). Table `schedules` (migration 008; `days`/`last_run` JSON, plus
-  `last_fired`, never exposed), not a settings key: the scheduler writes `lastRun` on every run and
+  (no per-schedule overrides). Table `schedules` (migration 008; `days`/`last_run` JSON — a `days`
+  that is no list reads `[]`, since `isDue` runs outside the per-schedule guard and one bad row would
+  stop every tick — plus `last_fired`, never exposed), not a settings key: the scheduler writes `lastRun` on every run and
   must not race the human's edits. ≤ 100 per node (409). The scheduler ticks every **15 s** (well
   under a minute, so every minute gets a tick; ticks may overlap — a hung launch must not stop it):
   each enabled schedule due at the local minute is first claimed with `claimMinute` (one atomic
@@ -288,8 +291,11 @@ app's state, left in place.
   silent. Each run logs `schedule <id> (<command> in <project>): <outcome>`; every change (create,
   edit, delete, a run) emits `schedules.changed`. Routes, GET and POST only (the relay has no
   PUT/DELETE): `GET /api/schedules` → `SchedulesAnswer` (the node's IANA `timeZone`, each schedule
-  with its command's `{name, icon}` or null, sorted by time then name); `POST /api/schedules`
-  (`ScheduleBody`) → 201 `{schedule}`; `POST …/:id` replaces the editable fields (`id`,
+  with its command's `{name, icon}` or null — null too when the project is no longer mapped here,
+  since `commandsFor` offers an "All projects" command on any name — sorted by time then name);
+  `POST /api/schedules` (`ScheduleBody`) → 201 `{schedule}`, its creation minute seeded as
+  `last_fired` (one created, or moved in, at 03:00:30 for 03:00 waits for the next day, never runs
+  twice across a move); `POST …/:id` replaces the editable fields (`id`,
   `createdAt`, `lastRun` kept; 404 unknown); `POST …/:id/remove` → `{ok: true}`, an unknown id
   too (a move's retry must not fail on a delete already done). Create and edit need the project
   mapped and the command offered on it (404); an id that is no `sch-<hex8>` is a 400 before any
@@ -645,7 +651,8 @@ app's state, left in place.
   node's), Command (`commandsFor` the node's list from `useHostCommands`), a read-only `Runs with
   <model> · <effort>` (` · worktree`), Time (`<Input type="time">`, the node's zone beside it),
   Days (Mon…Sun toggles kept as tapped, `canonicalDays` on save), Enabled. `MoveScheduleSheet`:
-  `moveTargets` (zones from the cached lists) as buttons, a disabled one with its reason and, when
+  `moveTargets` (zones from the cached lists; a peer whose list answered the catch-all 404 is
+  disabled "runs an older Mojito", `isOlderPeer`) as buttons, a disabled one with its reason and, when
   the node lacks the command, a "Sync in Settings" link (`/settings#commands`); notes (differs,
   another zone) under each.
 - Settings → Projects: the Path field's Browse swaps the dialog's form for `FolderPicker` (same
@@ -676,11 +683,17 @@ app's state, left in place.
   lines), and "Not there (delete everywhere)" only when some node lacks it (versions that merely
   differ are never resolved by a delete); `syncWrites` sends one `…/sync` per host in parallel
   with what it read as `expected` (`useSyncCommands`: a toast per refused host, everything re-read),
-  and the sheet closes only when every host took it. The header's "Sync all" (shown when some row is
-  out of sync) runs `syncAllWrites` — the one-tap rows only, one body per host — and once that lands
-  names the conflicts left (`conflictsLeftNote`: "Clean differs — sync it one by one"); with
-  conflicts alone it writes nothing and just says that.
-  A Settings write re-reads `commandKeys.list(null)` with the settings, so this node's chips follow.
+  and the sheet closes only when every host took it. A default in this node's stored `removed` that
+  a peer still holds is a deliberate delete, not a gap: `withRemovedHere` makes its row a conflict
+  (Sync, never "Add to"), so nothing fills it back in without the human choosing. The header's
+  "Sync all" (shown when some row is out of sync) first asks (`SyncAllSheet`: one `syncAllLines`
+  line per command, "Add Clean to mac, ai-tonic", and the conflicts it leaves, `conflictsLeftNote`:
+  "Clean differs — sync it one by one"), then runs `syncAllWrites` — the one-tap rows only, one body
+  per host; with conflicts alone it writes nothing and just names them.
+  A Settings write re-reads `commandKeys.list(null)` with the settings, and so does
+  `settings.updated` under the same queue guard (another device's edit, a peer's sync into this
+  node), so this node's chips follow. `CommandIconView` (`commandIconComponent`) draws `Zap` for an
+  icon this build lacks: a peer's schedules carry their own build's icons.
   Import is gone: syncing a command here does what it did. Without peers the card is the plain list.
 - Overlay sheets (filter, sidebar) draw their own ✕ (`showCloseButton={false}`): shadcn's
   built-in one is absolutely positioned and ignores the safe-area insets.
