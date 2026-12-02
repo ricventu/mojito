@@ -140,7 +140,9 @@ Release notes       ai-tonic ✓ 30 Nov  mac —            [Sync]
   differs or lacks it; picking "Not there" deletes it from every online host that has it. When
   there is no conflict — only `missing` hosts, one version — Sync is one tap ("Add to mac").
 - **Sync all** (card header, shown when something is out of sync): does the one-tap cases only,
-  and lists the conflicts left to resolve one by one.
+  and lists the conflicts left to resolve one by one. It first lists what it will add where and
+  writes only on confirm (a `missing` cell can be a deliberate delete). A default this node
+  deleted (its `removed`) is a conflict, not a one-tap add — left to the row's Sync sheet.
 - **Import** (`ImportCommandsDialog`) is removed: syncing a command to this node does what it did.
 
 ### Writing a node (`POST /api/commands/sync`)
