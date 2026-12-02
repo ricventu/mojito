@@ -61,6 +61,7 @@ export function projectRoutes(deps: AppDeps): Hono {
         if (deps.projects.get(p.name)) return c.json({ error: `project already exists: ${p.name}` }, 409);
         deps.projects.rename(name, p);
         updateCommands((s) => renameCommandsProject(s, name, p.name));
+        if (deps.schedules.renameProject(name, p.name) > 0) deps.bus.emit({ type: "schedules.changed" });
       } else {
         deps.projects.upsert(p);
       }

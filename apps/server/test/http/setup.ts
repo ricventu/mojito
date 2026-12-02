@@ -3,6 +3,7 @@ import type { MojitoEvent, SessionMeta } from "@mojito/shared";
 import type { ServerConfig } from "../../src/config";
 import { openDb } from "../../src/db/db";
 import { ProjectsRepo } from "../../src/db/projects";
+import { SchedulesRepo } from "../../src/db/schedules";
 import { SessionsRepo } from "../../src/db/sessions";
 import { SettingsRepo } from "../../src/db/settings";
 import { TasksRepo } from "../../src/db/tasks";
@@ -50,6 +51,7 @@ export function setup(over: Partial<AppDeps> = {}) {
   const settings = new SettingsRepo(db);
   const sessions = new SessionsRepo(db);
   const tasks = new TasksRepo(db);
+  const schedules = new SchedulesRepo(db);
   const bus = new EventBus();
   const events: MojitoEvent[] = [];
   bus.subscribe((e) => events.push(e));
@@ -88,6 +90,7 @@ export function setup(over: Partial<AppDeps> = {}) {
     settings,
     sessions,
     tasks,
+    schedules,
     bus,
     linear,
     tickets,

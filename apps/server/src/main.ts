@@ -7,6 +7,7 @@ import { WebSocketServer } from "ws";
 import { REPO_ROOT, loadConfig, loadEnvFile } from "./config";
 import { openDb } from "./db/db";
 import { ProjectsRepo } from "./db/projects";
+import { SchedulesRepo } from "./db/schedules";
 import { SessionsRepo } from "./db/sessions";
 import { SettingsRepo } from "./db/settings";
 import { TasksRepo } from "./db/tasks";
@@ -21,6 +22,7 @@ import { reconcileSessions } from "./sessions/reconcile";
 import { EndWatch } from "./sessions/ends";
 import { oomKilledSince, paneScope } from "./sessions/oom";
 import { startPaneWatch } from "./sessions/paneWatch";
+import { startScheduler } from "./schedules/scheduler";
 import { linearImageFetcher } from "./tasks/images";
 import { assistCommand } from "./commands/assist";
 import { TaskQueue } from "./tasks/runner";
@@ -48,6 +50,7 @@ async function main(): Promise<void> {
   const settings = new SettingsRepo(db);
   const sessions = new SessionsRepo(db);
   const tasks = new TasksRepo(db);
+  const schedules = new SchedulesRepo(db);
 
   tasks.failInterrupted(Date.now());
 
@@ -95,6 +98,9 @@ async function main(): Promise<void> {
   );
   if (cfg.peers.length > 0) console.log(`peers: ${cfg.peers.map((p) => `${p.name} (${p.url})`).join(", ")}`);
 
+  // Once a minute it fires the schedules that are due (schedules/scheduler.ts).
+  const stopScheduler = startScheduler({ schedules, settings, launch, bus, now: () => new Date() });
+
   const webDist = join(cfg.repoRoot, "apps", "web", "dist");
   const staticDir = existsSync(webDist) ? webDist : undefined;
   const app = createApp({
@@ -104,6 +110,7 @@ async function main(): Promise<void> {
     settings,
     sessions,
     tasks,
+    schedules,
     bus,
     linear,
     tickets,
@@ -143,6 +150,7 @@ async function main(): Promise<void> {
     peers.stop();
     tickets.stop();
     stopPanes();
+    stopScheduler();
     ends.stop();
     for (const ws of wss.clients) ws.terminate();
     server.close(() => {

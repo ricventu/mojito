@@ -170,6 +170,16 @@ describe("commands follow their project", () => {
     expect(settingsUpdated(events)).toBe(1);
   });
 
+  it("moves a project's schedules on a rename", async () => {
+    const { req, projects, deps, events } = setup();
+    projects.upsert(web);
+    deps.schedules.insert({ id: "sch-0a1b2c3d", project: "Web", commandId: "clean", time: "03:00", days: [], enabled: true, createdAt: "x", lastRun: null });
+    const res = await req("/api/projects/Web", { method: "PUT", json: { ...web, name: "Site" } });
+    expect(res.status).toBe(200);
+    expect(deps.schedules.get("sch-0a1b2c3d")?.project).toBe("Site");
+    expect(events.filter((e) => e.type === "schedules.changed").length).toBe(1);
+  });
+
   it("drops a bound custom command and an edited Clean on delete", async () => {
     const { req, projects, settings, events } = setup();
     projects.upsert(web);

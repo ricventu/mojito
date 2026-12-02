@@ -13,6 +13,10 @@ describe("matchRelay", () => {
     expect(matchRelay("GET", ["projects", "Web", "docs"])).toBe("/api/projects/Web/docs");
     expect(matchRelay("GET", ["projects", "Web", "docs", "file"])).toBe("/api/projects/Web/docs/file");
     expect(matchRelay("GET", ["commands"])).toBe("/api/commands");
+    expect(matchRelay("GET", ["schedules"])).toBe("/api/schedules");
+    expect(matchRelay("POST", ["schedules"])).toBe("/api/schedules");
+    expect(matchRelay("POST", ["schedules", "sch-0a1b2c3d"])).toBe("/api/schedules/sch-0a1b2c3d");
+    expect(matchRelay("POST", ["schedules", "sch-0a1b2c3d", "remove"])).toBe("/api/schedules/sch-0a1b2c3d/remove");
     expect(matchRelay("POST", ["projects", "Web", "commands", "cmd-a1b2c3", "run"])).toBe("/api/projects/Web/commands/cmd-a1b2c3/run");
   });
 
