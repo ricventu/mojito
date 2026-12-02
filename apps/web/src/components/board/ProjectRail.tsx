@@ -85,37 +85,39 @@ function ProjectRailRow({
   return (
     <li
       className={cn(
-        "flex min-h-9 items-center gap-2 rounded-md pr-0.5 pl-2 hover:bg-muted",
+        "flex min-h-9 items-center gap-1 rounded-md pr-0.5 hover:bg-muted",
         selected && "bg-selection hover:bg-selection",
       )}
     >
+      {/* The whole row but its menu is the toggle, edge to edge: a 20px name inside a 36px row
+          let a click above or below the text, or on the counts, do nothing. */}
       <button
         type="button"
         aria-pressed={selected}
         title={selected ? `Show every project` : `Show only ${project}`}
         onClick={() => onToggle(project)}
-        className={cn(
-          "min-w-0 flex-1 truncate rounded-sm text-left text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-          dimmed && "text-muted-foreground",
-        )}
+        className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-md py-1 pl-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        {project}
-      </button>
-      {row.waiting && (
-        <span role="img" aria-label={`A session in ${project} needs you`} className="size-2 shrink-0 rounded-full bg-attention" />
-      )}
-      {/* The status pills' own tints, smaller: a count reads as its column without a legend. */}
-      <span role="img" aria-label={summary} title={summary} className="flex shrink-0 items-center gap-1">
-        {COUNTS.filter((c) => row[c.key] > 0).map((c) => (
-          <span
-            key={c.key}
-            aria-hidden
-            className={cn("rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums", statusClass(c.status))}
-          >
-            {row[c.key]}
+        <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", dimmed && "text-muted-foreground")}>{project}</span>
+        {row.waiting && (
+          <span title={`A session in ${project} needs you`} className="size-2 shrink-0 rounded-full bg-attention">
+            <span className="sr-only">, a session needs you</span>
           </span>
-        ))}
-      </span>
+        )}
+        {/* The status pills' own tints, smaller: a count reads as its column without a legend. */}
+        <span title={summary} className="flex shrink-0 items-center gap-1">
+          <span className="sr-only">, {summary}</span>
+          {COUNTS.filter((c) => row[c.key] > 0).map((c) => (
+            <span
+              key={c.key}
+              aria-hidden
+              className={cn("rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums", statusClass(c.status))}
+            >
+              {row[c.key]}
+            </span>
+          ))}
+        </span>
+      </button>
       <ProjectMenu
         project={project}
         // Clean first: on the list's header it is a button of its own, here it joins the others.

@@ -41,7 +41,9 @@ export function ProjectMenu({ project, commands, onRun, onNewSession, onNewTicke
   // Held here, not in the content: the menu closes on select while the operation runs.
   const git = useGitSync(project);
   return (
-    <DropdownMenu>
+    // Not modal: a click elsewhere (another project's name, a card) both closes it and does what
+    // it was for, instead of being swallowed by the close.
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon-sm" aria-label={`More for ${project}`} title="More" className={cn("shrink-0", className)}>
           {git.isPending ? <Loader2 size={16} className="animate-spin" /> : <Ellipsis size={16} />}
