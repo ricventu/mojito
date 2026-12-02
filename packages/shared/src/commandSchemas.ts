@@ -35,6 +35,7 @@ export const CommandSchema = z
     model: z.enum(MODELS),
     effort: z.enum(EFFORTS),
     worktree: z.boolean().default(false),
+    editedAt: z.iso.datetime().optional(),
   })
   .transform((c): Command => ({ ...c, excluded: c.project === null ? canonicalExcluded(c.excluded) : [] }));
 

@@ -15,6 +15,8 @@ import {
   normalizeCommands,
   readCommandsSetting,
   removeCommandsProject,
+  stampEdits,
+  syncedFieldsEqual,
   renameCommandsProject,
   type Command,
   type CommandIcon,
@@ -223,5 +225,32 @@ describe("isRunnableCommandId", () => {
   });
   it("refuses anything that could reach a session id unsafely", () => {
     for (const id of ["", "Clean", "cmd-xyz", "a b", "a;b", "cmd-a1b2c3-x", "../x"]) expect(isRunnableCommandId(id)).toBe(false);
+  });
+});
+
+describe("editedAt", () => {
+  const lint: Command = { id: "cmd-a1b2c3", name: "Lint", prompt: "run lint", icon: "bug", project: null, excluded: [], model: "sonnet", effort: "low", worktree: false };
+  it("CommandSchema keeps an ISO editedAt and accepts none", () => {
+    expect(CommandSchema.parse({ ...lint, editedAt: "2026-12-02T03:00:00.000Z" }).editedAt).toBe("2026-12-02T03:00:00.000Z");
+    expect(CommandSchema.parse(lint).editedAt).toBeUndefined();
+    expect(CommandSchema.safeParse({ ...lint, editedAt: "yesterday" }).success).toBe(false);
+  });
+  it("syncedFieldsEqual ignores excluded and editedAt", () => {
+    expect(syncedFieldsEqual(lint, { ...lint, excluded: ["Web"], editedAt: "2026-12-01T00:00:00.000Z" })).toBe(true);
+    expect(syncedFieldsEqual(lint, { ...lint, prompt: "run lint --fix" })).toBe(false);
+  });
+  it("stampEdits stamps a new or changed command and keeps an unchanged one's date", () => {
+    const before = { items: [{ ...lint, editedAt: "2026-11-01T00:00:00.000Z" }], removed: [] };
+    const now = "2026-12-02T10:00:00.000Z";
+    expect(stampEdits(before, before, now).items[0].editedAt).toBe("2026-11-01T00:00:00.000Z");
+    expect(stampEdits(before, { items: [{ ...lint, prompt: "x" }], removed: [] }, now).items[0].editedAt).toBe(now);
+    expect(stampEdits(before, { items: [{ ...lint, excluded: ["Web"] }], removed: [] }, now).items[0].editedAt).toBe("2026-11-01T00:00:00.000Z");
+    const fresh = { ...lint, id: "cmd-ffffff", name: "New" };
+    expect(stampEdits(before, { items: [...before.items, fresh], removed: [] }, now).items[1].editedAt).toBe(now);
+  });
+  it("an edit of a shipped default is stamped; one equal to the shipped text is normalised away", () => {
+    const edited = { ...DEFAULT_COMMANDS[0], model: "opus" as const };
+    expect(stampEdits(EMPTY_COMMANDS, { items: [edited], removed: [] }, "2026-12-02T10:00:00.000Z").items[0].editedAt).toBe("2026-12-02T10:00:00.000Z");
+    expect(normalizeCommands({ items: [{ ...DEFAULT_COMMANDS[0], editedAt: "2026-12-02T10:00:00.000Z" }], removed: [] }).items).toEqual([]);
   });
 });

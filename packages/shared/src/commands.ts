@@ -35,6 +35,11 @@ export interface Command {
    * session's prompt ends with the ticket launch's worktree instruction. Absent before = off.
    */
   worktree: boolean;
+  /**
+   * The last change of what a sync compares (`syncedFieldsEqual`), stamped by the server on every
+   * write (`stampEdits`); absent = never edited here.
+   */
+  editedAt?: string;
 }
 
 /** The stored form: custom commands and edited copies of defaults, plus the removed defaults' ids. */
@@ -123,10 +128,29 @@ export function commandsFor(effective: Command[], project: string): Command[] {
   return effective.filter((c) => (c.project === null ? !c.excluded.includes(project) : c.project === project));
 }
 
-const sameCommand = (a: Command, b: Command): boolean =>
+/** What a sync compares: everything but `excluded` (per instance, it names local projects) and `editedAt`. */
+export const syncedFieldsEqual = (a: Command, b: Command): boolean =>
   a.id === b.id && a.name === b.name && a.prompt === b.prompt && a.icon === b.icon &&
-  a.project === b.project && a.model === b.model && a.effort === b.effort && a.worktree === b.worktree &&
-  a.excluded.length === b.excluded.length && a.excluded.every((p, i) => p === b.excluded[i]);
+  a.project === b.project && a.model === b.model && a.effort === b.effort && a.worktree === b.worktree;
+
+const sameCommand = (a: Command, b: Command): boolean =>
+  syncedFieldsEqual(a, b) && a.excluded.length === b.excluded.length && a.excluded.every((p, i) => p === b.excluded[i]);
+
+/**
+ * Dates the commands of a write: one whose synced fields equal the same id in force before keeps
+ * its date (absent stays absent), a new or changed one gets `now`. An `excluded`-only change is no
+ * edit — it is not synced. `removed` is untouched.
+ */
+export function stampEdits(before: CommandsSetting, after: CommandsSetting, now: string): CommandsSetting {
+  const prior = effectiveCommands(before);
+  const items = after.items.map((item) => {
+    const { editedAt: _drop, ...rest } = item;
+    const prev = prior.find((c) => c.id === item.id);
+    if (prev && syncedFieldsEqual(prev, item)) return prev.editedAt === undefined ? rest : { ...rest, editedAt: prev.editedAt };
+    return { ...rest, editedAt: now };
+  });
+  return { items, removed: after.removed };
+}
 
 /** Drops items equal to their default, then removed ids that are no default or still have an item. */
 export function normalizeCommands(s: CommandsSetting): CommandsSetting {
