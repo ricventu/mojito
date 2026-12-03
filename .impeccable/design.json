@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00Z",
+  "title": "Design System: Mojito",
+  "extensions": {
+    "colorMeta": {
+      "background": { "role": "neutral", "displayName": "Control Room Black", "canonical": "oklch(0.145 0 0)", "tonalRamp": ["oklch(0.145 0 0)", "oklch(0.205 0 0)", "oklch(0.269 0 0)", "oklch(0.371 0 0)", "oklch(0.556 0 0)", "oklch(0.708 0 0)", "oklch(0.922 0 0)", "oklch(0.985 0 0)"] },
+      "surface": { "role": "neutral", "displayName": "Panel Grey", "canonical": "oklch(0.205 0 0)" },
+      "surface-raised": { "role": "neutral", "displayName": "Raised Grey", "canonical": "oklch(0.269 0 0)" },
+      "foreground": { "role": "neutral", "displayName": "Instrument White", "canonical": "oklch(0.985 0 0)" },
+      "muted-foreground": { "role": "neutral", "displayName": "Readout Grey", "canonical": "oklch(0.708 0 0)" },
+      "border": { "role": "neutral", "displayName": "Hairline", "canonical": "oklch(1 0 0 / 10%)" },
+      "primary": { "role": "primary", "displayName": "Muddled Lime", "canonical": "oklch(0.85 0.16 125)", "tonalRamp": ["oklch(0.22 0.05 135)", "oklch(0.32 0.08 135)", "oklch(0.42 0.12 135)", "oklch(0.52 0.15 135)", "oklch(0.62 0.16 132)", "oklch(0.78 0.14 125)", "oklch(0.85 0.16 125)", "oklch(0.95 0.035 135)"] },
+      "selection": { "role": "primary", "displayName": "Lime Wash", "canonical": "oklch(0.28 0.03 135)" },
+      "attention": { "role": "secondary", "displayName": "Waiting Amber", "canonical": "oklch(0.769 0.188 70.08)", "tonalRamp": ["oklch(0.279 0.077 45.635)", "oklch(0.37 0.1 50)", "oklch(0.47 0.13 55)", "oklch(0.555 0.163 48.998)", "oklch(0.67 0.18 62)", "oklch(0.769 0.188 70.08)", "oklch(0.879 0.169 91.605)", "oklch(0.96 0.05 90)"] },
+      "state-running": { "role": "tertiary", "displayName": "Running Emerald", "canonical": "oklch(0.765 0.177 163.223)" },
+      "state-starting": { "role": "tertiary", "displayName": "Starting Sky", "canonical": "oklch(0.746 0.16 232.661)" },
+      "state-warning": { "role": "tertiary", "displayName": "Warning Ochre", "canonical": "oklch(0.879 0.169 91.605)" },
+      "state-danger": { "role": "tertiary", "displayName": "Fault Red", "canonical": "oklch(0.704 0.191 22.216)" },
+      "status-in-review": { "role": "tertiary", "displayName": "Review Violet", "canonical": "oklch(0.811 0.111 293.571)" },
+      "status-in-progress": { "role": "tertiary", "displayName": "Progress Blue", "canonical": "oklch(0.809 0.105 251.813)" },
+      "terminal-black": { "role": "neutral", "displayName": "Terminal Black", "canonical": "#08090a" }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "The page h1 in its header; the largest type in the app." },
+      "title": { "displayName": "Title", "purpose": "Section headings: a project, a column, a card title." },
+      "body": { "displayName": "Body", "purpose": "Everything readable; inputs are 16px on a phone." },
+      "body-strong": { "displayName": "Body Strong", "purpose": "A ticket's title on its card; button labels." },
+      "label": { "displayName": "Label", "purpose": "Pills, counts (tabular figures), secondary lines." },
+      "band": { "displayName": "Band", "purpose": "The host band only; the one uppercase style." },
+      "mono-id": { "displayName": "Mono ID", "purpose": "Ticket identifiers and paths." },
+      "terminal": { "displayName": "Terminal", "purpose": "xterm, 13px system mono." }
+    },
+    "shadows": [
+      { "name": "hairline-lift", "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)", "purpose": "Outline buttons and inputs only." },
+      { "name": "menu", "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)", "purpose": "Dropdown menus and select popovers." },
+      { "name": "overlay", "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)", "purpose": "Sheets, dialogs, toasts." }
+    ],
+    "motion": [
+      { "name": "state-change", "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Colour, background and ring transitions on buttons, pills and inputs." },
+      { "name": "overlay-enter", "value": "200ms fade + zoom-95 (dialogs) / slide (sheets), tw-animate-css", "purpose": "Overlays entering and leaving; reduced motion keeps the fade only." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px", "purpose": "Bottom sheets become centred dialogs." },
+      { "name": "lg", "value": "1024px", "purpose": "Sidebar docks (18rem); ticket sheet becomes the inspector." },
+      { "name": "xl", "value": "1280px", "purpose": "Commit sheet becomes a panel beside the graph." },
+      { "name": "@5xl (container)", "value": "64rem", "purpose": "Board column switches from list to desk." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action a view exists for: + Ticket, Launch, Save, Run.",
+      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Ticket</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: none; border-radius: 8px; background: var(--primary, oklch(0.85 0.16 125)); color: var(--primary-foreground, oklch(0.22 0.05 135)); font: 500 14px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background 150ms, box-shadow 150ms; } .ds-btn-primary:hover { background: color-mix(in oklch, var(--primary, oklch(0.85 0.16 125)) 90%, transparent); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The usual secondary action.",
+      "html": "<button class=\"ds-btn-outline\">Cancel</button>",
+      "css": ".ds-btn-outline { height: 36px; padding: 0 16px; border: 1px solid var(--input, oklch(1 0 0 / 15%)); border-radius: 8px; background: color-mix(in oklch, var(--input, oklch(1 0 0 / 15%)) 30%, transparent); color: var(--foreground, oklch(0.985 0 0)); font: 500 14px/1 ui-sans-serif, system-ui, sans-serif; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); cursor: pointer; transition: background 150ms, box-shadow 150ms; } .ds-btn-outline:hover { background: color-mix(in oklch, var(--input, oklch(1 0 0 / 15%)) 50%, transparent); } .ds-btn-outline:focus-visible { outline: none; border-color: var(--ring, oklch(0.78 0.14 125)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); }"
+    },
+    {
+      "name": "Waiting Pill",
+      "kind": "button",
+      "refersTo": "button-waiting",
+      "description": "The toolbar's count of sessions that need the human; the only filled signal.",
+      "html": "<button class=\"ds-btn-waiting\">2 waiting</button>",
+      "css": ".ds-btn-waiting { height: 32px; padding: 0 12px; border: none; border-radius: 8px; background: var(--attention, oklch(0.769 0.188 70.08)); color: var(--attention-foreground, oklch(0.279 0.077 45.635)); font: 500 14px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background 150ms; } .ds-btn-waiting:hover { background: color-mix(in oklch, var(--attention, oklch(0.769 0.188 70.08)) 90%, transparent); } .ds-btn-waiting:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Hairline field with a lime focus ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search tickets\" />",
+      "css": ".ds-input { height: 36px; width: 240px; padding: 4px 12px; border: 1px solid var(--input, oklch(1 0 0 / 15%)); border-radius: 8px; background: color-mix(in oklch, var(--input, oklch(1 0 0 / 15%)) 30%, transparent); color: var(--foreground, oklch(0.985 0 0)); font: 400 14px/1.43 ui-sans-serif, system-ui, sans-serif; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transition: box-shadow 150ms, border-color 150ms; } .ds-input::placeholder { color: var(--muted-foreground, oklch(0.708 0 0)); } .ds-input:focus-visible { outline: none; border-color: var(--ring, oklch(0.78 0.14 125)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); }"
+    },
+    {
+      "name": "State and Status Pills",
+      "kind": "chip",
+      "refersTo": "badge-state",
+      "description": "Outline pill for a session state (amber fill only for Needs you); filled pill for a ticket status.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill ds-state-running\">Running <span class=\"ds-host\">· mac</span></span><span class=\"ds-pill ds-state-waiting\">Needs you</span><span class=\"ds-pill ds-status-review\">In Review</span><span class=\"ds-pill ds-status-progress\">In Progress</span><span class=\"ds-pill ds-label\"><span class=\"ds-dot\"></span>bug</span></div>",
+      "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: 6px; } .ds-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid transparent; border-radius: 9999px; font: 500 12px/1.33 ui-sans-serif, system-ui, sans-serif; white-space: nowrap; } .ds-state-running { border-color: var(--border, oklch(1 0 0 / 10%)); color: var(--success, oklch(0.765 0.177 163.223)); } .ds-host { font-weight: 400; color: var(--muted-foreground, oklch(0.708 0 0)); } .ds-state-waiting { border-color: color-mix(in oklch, var(--attention, oklch(0.769 0.188 70.08)) 50%, transparent); background: color-mix(in oklch, var(--attention, oklch(0.769 0.188 70.08)) 15%, transparent); color: var(--warning, oklch(0.879 0.169 91.605)); } .ds-status-review { background: oklch(0.606 0.25 292.717 / 25%); color: oklch(0.811 0.111 293.571); } .ds-status-progress { background: oklch(0.623 0.214 259.815 / 25%); color: oklch(0.809 0.105 251.813); } .ds-label { border-color: var(--border, oklch(1 0 0 / 10%)); color: var(--foreground, oklch(0.985 0 0)); } .ds-dot { width: 8px; height: 8px; border-radius: 9999px; background: #eb5757; }"
+    },
+    {
+      "name": "Ticket Card",
+      "kind": "card",
+      "refersTo": "ticket-card",
+      "description": "A ticket on the board: mono id to Linear, title, pills; amber border while its session waits.",
+      "html": "<div class=\"ds-card ds-card-waiting\"><div class=\"ds-card-top\"><a class=\"ds-card-id\" href=\"#\">RIC-642</a></div><p class=\"ds-card-title\">Schedules page: move a schedule between nodes</p><div class=\"ds-pills\"><span class=\"ds-pill ds-status-progress\">In Progress</span><span class=\"ds-pill ds-state-waiting\">Needs you</span></div></div>",
+      "css": ".ds-card { width: 300px; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; border: 1px solid var(--border, oklch(1 0 0 / 10%)); border-radius: 10px; background: var(--card, oklch(0.205 0 0)); color: var(--card-foreground, oklch(0.985 0 0)); cursor: pointer; } .ds-card-waiting { border-color: color-mix(in oklch, var(--attention, oklch(0.769 0.188 70.08)) 60%, transparent); } .ds-card:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); } .ds-card-id { font: 400 12px/1.33 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted-foreground, oklch(0.708 0 0)); text-decoration: none; } .ds-card-id:hover { text-decoration: underline; } .ds-card-title { margin: 0; font: 500 14px/1.375 ui-sans-serif, system-ui, sans-serif; } .ds-pills { display: flex; flex-wrap: wrap; gap: 6px; } .ds-pill { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid transparent; border-radius: 9999px; font: 500 12px/1.33 ui-sans-serif, system-ui, sans-serif; } .ds-status-progress { background: oklch(0.623 0.214 259.815 / 25%); color: oklch(0.809 0.105 251.813); } .ds-state-waiting { border-color: color-mix(in oklch, var(--attention, oklch(0.769 0.188 70.08)) 50%, transparent); background: color-mix(in oklch, var(--attention, oklch(0.769 0.188 70.08)) 15%, transparent); color: var(--warning, oklch(0.879 0.169 91.605)); }"
+    },
+    {
+      "name": "Host Band",
+      "kind": "nav",
+      "refersTo": "host-band",
+      "description": "The top tier of the sidebar and Services/Schedules: a host's name, sticky, uppercase.",
+      "html": "<div class=\"ds-band\">ai-tonic <span class=\"ds-band-count\">3</span></div><div class=\"ds-band ds-band-offline\">mac <span class=\"ds-band-count\">· offline</span></div>",
+      "css": ".ds-band { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-bottom: 1px solid var(--border, oklch(1 0 0 / 10%)); background: var(--muted, oklch(0.269 0 0)); color: var(--foreground, oklch(0.985 0 0)); font: 600 12px/1.33 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.025em; text-transform: uppercase; } .ds-band-count { font-weight: 500; color: var(--muted-foreground, oklch(0.708 0 0)); text-transform: none; } .ds-band-offline { opacity: 0.6; }"
+    },
+    {
+      "name": "Rail Row",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "A project in the desk's rail: name, waiting dot, status counts; Lime Wash when it filters the board.",
+      "html": "<div class=\"ds-rail\"><button class=\"ds-rail-row ds-rail-selected\"><span class=\"ds-rail-name\">mojito</span><span class=\"ds-rail-dot\"></span><span class=\"ds-rail-count ds-c-progress\">2</span><span class=\"ds-rail-count ds-c-review\">1</span></button><button class=\"ds-rail-row\"><span class=\"ds-rail-name\">cerca-partner</span><span class=\"ds-rail-count ds-c-neutral\">4</span></button></div>",
+      "css": ".ds-rail { width: 240px; display: flex; flex-direction: column; } .ds-rail-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: none; border-radius: 8px; background: transparent; color: var(--foreground, oklch(0.985 0 0)); text-align: left; cursor: pointer; transition: background 150ms; } .ds-rail-row:hover { background: var(--accent, oklch(0.269 0 0)); } .ds-rail-selected, .ds-rail-selected:hover { background: var(--selection, oklch(0.28 0.03 135)); } .ds-rail-row:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); } .ds-rail-name { flex: 1; font: 500 14px/1.43 ui-sans-serif, system-ui, sans-serif; } .ds-rail-dot { width: 8px; height: 8px; border-radius: 9999px; background: var(--attention, oklch(0.769 0.188 70.08)); } .ds-rail-count { padding: 0 6px; border-radius: 9999px; font: 500 12px/20px ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; } .ds-c-progress { background: oklch(0.623 0.214 259.815 / 25%); color: oklch(0.809 0.105 251.813); } .ds-c-review { background: oklch(0.606 0.25 292.717 / 25%); color: oklch(0.811 0.111 293.571); } .ds-c-neutral { background: var(--secondary, oklch(0.269 0 0)); color: var(--secondary-foreground, oklch(0.985 0 0)); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Control Room",
+    "overview": "Mojito is an instrument panel for coding agents. The human watches several sessions across several machines, and every surface is built so the readings are what stand out. The room is dark and neutral by default: shadcn's achromatic greys stepped from near-black to raised grey, hairline borders, the system's own sans. Against that, colour is a signal and nothing else. Emerald means running, sky means starting, amber means an agent is waiting for you, red means something ended badly. Violet and blue name a ticket's Linear status. One accent, a muddled lime, marks what the human's hand does: the primary action, focus, the selected row, a switch.\n\nDensity is that of a working tool, not a page: 14px body text, 16px page titles, compact rows, no display type. The desk (a wide screen with a project rail and status columns) and the phone (one list, 40px touch targets, safe-area insets paid by every edge surface) are two layouts of the same room, both drawn and chosen by CSS. Controls are precise and quiet: low contrast at rest, exact alignment, nothing appearing on hover. The terminal is a black well inside the room, the same black in either theme.\n\nConfirmed rejections: greys tinted towards mint or green (tried 2026-12, read as too green); colourful kanban where colour decorates rather than reports; SaaS marketing gloss (gradients, glass, hero-sized type).",
+    "keyCharacteristics": [
+      "Dark first, light available; both keep 4.5:1 text contrast.",
+      "Achromatic neutrals; one lime accent; state colours that only ever mean a state.",
+      "Flat surfaces separated by borders and grey steps; shadows only on what floats.",
+      "Small, even type: 12 / 14 / 16px, system sans and system mono.",
+      "Pills for state, status and labels, each told apart by fill versus outline."
+    ],
+    "rules": [
+      { "name": "The Signal Rule", "body": "A hue on screen is a reading. Emerald, sky, amber and red belong to a session's state, violet and blue to a ticket's status, lime to the human's own action. Never borrow one for decoration, and never use a raw palette class for a state: go through the tokens.", "section": "colors" },
+      { "name": "The One Fill Rule", "body": "Amber is the only state colour that fills. Everything else that signals is text on an outline or a faint tint, so \"needs you\" is always the loudest thing in the room.", "section": "colors" },
+      { "name": "The Lime Is Not A State Rule", "body": "Lime never means running, done or healthy. It means \"this is what you can do\", and that is all.", "section": "colors" },
+      { "name": "The Three Sizes Rule", "body": "12, 14 and 16px carry the whole app. Hierarchy comes from weight, colour and position, not from size.", "section": "typography" },
+      { "name": "The Nothing Jumps Rule", "body": "Order comes from things that do not change (creation time, project name, priority), never from live state. A refetch never moves what the human is reading.", "section": "layout" },
+      { "name": "The Borders Separate Rule", "body": "A card is a border on Panel Grey, never a shadow. If two things need telling apart, step the grey or draw a hairline.", "section": "elevation" }
+    ],
+    "dos": [
+      "**Do** use the tokens (`text-success`, `text-info`, `text-warning`, `text-danger`, `bg-attention`) for every state; they hold 4.5:1 in both themes.",
+      "**Do** keep one Muddled Lime primary action per view; everything else outline or ghost.",
+      "**Do** separate surfaces with hairline borders and the three grey steps.",
+      "**Do** keep type at 12 / 14 / 16px and build hierarchy with weight and colour.",
+      "**Do** give every touch target 40px on coarse pointers and pay safe-area insets on every edge.",
+      "**Do** put state in an outline pill, status in a filled pill, a label in an outline pill with a dot."
+    ],
+    "donts": [
+      "**Don't** tint the neutrals towards mint or green; the greys stay achromatic.",
+      "**Don't** use colour as decoration: no rainbow columns, coloured project headers or tinted sections like a colourful kanban.",
+      "**Don't** add SaaS marketing gloss: gradients, glassmorphism, blurred backdrops as style, hero-sized type.",
+      "**Don't** use lime for a state, or a state colour for an action.",
+      "**Don't** put a coloured dot on anything that is not a session (or a label's Linear colour).",
+      "**Don't** reveal actions on hover; every control is visible where it lives.",
+      "**Don't** lift cards with shadows; shadows are for what floats."
+    ]
+  }
+}
