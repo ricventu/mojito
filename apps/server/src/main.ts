@@ -79,6 +79,7 @@ async function main(): Promise<void> {
   const { ended, adopted, revived } = await reconcileSessions({
     sessions,
     listTmux: () => listSessions(PREFIX),
+    projectNames: () => projects.list().map((p) => p.name),
     bus,
     now: Date.now,
   });

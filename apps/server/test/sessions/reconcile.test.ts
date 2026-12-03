@@ -3,7 +3,7 @@ import type { MojitoEvent, SessionMeta } from "@mojito/shared";
 import { openDb } from "../../src/db/db";
 import { SessionsRepo } from "../../src/db/sessions";
 import { EventBus } from "../../src/events/bus";
-import { markEnded, reconcileSessions } from "../../src/sessions/reconcile";
+import { markEnded, projectFromId, reconcileSessions } from "../../src/sessions/reconcile";
 
 const meta = (id: string, state: SessionMeta["state"]): SessionMeta => ({
   id,
@@ -22,15 +22,57 @@ const meta = (id: string, state: SessionMeta["state"]): SessionMeta => ({
   claudeSessionId: null,
 });
 
-function setup(rows: SessionMeta[], tmux: string[]) {
+function setup(rows: SessionMeta[], tmux: string[], projects: string[] = []) {
   const sessions = new SessionsRepo(openDb(":memory:"));
   rows.forEach((r) => sessions.insert(r));
   const bus = new EventBus();
   const events: MojitoEvent[] = [];
   bus.subscribe((e) => events.push(e));
-  const run = () => reconcileSessions({ sessions, bus, listTmux: async () => tmux, now: () => 900 });
+  const run = () =>
+    reconcileSessions({ sessions, bus, listTmux: async () => tmux, projectNames: () => projects, now: () => 900 });
   return { sessions, events, run };
 }
+
+describe("projectFromId", () => {
+  const projects = ["Mojito", "Mojito Web", "StudioM - matteocavaioni.it", "Factorybook"];
+
+  it("reads a free, command or git session's project from its slug", () => {
+    expect(projectFromId("mj-factorybook-168e8f", projects)).toBe("Factorybook");
+    expect(projectFromId("mj-studiom---matteocavaioni-it-0c5459", projects)).toBe("StudioM - matteocavaioni.it");
+    expect(projectFromId("mj-mojito-clean", projects)).toBe("Mojito");
+    expect(projectFromId("mj-mojito-git", projects)).toBe("Mojito");
+  });
+
+  it("prefers the longest slug", () => {
+    expect(projectFromId("mj-mojito-web-1a2b3c", projects)).toBe("Mojito Web");
+  });
+
+  it("is null for a ticket session, General, no match or a bare slug", () => {
+    expect(projectFromId("mj-RIC-12", projects)).toBeNull();
+    expect(projectFromId("mj-general-1a2b3c", projects)).toBeNull();
+    expect(projectFromId("mj-other-1a2b3c", projects)).toBeNull();
+    expect(projectFromId("mj-mojito-", projects)).toBeNull();
+  });
+});
+
+describe("adopting with a project", () => {
+  it("files an adopted session under the project its id names", async () => {
+    const { sessions, run } = setup([], ["mj-factorybook-168e8f", "mj-RIC-9"], ["Factorybook"]);
+    await run();
+    expect(sessions.get("mj-factorybook-168e8f")?.project).toBe("Factorybook");
+    expect(sessions.get("mj-RIC-9")?.project).toBeNull();
+  });
+
+  it("fills in the project of a row adopted before, leaving launched rows alone", async () => {
+    const adopted = { ...meta("mj-factorybook-168e8f", "idle"), kind: "claude" as const, ticket: null, project: null, cwd: "" };
+    const launched = { ...adopted, id: "mj-factorybook-aaaaaa", cwd: "/home/me" };
+    const { sessions, events, run } = setup([adopted, launched], ["mj-factorybook-168e8f", "mj-factorybook-aaaaaa"], ["Factorybook"]);
+    await run();
+    expect(sessions.get("mj-factorybook-168e8f")?.project).toBe("Factorybook");
+    expect(sessions.get("mj-factorybook-aaaaaa")?.project).toBeNull();
+    expect(events).toContainEqual({ type: "session.updated", session: expect.objectContaining({ id: "mj-factorybook-168e8f", project: "Factorybook" }) });
+  });
+});
 
 describe("markEnded", () => {
   it("ends a live row, clearing its alert, and emits it", () => {

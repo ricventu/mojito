@@ -188,7 +188,8 @@ export async function launchTicket(body: LaunchTicketBody, deps: LaunchDeps): Pr
   }
 }
 
-const slug = (project: string | null) => (project === null ? "general" : project.toLowerCase().replace(/[^a-z0-9]/g, "-"));
+/** A project's part of a session id (`mj-<slug>-…`); General is `general`. */
+export const slug = (project: string | null) => (project === null ? "general" : project.toLowerCase().replace(/[^a-z0-9]/g, "-"));
 
 export async function launchFree(body: LaunchFreeBody, deps: LaunchDeps): Promise<LaunchResult> {
   let cwd = deps.cfg.home;

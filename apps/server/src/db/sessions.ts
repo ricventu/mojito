@@ -67,10 +67,11 @@ export class SessionsRepo {
    */
   patch(
     id: string,
-    p: Partial<Pick<SessionMeta, "state" | "alert" | "lastEventAt" | "title" | "endReason" | "claudeSessionId">>,
+    p: Partial<Pick<SessionMeta, "state" | "alert" | "lastEventAt" | "title" | "endReason" | "claudeSessionId" | "project">>,
   ): SessionMeta | null {
     const sets: string[] = [];
     const values: unknown[] = [];
+    if (p.project !== undefined) (sets.push("project = ?"), values.push(p.project));
     if (p.state !== undefined) (sets.push("state = ?"), values.push(p.state));
     if (p.alert !== undefined) (sets.push("alert = ?"), values.push(p.alert));
     if (p.lastEventAt !== undefined) (sets.push("last_event_at = ?"), values.push(p.lastEventAt));

@@ -2,6 +2,7 @@ import type { SessionsRepo } from "../db/sessions";
 import type { EventBus } from "../events/bus";
 import { PREFIX } from "../tmux/tmux";
 import { kindFromId, ticketFromId } from "./hooks";
+import { slug } from "./launch";
 
 /**
  * Mark a session whose tmux is gone as `ended` (alert cleared, `endReason` `gone`: no SessionEnd
@@ -19,8 +20,26 @@ export function markEnded(id: string, deps: { sessions: SessionsRepo; bus: Event
 export interface ReconcileDeps {
   sessions: SessionsRepo;
   listTmux(): Promise<string[]>;
+  /** The mapped project names, to tell an adopted session's project from its id. */
+  projectNames(): string[];
   bus: EventBus;
   now(): number;
+}
+
+/**
+ * The project an adopted session belongs to, read from its id: every non-ticket session Mojito
+ * starts is `mj-<slug>-<suffix>` (`slug` of launch.ts). The longest matching slug wins
+ * (`mojito-web` over `mojito`); a ticket's id (`mj-RIC-12`), `general` and no match are null.
+ * Without it every adopted session — all of them, after a lost database — landed in General.
+ */
+export function projectFromId(id: string, projects: string[]): string | null {
+  if (!id.startsWith(PREFIX) || ticketFromId(id)) return null;
+  const rest = id.slice(PREFIX.length);
+  const matches = projects.filter((p) => {
+    const s = slug(p);
+    return rest.startsWith(`${s}-`) && rest.length > s.length + 1;
+  });
+  return matches.sort((a, b) => slug(b).length - slug(a).length)[0] ?? null;
 }
 
 /**
@@ -39,7 +58,14 @@ export async function reconcileSessions(
   const adopted: string[] = [];
   const revived: string[] = [];
 
+  const projectNames = deps.projectNames();
   for (const row of rows) {
+    // An adopted row (no cwd: Mojito never launched it) from before ids were read for a project.
+    const project = row.project === null && row.cwd === "" ? projectFromId(row.id, projectNames) : null;
+    if (project !== null) {
+      const session = deps.sessions.patch(row.id, { project });
+      if (session) deps.bus.emit({ type: "session.updated", session });
+    }
     if (row.state === "ended" && live.has(row.id)) {
       const session = deps.sessions.patch(row.id, { state: "idle", alert: null, lastEventAt: deps.now() });
       if (session) deps.bus.emit({ type: "session.updated", session });
@@ -56,7 +82,7 @@ export async function reconcileSessions(
     const session = {
       id,
       kind: kindFromId(id),
-      project: null,
+      project: projectFromId(id, projectNames),
       ticket: ticketFromId(id),
       cwd: "",
       model: null,
