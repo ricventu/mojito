@@ -12,9 +12,50 @@ export function peerHref(peer: Pick<PeerSnapshot, "url">, path: string, token: s
   return `${peer.url}${path}?token=${encodeURIComponent(token)}`;
 }
 
-/** The tab title: this instance's name first, so a glance at the tab says whose board it is. */
-export function appTitle(self: string | undefined): string {
-  return self ? `${self} · Mojito` : "Mojito";
+/**
+ * The tab title: this instance's name first, so a glance at the tab says whose board it is, and
+ * how many sessions wait on the human (every host's) before it — a background tab still says so.
+ */
+export function appTitle(self: string | undefined, waiting = 0): string {
+  const name = self ? `${self} · Mojito` : "Mojito";
+  return waiting > 0 ? `(${waiting}) ${name}` : name;
+}
+
+/** A session waiting on the human, and where: `host` null is this instance. */
+export interface WaitingSession {
+  session: SessionMeta;
+  host: string | null;
+}
+
+/**
+ * Every session waiting on the human, this instance's and each online peer's, the one waiting
+ * longest first: the board's pill counts them all and opens that one (a waiting agent on the
+ * other machine is no less waiting).
+ */
+export function waitingEverywhere(local: SessionMeta[], peers: PeerSnapshot[]): WaitingSession[] {
+  const here = local.map((session) => ({ session, host: null }));
+  const there = peers.filter((p) => p.online).flatMap((p) => p.sessions.map((session) => ({ session, host: p.name })));
+  return [...here, ...there]
+    .filter((w) => w.session.state === "needs-input")
+    .sort((a, b) => a.session.lastEventAt - b.session.lastEventAt);
+}
+
+/** A waiting session's key across hosts: ids are unique per instance only. */
+export const waitingKey = (w: WaitingSession): string => `${w.host ?? ""}/${w.session.id}`;
+
+/** The sessions in `now` that were not waiting in `before` (keys of `waitingKey`): what to announce. */
+export function newlyWaiting(before: ReadonlySet<string>, now: WaitingSession[]): WaitingSession[] {
+  return now.filter((w) => !before.has(waitingKey(w)));
+}
+
+/**
+ * The offline peers that may still run this ticket's agent. Mojito writes In Progress at launch,
+ * and an offline peer's snapshot is empty: an In Progress ticket with no session in sight may be
+ * running there, and a Launch would start a second agent on it. Empty for any other status.
+ */
+export function offlineRisk(ticket: Pick<TicketSummary, "statusName">, peers: PeerSnapshot[]): string[] {
+  if (ticket.statusName !== "In Progress") return [];
+  return peers.filter((p) => !p.online).map((p) => p.name);
 }
 
 /** Where a ticket can run: `peer` null is this instance. */
@@ -82,20 +123,23 @@ export function peerSessionForTicket(peers: PeerSnapshot[], ticket: string): { p
  * The session a ticket card shows, and the host to name on it (RIC-617): a live one here, else a
  * live one on a peer, else an ended one here — the ticket sheet's order (a peer's snapshot holds
  * live sessions only). `host` is null without peers: one instance has nothing to tell apart.
- * With peers this instance is named too, or a bare state beside `· mac` would still be a guess.
+ * With peers this instance is `HERE`, or a bare state beside `· mac` would still be a guess —
+ * short, where its full name repeated on every card took the room of the state.
  */
 export function cardSession(
   local: SessionMeta | null,
   peers: PeerSnapshot[],
-  self: string | undefined,
   ticket: string,
 ): { session: SessionMeta; host: string | null } | null {
-  const here = peers.length > 0 ? (self ?? null) : null;
+  const here = peers.length > 0 ? HERE : null;
   if (local && local.state !== "ended") return { session: local, host: here };
   const remote = peerSessionForTicket(peers, ticket);
   if (remote) return { session: remote.session, host: remote.peer.name };
   return local ? { session: local, host: here } : null;
 }
+
+/** How a card names this instance beside a peer's name: the board is always this instance's. */
+export const HERE = "here";
 
 /** A session launched on `peerName`, into the cached answer, until its `peers.updated` arrives (`withLaunched`). */
 export function withPeerSession(answer: PeersAnswer | undefined, peerName: string, session: SessionMeta): PeersAnswer | undefined {

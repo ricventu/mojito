@@ -5,16 +5,19 @@ import { RunCommandSheet } from "@/components/sheets/RunCommandSheet";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useSettings } from "@/hooks/useSettings";
-import type { BoardSection } from "@/lib/board";
+import { capActive, splitLoose, TODO_CAP, type BoardSection } from "@/lib/board";
 import { boardClean, menuCommands } from "@/lib/commands";
 import { BoardTicketCard } from "./BoardTicketCard";
 import { CommandButton } from "./CommandButton";
-import { LooseSessions } from "./LooseSessions";
+import { EndedSessions } from "./EndedSessions";
+import { LooseSessionRow } from "./LooseSessionRow";
 import { ProjectMenu } from "./ProjectMenu";
 
 interface Props {
   section: BoardSection;
   sessions: SessionMeta[];
+  /** Whether Todo is capped (`capsTodo`): never while a filter is looking for a match. */
+  capTodo: boolean;
   selectedTicket?: string;
   onOpenTicket: (ticket: TicketSummary) => void;
   onDoneTicket: (ticket: TicketSummary) => void;
@@ -24,10 +27,10 @@ interface Props {
 
 /**
  * One project on the list board (a phone, and any board column narrower than the desk): its
- * header with the project's actions, its active tickets, a closed Backlog group, then its loose
- * sessions (a plain list). From `@5xl` the desk (`Desk`) shows the board instead.
+ * header with the project's actions, its live loose sessions, its active tickets (Todo capped),
+ * a closed Backlog group, then its ended sessions. From `@5xl` the desk (`Desk`) shows the board instead.
  */
-export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket, onDoneTicket, onNewTicket, onNewSession }: Props) {
+export function ProjectSection({ section, sessions, capTodo, selectedTicket, onOpenTicket, onDoneTicket, onNewTicket, onNewSession }: Props) {
   const { project } = section;
   const { loose } = section;
   const name = project ?? "General";
@@ -36,7 +39,11 @@ export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket
   const clean = project !== null ? boardClean(commands, project) : undefined;
   // The command whose run sheet is open (RIC-622).
   const [running, setRunning] = useState<Command | null>(null);
-  const card = (ticket: TicketSummary) => (
+  const { live, ended } = splitLoose(loose);
+  // Todo past `TODO_CAP` waits behind "Show N more", on a plain board only (`capsTodo`).
+  const [uncapped, setUncapped] = useState(false);
+  const { shown, more } = capTodo && !uncapped ? capActive(section.active, TODO_CAP) : { shown: section.active, more: 0 };
+  const card =(ticket: TicketSummary) => (
     <BoardTicketCard
       key={ticket.identifier}
       ticket={ticket}
@@ -77,7 +84,25 @@ export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket
         )}
       </header>
 
-      {section.active.length > 0 && <ul className="flex flex-col gap-2">{section.active.map(card)}</ul>}
+      {/* Live sessions first: an agent at work (or waiting) must not sit under a project's Todo pile. */}
+      {live.length > 0 && (
+        <ul aria-label={`Sessions in ${name}`} className="flex flex-col gap-2">
+          {live.map((s) => (
+            <LooseSessionRow key={s.id} session={s} />
+          ))}
+        </ul>
+      )}
+
+      {shown.length > 0 && <ul className="flex flex-col gap-2">{shown.map(card)}</ul>}
+      {more > 0 && (
+        <button
+          type="button"
+          onClick={() => setUncapped(true)}
+          className="self-start rounded-sm px-1 text-xs font-medium text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+          Show {more} more to do
+        </button>
+      )}
 
       {section.backlog.length > 0 && (
         <Collapsible key={String(section.backlogOpen)} defaultOpen={section.backlogOpen} className="group/backlog">
@@ -91,7 +116,7 @@ export function ProjectSection({ section, sessions, selectedTicket, onOpenTicket
         </Collapsible>
       )}
 
-      {loose.length > 0 && <LooseSessions project={name} loose={loose} />}
+      <EndedSessions ended={ended} label={`Ended sessions in ${name}`} />
 
       {/* Outside the commands menu: a sheet inside its content would close with it. */}
       {project !== null && running && <RunCommandSheet project={project} command={running} onClose={() => setRunning(null)} />}

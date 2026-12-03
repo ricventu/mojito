@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Outlet, useMatch, useNavigate, useSearchParams } from "react-router";
 import { CommandPalette } from "@/components/CommandPalette";
+import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { NewSessionSheet } from "@/components/sheets/NewSessionSheet";
 import { NewTicketSheet } from "@/components/sheets/NewTicketSheet";
 import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
@@ -8,8 +9,11 @@ import { usePeers } from "@/hooks/usePeers";
 import { useProjects } from "@/hooks/useProjects";
 import { keyboardTaken, moveCardFocus, useShortcuts } from "@/hooks/useShortcuts";
 import { useSidebar, type SidebarState } from "@/hooks/useSidebar";
+import { useWaiting } from "@/hooks/useWaiting";
+import { boardHref } from "@/lib/boardReturn";
 import type { PaletteItem } from "@/lib/palette";
-import { appTitle } from "@/lib/peers";
+import { appTitle, newlyWaiting, waitingKey, type WaitingSession } from "@/lib/peers";
+import { sessionName } from "@/lib/sidebar";
 
 interface Shell {
   sidebar: SidebarState;
@@ -19,6 +23,11 @@ interface Shell {
   newTicket(project?: string | null): void;
   /** Opens the New session sheet, with `project` (and `host`, a peer's name) preselected. */
   newSession(project?: string | null, host?: string | null): void;
+  /** Opens the keyboard shortcuts list. */
+  showShortcuts(): void;
+  /** A ticket the palette asked the board to open; the board takes it (`takeTicket`) once its tickets are in. */
+  pendingTicket: string | null;
+  takeTicket(): void;
 }
 
 const ShellContext = createContext<Shell | null>(null);
@@ -38,6 +47,15 @@ export const useNewTicket = (): Shell["newTicket"] => useShell().newTicket;
 /** Opens the New session sheet: the board and the terminal header share one. */
 export const useNewSession = (): Shell["newSession"] => useShell().newSession;
 
+/** Opens the keyboard shortcuts list (`?`). */
+export const useShowShortcuts = (): Shell["showShortcuts"] => useShell().showShortcuts;
+
+/** The ticket the palette asked the board to open, and how the board says it took it. */
+export const usePendingTicket = (): Pick<Shell, "pendingTicket" | "takeTicket"> => {
+  const { pendingTicket, takeTicket } = useShell();
+  return { pendingTicket, takeTicket };
+};
+
 /**
  * Hides a docked sidebar while `up`, from the commit that raised the keyboard (a layout
  * effect: the terminal's box changes once, never a frame with both).
@@ -48,6 +66,30 @@ export function useKeyboardUp(up: boolean): void {
     setKeyboardUp(up);
     return () => setKeyboardUp(false);
   }, [up, setKeyboardUp]);
+}
+
+/** What a screen reader hears when a session starts waiting: its ticket or name, and where. */
+const waitingPhrase = ({ session, host }: WaitingSession): string =>
+  `${session.ticket ?? sessionName(session)}${host ? ` on ${host}` : ""} needs you`;
+
+/**
+ * A polite live region that speaks up when a session starts waiting on the human, here or on a
+ * peer: the amber pill and dot are silent. Nothing is announced for those already waiting when
+ * the app loads, only for what changes after.
+ */
+function WaitingAnnouncer({ waiting }: { waiting: WaitingSession[] }) {
+  const seen = useRef<ReadonlySet<string> | null>(null);
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    const fresh = seen.current === null ? [] : newlyWaiting(seen.current, waiting);
+    seen.current = new Set(waiting.map(waitingKey));
+    if (fresh.length > 0) setMessage(fresh.map(waitingPhrase).join(". "));
+  }, [waiting]);
+  return (
+    <div aria-live="polite" role="status" className="sr-only">
+      {message}
+    </div>
+  );
 }
 
 /**
@@ -73,9 +115,14 @@ export function AppShell() {
   const preselected =
     ticketSheet?.project && projects.data?.some((p) => p.name === ticketSheet.project) ? ticketSheet.project : undefined;
   const self = usePeers().data?.self;
+  const waiting = useWaiting();
   useEffect(() => {
-    document.title = appTitle(self);
-  }, [self]);
+    document.title = appTitle(self, waiting.length);
+  }, [self, waiting.length]);
+  const [shortcuts, setShortcuts] = useState(false);
+  const showShortcuts = useCallback(() => setShortcuts(true), []);
+  const [pendingTicket, setPendingTicket] = useState<string | null>(null);
+  const takeTicket = useCallback(() => setPendingTicket(null), []);
   const terminal = useMatch("/session/:id");
   const [params] = useSearchParams();
   const current = terminal ? { host: params.get("host"), id: terminal.params.id ?? "" } : undefined;
@@ -99,17 +146,27 @@ export function AppShell() {
     },
     "next-card": () => moveCardFocus(1),
     "previous-card": () => moveCardFocus(-1),
+    help: () => {
+      setShortcuts(true);
+      return true;
+    },
   });
+  const board = useMatch("/");
   const pick = (item: PaletteItem) => {
     setPalette(false);
     const { action } = item;
     if (action.kind === "go") navigate(action.href);
     else if (action.kind === "new-ticket") newTicket();
-    else newSession();
+    else if (action.kind === "new-session") newSession();
+    else {
+      // The ticket sheet is the board's: go there (with its last filters) and let it open it.
+      setPendingTicket(action.identifier);
+      if (!board) navigate(boardHref());
+    }
   };
 
   return (
-    <ShellContext.Provider value={{ sidebar, setKeyboardUp, newTicket, newSession }}>
+    <ShellContext.Provider value={{ sidebar, setKeyboardUp, newTicket, newSession, showShortcuts, pendingTicket, takeTicket }}>
       {/* The first stop for Tab: past the sidebar and the toolbar, to the page's own content. */}
       <a
         href="#main"
@@ -127,7 +184,9 @@ export function AppShell() {
         <SessionSidebar sidebar={sidebar} current={current} replace={terminal !== null} />
       )}
       <Outlet />
+      <WaitingAnnouncer waiting={waiting} />
       {palette && <CommandPalette onClose={() => setPalette(false)} onPick={pick} />}
+      {shortcuts && <ShortcutsDialog onClose={() => setShortcuts(false)} />}
       {ticketSheet && <NewTicketSheet project={preselected} onClose={() => setTicketSheet(null)} />}
       {sessionSheet && (
         <NewSessionSheet

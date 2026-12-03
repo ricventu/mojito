@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { PeerSnapshot, PeersAnswer, SessionMeta } from "@mojito/shared";
-import { appTitle, cardSession, freeLaunchHosts, freeLaunchProjects, launchHosts, peerHref, peerSessionForTicket, replacePeer, waitingPeers, withPeerSession } from "@/lib/peers";
+import {
+  appTitle,
+  cardSession,
+  freeLaunchHosts,
+  freeLaunchProjects,
+  launchHosts,
+  newlyWaiting,
+  offlineRisk,
+  peerHref,
+  peerSessionForTicket,
+  replacePeer,
+  waitingEverywhere,
+  waitingKey,
+  waitingPeers,
+  withPeerSession,
+} from "@/lib/peers";
 
 const session = (id: string, over: Partial<SessionMeta> = {}): SessionMeta => ({
   id,
@@ -139,29 +154,29 @@ describe("cardSession", () => {
   const remote = ticket("mj-RIC-7", "needs-input");
   const mac = peer("mac", ["Web"], { sessions: [remote] });
 
-  it("prefers this instance's live session, naming this instance once there are peers", () => {
-    expect(cardSession(local, [mac], "box", "RIC-7")).toEqual({ session: local, host: "box" });
+  it('prefers this instance\'s live session, naming it "here" once there are peers', () => {
+    expect(cardSession(local, [mac], "RIC-7")).toEqual({ session: local, host: "here" });
   });
 
   it("shows a peer's live session over an ended one here", () => {
-    expect(cardSession(ended, [mac], "box", "RIC-7")).toEqual({ session: remote, host: "mac" });
-    expect(cardSession(null, [mac], "box", "RIC-7")).toEqual({ session: remote, host: "mac" });
+    expect(cardSession(ended, [mac], "RIC-7")).toEqual({ session: remote, host: "mac" });
+    expect(cardSession(null, [mac], "RIC-7")).toEqual({ session: remote, host: "mac" });
   });
 
   it("falls back to the ended session here", () => {
-    expect(cardSession(ended, [peer("mac", [])], "box", "RIC-7")).toEqual({ session: ended, host: "box" });
+    expect(cardSession(ended, [peer("mac", [])], "RIC-7")).toEqual({ session: ended, host: "here" });
   });
 
   it("names no host without peers", () => {
-    expect(cardSession(local, [], "box", "RIC-7")).toEqual({ session: local, host: null });
+    expect(cardSession(local, [], "RIC-7")).toEqual({ session: local, host: null });
   });
 
   it("names this instance with only offline peers", () => {
-    expect(cardSession(local, [peer("mac", [], { online: false })], "box", "RIC-7")).toEqual({ session: local, host: "box" });
+    expect(cardSession(local, [peer("mac", [], { online: false })], "RIC-7")).toEqual({ session: local, host: "here" });
   });
 
   it("is null with no session anywhere", () => {
-    expect(cardSession(null, [peer("mac", [])], "box", "RIC-7")).toBeNull();
+    expect(cardSession(null, [peer("mac", [])], "RIC-7")).toBeNull();
   });
 });
 
@@ -187,6 +202,50 @@ describe("appTitle", () => {
 
   it("names this instance first", () => {
     expect(appTitle("ai-tonic")).toBe("ai-tonic · Mojito");
+  });
+
+  it("leads with the number of sessions waiting, when any", () => {
+    expect(appTitle("ai-tonic", 2)).toBe("(2) ai-tonic · Mojito");
+    expect(appTitle(undefined, 1)).toBe("(1) Mojito");
+    expect(appTitle("ai-tonic", 0)).toBe("ai-tonic · Mojito");
+  });
+});
+
+describe("waitingEverywhere", () => {
+  const waiting = (id: string, at: number) => session(id, { state: "needs-input", lastEventAt: at });
+
+  it("gathers this instance's and online peers' waiting sessions, longest waiting first", () => {
+    const here = [waiting("mj-a", 30), session("mj-b")];
+    const mac = peer("mac", [], { sessions: [waiting("mj-c", 10), session("mj-d")] });
+    const off = peer("air", [], { online: false, sessions: [waiting("mj-e", 1)] });
+    expect(waitingEverywhere(here, [mac, off]).map((w) => [w.host, w.session.id])).toEqual([
+      ["mac", "mj-c"],
+      [null, "mj-a"],
+    ]);
+  });
+
+  it("is empty when nothing waits", () => {
+    expect(waitingEverywhere([session("mj-a")], [])).toEqual([]);
+  });
+});
+
+describe("newlyWaiting", () => {
+  it("keeps only the sessions not waiting before, telling hosts apart", () => {
+    const a = { session: session("mj-a", { state: "needs-input" }), host: null };
+    const b = { session: session("mj-a", { state: "needs-input" }), host: "mac" };
+    expect(newlyWaiting(new Set([waitingKey(a)]), [a, b])).toEqual([b]);
+  });
+});
+
+describe("offlineRisk", () => {
+  it("names the offline peers for an In Progress ticket", () => {
+    const peers = [peer("mac", []), peer("air", [], { online: false })];
+    expect(offlineRisk({ statusName: "In Progress" }, peers)).toEqual(["air"]);
+  });
+
+  it("is empty for another status, or with every peer online", () => {
+    expect(offlineRisk({ statusName: "Todo" }, [peer("air", [], { online: false })])).toEqual([]);
+    expect(offlineRisk({ statusName: "In Progress" }, [peer("mac", [])])).toEqual([]);
   });
 });
 

@@ -59,6 +59,16 @@
   --attention: oklch(0.769 0.188 70.08);
   --attention-foreground: oklch(0.279 0.077 45.635);
 
+  /*
+   * A ticket's Linear status, the filled pill (`StatusBadge`): violet In Review, blue In
+   * Progress, both hues no session state uses. `-fill` is the tint (15% here, 25% dark), the
+   * plain token its text, 4.5:1 on that tint.
+   */
+  --review: oklch(0.491 0.27 292.581);
+  --review-fill: oklch(0.606 0.25 292.717);
+  --progress: oklch(0.488 0.243 264.376);
+  --progress-fill: oklch(0.623 0.214 259.815);
+
   /* Git graph lanes: eight hues far apart, dark enough to read on white. */
   --graph-0: oklch(0.55 0.2 255);
   --graph-1: oklch(0.58 0.17 150);
@@ -102,6 +112,11 @@
   --attention: oklch(0.769 0.188 70.08);
   --attention-foreground: oklch(0.279 0.077 45.635);
 
+  --review: oklch(0.811 0.111 293.571);
+  --review-fill: oklch(0.606 0.25 292.717);
+  --progress: oklch(0.809 0.105 251.813);
+  --progress-fill: oklch(0.623 0.214 259.815);
+
   /* The same hues, lighter, for the dark background. */
   --graph-0: oklch(0.72 0.15 255);
   --graph-1: oklch(0.76 0.15 150);
@@ -143,6 +158,10 @@
   --color-danger: var(--danger);
   --color-attention: var(--attention);
   --color-attention-foreground: var(--attention-foreground);
+  --color-review: var(--review);
+  --color-review-fill: var(--review-fill);
+  --color-progress: var(--progress);
+  --color-progress-fill: var(--progress-fill);
 }
 
 @layer base {

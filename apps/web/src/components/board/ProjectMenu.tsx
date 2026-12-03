@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -35,7 +37,8 @@ interface Props {
 
 /**
  * A project's ⋯ menu, the same on the list's header and the desk's rail: everything that is not
- * at hand there — a new session (and ticket), Pull and Push, Git graph, Docs, the commands.
+ * at hand there — a new session (and ticket), the commands, Git graph and Docs, then Pull and
+ * Push, the writes, in a group of their own at the foot.
  */
 export function ProjectMenu({ project, commands, onRun, onNewSession, onNewTicket, sync = false, className }: Props) {
   // Held here, not in the content: the menu closes on select while the operation runs.
@@ -49,7 +52,10 @@ export function ProjectMenu({ project, commands, onRun, onNewSession, onNewTicke
           {git.isPending ? <Loader2 size={16} className="animate-spin" /> : <Ellipsis size={16} />}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      {/* Named groups, in the order of use: start something, run a command, look, and last, set
+          apart, the two that write to the repository. */}
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">{project}</DropdownMenuLabel>
         {onNewTicket && (
           <DropdownMenuItem onSelect={() => onNewTicket(project)}>
             <Plus size={16} /> New ticket
@@ -58,39 +64,48 @@ export function ProjectMenu({ project, commands, onRun, onNewSession, onNewTicke
         <DropdownMenuItem onSelect={() => onNewSession(project)}>
           <SquareTerminal size={16} /> New session
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Commands</DropdownMenuLabel>
+          {commands.map((c) => (
+            <DropdownMenuItem key={c.id} onSelect={() => onRun(c)}>
+              <CommandIconView icon={c.icon} />
+              {c.name}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuItem asChild>
+            <Link to="/settings#commands">
+              <Settings2 size={16} /> Manage commands
+            </Link>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">View</DropdownMenuLabel>
+          <DropdownMenuItem asChild>
+            <Link to={gitHref(project)}>
+              <GitGraph size={16} /> Git graph
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to={docsHref(project)}>
+              <FileText size={16} /> Docs
+            </Link>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
         {sync && (
           <>
             <DropdownMenuSeparator />
-            {GIT_OPS.map(({ op, label, Icon }) => (
-              <DropdownMenuItem key={op} disabled={git.isPending} onSelect={() => git.mutate(op)}>
-                <Icon size={16} /> {label}
-              </DropdownMenuItem>
-            ))}
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">Repository</DropdownMenuLabel>
+              {GIT_OPS.map(({ op, label, Icon }) => (
+                <DropdownMenuItem key={op} disabled={git.isPending} onSelect={() => git.mutate(op)}>
+                  <Icon size={16} /> {label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
           </>
         )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to={gitHref(project)}>
-            <GitGraph size={16} /> Git graph
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to={docsHref(project)}>
-            <FileText size={16} /> Docs
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        {commands.map((c) => (
-          <DropdownMenuItem key={c.id} onSelect={() => onRun(c)}>
-            <CommandIconView icon={c.icon} />
-            {c.name}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuItem asChild>
-          <Link to="/settings#commands">
-            <Settings2 size={16} /> Manage commands
-          </Link>
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

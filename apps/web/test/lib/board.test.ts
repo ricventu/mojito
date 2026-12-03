@@ -5,8 +5,11 @@ import {
   canMarkDone,
   filterBoard,
   groupBoard,
+  capActive,
   capsTodo,
   deskColumns,
+  refreshBanner,
+  splitQuiet,
   linearBanner,
   needsInput,
   railRows,
@@ -692,5 +695,52 @@ describe("taskTicket", () => {
 
   it("answers null for a ticket not on the board: not polled yet, or closed since", () => {
     expect(taskTicket(task(created), [ticket("RIC-1", "Todo")])).toBeNull();
+  });
+});
+
+describe("search over loose sessions", () => {
+  const sections = (loose: SessionMeta[]) => [{ project: "Alpha", active: [], backlog: [], backlogOpen: false, loose }];
+  const q = (text: string): BoardFilters => ({ ...NO_FILTERS, q: text });
+
+  it("matches what the row shows: its name and its project", () => {
+    const named = session("mj-alpha-1a2b3c", { title: "Fix login" });
+    expect(filterBoard(sections([named]), q("login"), [])[0].loose).toEqual([named]);
+    expect(filterBoard(sections([named]), q("alph"), [])[0].loose).toEqual([named]);
+    expect(filterBoard(sections([named]), q("nothing"), [])).toEqual([]);
+  });
+});
+
+describe("capActive", () => {
+  const active = [
+    ticket("RIC-1", "In Review"),
+    ticket("RIC-2", "In Progress"),
+    ...[3, 4, 5, 6, 7, 8, 9].map((n) => ticket(`RIC-${n}`, "Todo")),
+  ];
+
+  it("keeps every card before Todo and the first cap Todo ones", () => {
+    const { shown, more } = capActive(active, 5);
+    expect(shown.map((t) => t.identifier)).toEqual(["RIC-1", "RIC-2", "RIC-3", "RIC-4", "RIC-5", "RIC-6", "RIC-7"]);
+    expect(more).toBe(2);
+  });
+
+  it("leaves a short Todo alone", () => {
+    expect(capActive(active.slice(0, 4), 5)).toEqual({ shown: active.slice(0, 4), more: 0 });
+  });
+});
+
+describe("splitQuiet", () => {
+  it("folds the empty projects apart, keeping board order", () => {
+    const empty = { project: "Beta", active: [], backlog: [], backlogOpen: false, loose: [] };
+    const full = { project: "Alpha", active: [ticket("RIC-1", "Todo")], backlog: [], backlogOpen: false, loose: [] };
+    const gamma = { ...empty, project: "Gamma" };
+    expect(splitQuiet([full, empty, gamma])).toEqual({ busy: [full], quiet: [empty, gamma] });
+  });
+});
+
+describe("refreshBanner", () => {
+  it("says what failed and since when the board is unchanged", () => {
+    const at = new Date(2026, 11, 3, 9, 5).getTime();
+    expect(refreshBanner("Network error", at)).toBe("Refresh failed: Network error. Showing data from 09:05.");
+    expect(refreshBanner("Network error", 0)).toBe("Refresh failed: Network error.");
   });
 });

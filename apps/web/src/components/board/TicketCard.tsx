@@ -52,7 +52,7 @@ export function TicketCard({ ticket, session, host = null, selected, showStatus 
       )}
     >
       <div className="flex items-center justify-between gap-2 px-3 pt-2">
-        <span className="flex min-w-0 items-center gap-1.5">
+        <span className="flex shrink-0 items-center gap-1.5">
           {/* No mark for No priority: a card says only what was decided. */}
           {priority !== 0 && (
             <span role="img" aria-label={`Priority: ${priorityInfo(priority).name}`} title={priorityInfo(priority).name} className="flex">
@@ -70,17 +70,22 @@ export function TicketCard({ ticket, session, host = null, selected, showStatus 
             {ticket.identifier}
           </a>
         </span>
-        {onDone && canMarkDone(ticket.statusName) && (
-          <Button
-            variant="outline"
-            size="xs"
-            className="-my-1"
-            aria-label={`Mark ${ticket.identifier} Done`}
-            onClick={() => onDone(ticket)}
-          >
-            <Check size={12} /> Done
-          </Button>
-        )}
+        {/* The session's state has one place on every card, top right: scanning a column reads
+            one line, however many labels a card carries. */}
+        <span className="flex min-w-0 items-center justify-end gap-1.5">
+          {session && <StateBadge state={session.state} endReason={session.endReason} host={host} className="-my-1" />}
+          {onDone && canMarkDone(ticket.statusName) && (
+            <Button
+              variant="outline"
+              size="xs"
+              className="-my-1 shrink-0"
+              aria-label={`Mark ${ticket.identifier} Done`}
+              onClick={() => onDone(ticket)}
+            >
+              <Check size={12} /> Done
+            </Button>
+          )}
+        </span>
       </div>
       <div
         role="button"
@@ -90,8 +95,11 @@ export function TicketCard({ ticket, session, host = null, selected, showStatus 
         onKeyDown={onKeyDown}
         className="flex flex-1 cursor-pointer flex-col gap-1.5 rounded-b-lg px-3 pt-1 pb-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <p className="min-w-0 text-sm leading-snug font-medium break-words text-pretty">{ticket.title}</p>
-        {(showStatus || ticket.labels.length > 0 || session) && (
+        {/* Three lines at most on the board: the sheet has the whole title. */}
+        <p title={ticket.title} className="line-clamp-3 min-w-0 text-sm leading-snug font-medium break-words text-pretty">
+          {ticket.title}
+        </p>
+        {(showStatus || ticket.labels.length > 0) && (
           <div className="flex flex-wrap items-center gap-1.5">
             {showStatus && <StatusBadge status={ticket.statusName} />}
             {ticket.labels.map((label) => {
@@ -110,7 +118,6 @@ export function TicketCard({ ticket, session, host = null, selected, showStatus 
                 </Badge>
               );
             })}
-            {session && <StateBadge state={session.state} endReason={session.endReason} host={host} />}
           </div>
         )}
         {waiting && session.alert && (

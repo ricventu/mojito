@@ -1,22 +1,20 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RotateCcw, SquareTerminal, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router";
-import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
 import { StateBadge } from "@/components/StateBadge";
 import { Button } from "@/components/ui/button";
+import { useRemoveSession } from "@/hooks/useRemoveSession";
 import { useResume } from "@/hooks/useResume";
-import { apiFetch } from "@/lib/api";
 import { startedLabel } from "@/lib/board";
 import { canResume, endLook } from "@/lib/endReason";
-import { qk } from "@/lib/queryKeys";
 import { sessionName } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 
 /**
  * A session with no ticket card to live under — a free session, or a ticket session whose
  * ticket has left the board — tapping it opens its terminal. An ended one offers Resume (claude
- * started again on its conversation, then its terminal) and Remove. A live one has nothing to
+ * started again on its conversation, then its terminal) and Remove, with an Undo while its toast
+ * lasts (`useRemoveSession`): Remove sits one tap from Resume. A live one has nothing to
  * press: there is no Kill, claude is quit in its terminal.
  */
 export function LooseSessionRow({
@@ -30,13 +28,7 @@ export function LooseSessionRow({
   showProject?: boolean;
 }) {
   const navigate = useNavigate();
-  const qc = useQueryClient();
-  const path = `/api/sessions/${encodeURIComponent(session.id)}`;
-  const remove = useMutation({
-    mutationFn: () => apiFetch<unknown>(path, { method: "DELETE" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.sessions }),
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Remove failed"),
-  });
+  const remove = useRemoveSession();
   const resume = useResume(session.id, () => navigate(`/session/${encodeURIComponent(session.id)}`));
   const waiting = session.state === "needs-input";
   const ended = session.state === "ended";
@@ -89,10 +81,9 @@ export function LooseSessionRow({
             variant="ghost"
             size="sm"
             className="h-auto self-center text-muted-foreground pointer-coarse:min-w-10"
-            disabled={remove.isPending}
             aria-label="Remove"
             title="Remove"
-            onClick={() => remove.mutate()}
+            onClick={() => remove(session)}
           >
             <Trash2 size={14} />
             {!compact && <span className="hidden sm:inline">Remove</span>}

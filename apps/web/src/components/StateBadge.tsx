@@ -11,8 +11,9 @@ const LOOK: Record<SessionState, { label: string; className: string }> = {
     className: "border-attention/50 bg-attention/15 text-warning",
   },
   idle: { label: "Idle", className: "text-muted-foreground" },
-  // Struck on the label alone (`Label`), so a host after it stays readable.
-  ended: { label: "Ended", className: "text-muted-foreground" },
+  // A dashed outline: Idle and Ended share the grey, and a strike-through alone told them apart
+  // only to a reader who looked closely.
+  ended: { label: "Ended", className: "border-dashed text-muted-foreground" },
 };
 
 /**
@@ -38,9 +39,9 @@ export function StateBadge({
       <Badge
         variant="outline"
         title={end.description}
-        className={cn("max-w-full", end.abnormal ? "border-danger/50 text-danger" : LOOK.ended.className, className)}
+        className={cn("max-w-full border-dashed", end.abnormal ? "border-danger/50 text-danger" : LOOK.ended.className, className)}
       >
-        <span className={cn(!end.abnormal && "line-through")}>{end.label}</span>
+        {end.label}
         {hostPart}
       </Badge>
     );

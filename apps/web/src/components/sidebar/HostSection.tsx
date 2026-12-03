@@ -56,7 +56,11 @@ export function HostSection({ name, count, online, href, first = false, children
   );
 }
 
-/** A host's sessions grouped by project, each project under its small heading. */
+/**
+ * A host's sessions grouped by project. Each project is a block of its own: a heading in the
+ * foreground with its count, its rows indented under it, a hairline between
+ * projects — a small muted name over the rows left whose project a session was a guess.
+ */
 export function GroupList({
   groups,
   nested,
@@ -69,10 +73,18 @@ export function GroupList({
 }) {
   const Heading = nested ? "h4" : "h3";
   if (groups.length === 0) return <p className="px-2 py-3 text-sm text-muted-foreground">No live sessions</p>;
-  return groups.map((g) => (
-    <section key={g.project ?? "general"} className="flex flex-col gap-0.5">
-      <Heading className="truncate px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">{g.project ?? "General"}</Heading>
-      <ul className="flex flex-col gap-0.5">{g.sessions.map(row)}</ul>
-    </section>
-  ));
+  return groups.map((g, i) => {
+    const name = g.project ?? "General";
+    return (
+      <section key={g.project ?? "general"} aria-label={`${name}, ${g.sessions.length} sessions`} className={cn("flex flex-col gap-0.5 pb-1", i > 0 && "mt-1 border-t pt-1")}>
+        <Heading className="flex h-8 items-center gap-2 px-2 text-sm font-semibold">
+          <span className="min-w-0 flex-1 truncate">{name}</span>
+          <span aria-hidden className="text-xs font-normal text-muted-foreground tabular-nums">
+            {g.sessions.length}
+          </span>
+        </Heading>
+        <ul className="flex flex-col gap-0.5 pl-3">{g.sessions.map(row)}</ul>
+      </section>
+    );
+  });
 }

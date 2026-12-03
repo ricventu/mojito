@@ -8,7 +8,11 @@ const ENDPOINT = "https://api.linear.app/graphql";
  * a ticket task holding one of the queue's two slots.
  */
 export const LINEAR_TIMEOUT_MS = 15_000;
-const TICKET_RE = /^([A-Z][A-Z0-9]*)-(\d+)$/;
+/** Issues per page of the open-issues read (Linear's query complexity keeps it modest). */
+const ISSUE_PAGE = 100;
+/** At most this many pages (2000 open issues, far past any board). */
+const ISSUE_PAGES_MAX = 20;
+const TICKET_RE =/^([A-Z][A-Z0-9]*)-(\d+)$/;
 
 interface IssueNode {
   identifier?: string;
@@ -19,6 +23,10 @@ interface IssueNode {
   labels?: { nodes?: { name: string; color?: string }[] };
   assignee?: { isMe?: boolean } | null;
   priority?: unknown;
+}
+
+interface IssuePage {
+  issues: { nodes: IssueNode[]; pageInfo?: { hasNextPage?: boolean; endCursor?: string | null } };
 }
 
 function parseIdentifier(ticket: string): { teamKey: string; number: number } {
@@ -93,22 +101,35 @@ export class LinearClient {
    */
   async listOpenIssues(projects: readonly string[]): Promise<TicketSummary[]> {
     const scoped = projects.length > 0;
-    // The variable is declared only when used: GraphQL rejects a document defining an unused one.
-    const header = scoped ? "query ($projects: [String!]!)" : "query";
+    // A variable is declared only when used: GraphQL rejects a document defining an unused one.
+    const header = scoped ? "query ($projects: [String!]!, $after: String)" : "query ($after: String)";
     const open = `state: { type: { nin: ["completed", "canceled"] } }`;
     const filter = scoped ? `${open}, project: { name: { in: $projects } }` : open;
-    const data = await this.query<{ issues: { nodes: IssueNode[] } }>({
-      query: `${header} {
-        issues(filter: { ${filter} }, first: 100) {
+    const query = `${header} {
+        issues(filter: { ${filter} }, first: ${ISSUE_PAGE}, after: $after) {
           nodes {
             identifier title url state { name type } project { name }
             labels { nodes { name color } } assignee { isMe } priority
           }
+          pageInfo { hasNextPage endCursor }
         }
-      }`,
-      ...(scoped ? { variables: { projects: [...projects] } } : {}),
-    });
-    return data.issues.nodes
+      }`;
+    // Every page, not just the first: a board cut at 100 silently dropped tickets (a project's
+    // Backlog showed 39 of 44). Bounded, so a cursor that never ends cannot loop for good.
+    const nodes: IssueNode[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < ISSUE_PAGES_MAX; page++) {
+      const variables = { ...(scoped ? { projects: [...projects] } : {}), ...(after ? { after } : {}) };
+      const data: IssuePage = await this.query<IssuePage>({
+        query,
+        ...(Object.keys(variables).length > 0 ? { variables } : {}),
+      });
+      nodes.push(...data.issues.nodes);
+      const info = data.issues.pageInfo;
+      if (!info?.hasNextPage || !info.endCursor) break;
+      after = info.endCursor;
+    }
+    return nodes
       .map(mapIssueNode)
       .sort((a, b) => (a.project ?? "").localeCompare(b.project ?? "") || a.identifier.localeCompare(b.identifier));
   }

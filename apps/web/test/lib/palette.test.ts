@@ -74,13 +74,36 @@ describe("filterPalette", () => {
   });
 
   it("keeps everything for a blank query", () => {
-    expect(filterPalette(items, "  ")).toBe(items);
+    expect(filterPalette(items, "  ")).toEqual(items);
   });
 
   it("needs every word, in any order and case", () => {
     expect(filterPalette(items, "LOGIN ric").map((i) => i.label)).toEqual(["RIC-1"]);
     expect(filterPalette(items, "git weflo").map((i) => i.label)).toEqual(["Weflo · Git graph"]);
     expect(filterPalette(items, "nothing here")).toEqual([]);
+  });
+});
+
+describe("tickets in the palette", () => {
+  const items = paletteItems({
+    sessions: [session({ id: "mj-RIC-1", kind: "ticket", ticket: "RIC-1" })],
+    tickets: [
+      { identifier: "RIC-1", title: "Fix login", project: "Weflo" },
+      { identifier: "RIC-2", title: "Export invoices", project: "Weflo" },
+    ],
+    peers: [],
+    projects: [],
+  });
+
+  it("are listed only once something is typed, and open the ticket", () => {
+    expect(filterPalette(items, "").some((i) => i.group === "Tickets")).toBe(false);
+    expect(filterPalette(items, "invoices")).toEqual([
+      expect.objectContaining({ label: "RIC-2", hint: "Export invoices · Weflo", action: { kind: "ticket", identifier: "RIC-2" } }),
+    ]);
+  });
+
+  it("leave out a ticket whose live session is already listed", () => {
+    expect(items.filter((i) => i.group === "Tickets").map((i) => i.label)).toEqual(["RIC-2"]);
   });
 });
 
@@ -99,6 +122,7 @@ describe("shortcutFor", () => {
     expect(shortcutFor(key("s"))).toBe("new-session");
     expect(shortcutFor(key("j"))).toBe("next-card");
     expect(shortcutFor(key("k"))).toBe("previous-card");
+    expect(shortcutFor(key("?"))).toBe("help");
     expect(shortcutFor(key("x"))).toBeNull();
   });
 

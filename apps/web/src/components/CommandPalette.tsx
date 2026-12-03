@@ -21,10 +21,11 @@ const HINTS = [
   ["s", "new session"],
   ["j k", "cards"],
   ["/", "search"],
+  ["?", "all keys"],
 ] as const;
 
 /**
- * Cmd-K: jump to a live session (here or on a peer), a page, a project's Git graph or Docs, or
+ * Cmd-K: jump to a live session (here or on a peer), a ticket (once typed), a page, a project's Git graph or Docs, or
  * start a ticket or a session. A combobox over a listbox: the field keeps focus, ↑↓ move the
  * active row, Enter picks it, Escape closes. Mounted only while open, so each opening starts blank.
  */
@@ -68,7 +69,7 @@ export function CommandPalette({ onClose, onPick }: Props) {
         className="top-[15%] max-h-[70dvh] translate-y-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden p-0 sm:max-w-xl"
       >
         <DialogTitle className="sr-only">Go to</DialogTitle>
-        <DialogDescription className="sr-only">Sessions, pages and projects; type to narrow them.</DialogDescription>
+        <DialogDescription className="sr-only">Sessions, pages and projects; type to find a ticket too.</DialogDescription>
         <div className="flex items-center gap-2 border-b px-3">
           <Search size={16} className="shrink-0 text-muted-foreground" />
           <input
@@ -78,7 +79,7 @@ export function CommandPalette({ onClose, onPick }: Props) {
             aria-controls="palette-list"
             aria-activedescendant={shown[current] ? `palette-${current}` : undefined}
             aria-label="Go to"
-            placeholder="Go to a session, page or project…"
+            placeholder="Go to a session, ticket, page or project…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);

@@ -3,12 +3,13 @@ import { ChevronRight } from "lucide-react";
 import type { SessionMeta, TicketSummary } from "@mojito/shared";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { TODO_CAP, type BoardSection, type DeskColumn, type RailRow } from "@/lib/board";
+import { CAPPED_COLUMNS, TODO_CAP, type BoardSection, type DeskColumn, type RailRow } from "@/lib/board";
 import { cn } from "@/lib/utils";
 import { BoardTicketCard } from "./BoardTicketCard";
 import { ProjectRail } from "./ProjectRail";
 import { EndedSessions } from "./EndedSessions";
 import { LooseSessionRow } from "./LooseSessionRow";
+import { SECTION_HEADING, SUBHEADING } from "./styles";
 
 const EMPTY: Record<string, string> = {
   Todo: "Nothing to do.",
@@ -77,13 +78,10 @@ export function Desk({
   );
 
   return (
-    <div
-      className={cn(
-        "grid-cols-[14rem_minmax(0,1fr)] items-start gap-x-6 gap-y-8",
-        className,
-      )}
-    >
-      <div className={cn("row-span-4 -ml-2", STICKY)}>
+    // Two columns: the rail, and one flex column for the rest — a grid row per part left a 32px
+    // gap above the columns whenever the sessions strip was empty.
+    <div className={cn("grid-cols-[14rem_minmax(0,1fr)] items-start gap-x-6", className)}>
+      <div className={cn("-ml-2", STICKY)}>
         <ProjectRail
           rows={rail}
           selected={selectedProjects}
@@ -93,10 +91,10 @@ export function Desk({
         />
       </div>
 
-      {/* An empty column keeps its place (the columns read as one workflow) at half the width. */}
+      <div className="flex min-w-0 flex-col gap-8">
       {loose.live.length > 0 && (
-        <section aria-labelledby="desk-sessions" className="col-start-2 row-start-1 flex flex-col gap-2">
-          <h2 id="desk-sessions" className="flex items-center gap-1.5 px-1 text-sm font-semibold">
+        <section aria-labelledby="desk-sessions" className="flex flex-col gap-2">
+          <h2 id="desk-sessions" className={SECTION_HEADING}>
             Sessions <span className="font-normal text-muted-foreground tabular-nums">{loose.live.length}</span>
           </h2>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-2">
@@ -107,8 +105,9 @@ export function Desk({
         </section>
       )}
 
+      {/* An empty column keeps its place (the columns read as one workflow) at half the width. */}
       <div
-        className="col-start-2 row-start-2 grid items-start gap-3"
+        className="grid items-start gap-3"
         style={{ gridTemplateColumns: columns.map((c) => (c.count > 0 ? "minmax(0,1fr)" : "minmax(0,0.5fr)")).join(" ") }}
       >
         {columns.map((column) => (
@@ -125,18 +124,18 @@ export function Desk({
               <p className="px-1 pb-1 text-xs text-muted-foreground">{EMPTY[column.status] ?? "Nothing here."}</p>
             )}
             {column.groups.map((group) => {
-              const capped = capTodo && column.status === "Todo" && !uncapped.has(group.project);
+              const capped = capTodo && CAPPED_COLUMNS.has(column.status) && !uncapped.has(`${column.status}/${group.project}`);
               const shown = capped ? group.tickets.slice(0, TODO_CAP) : group.tickets;
               const more = group.tickets.length - shown.length;
               return (
                 <section key={group.project} aria-label={`${column.status} in ${group.project}`} className="flex flex-col gap-2">
-                  <h3 className="truncate px-1 text-xs font-medium text-muted-foreground">{group.project}</h3>
+                  <h3 className={SUBHEADING}>{group.project}</h3>
                   {/* "Other" gathers several statuses: there the badge still says which. */}
                   <ul className="flex flex-col gap-2">{shown.map((t) => card(t, column.status === "Other"))}</ul>
                   {more > 0 && (
                     <button
                       type="button"
-                      onClick={() => setUncapped((prev) => new Set(prev).add(group.project))}
+                      onClick={() => setUncapped((prev) => new Set(prev).add(`${column.status}/${group.project}`))}
                       className="self-start rounded-sm px-1 text-xs font-medium text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
                     >
                       Show {more} more
@@ -150,11 +149,7 @@ export function Desk({
       </div>
 
       {backlogCount > 0 && (
-        <Collapsible
-          key={String(backlogOpen)}
-          defaultOpen={backlogOpen}
-          className="group/backlog col-start-2 row-start-3"
-        >
+        <Collapsible key={String(backlogOpen)} defaultOpen={backlogOpen} className="group/backlog">
           <CollapsibleTrigger className="flex items-center gap-1 rounded-sm py-1 text-sm font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
             <ChevronRight size={16} className="transition-transform group-data-[state=open]/backlog:rotate-90" />
             Backlog <span className="font-normal text-muted-foreground tabular-nums">{backlogCount}</span>
@@ -162,7 +157,7 @@ export function Desk({
           <CollapsibleContent className="flex flex-col gap-4 pt-3">
             {backlog.map((s) => (
               <section key={s.project} aria-label={`Backlog in ${s.project}`} className="flex flex-col gap-2">
-                <h3 className="text-xs font-medium text-muted-foreground">{s.project}</h3>
+                <h3 className={SUBHEADING}>{s.project}</h3>
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2">
                   {s.backlog.map((t) => card(t, false))}
                 </ul>
@@ -173,10 +168,11 @@ export function Desk({
       )}
 
       {loose.ended.length > 0 && (
-        <div className="col-start-2 row-start-4 max-w-xl">
+        <div className="max-w-xl">
           <EndedSessions ended={loose.ended} label="Ended sessions" compact groupByProject />
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -78,6 +78,30 @@ describe("LinearClient.listOpenIssues", () => {
     expect(calls[0].body.query).not.toContain("project:");
   });
 
+  // A board cut at the first page silently dropped tickets (39 of a project's 44 shown).
+  it("reads every page through the cursor, keeping the project scope on each", async () => {
+    const { fetchImpl, calls } = seq([
+      { issues: { nodes: [{ identifier: "A-1" }], pageInfo: { hasNextPage: true, endCursor: "c1" } } },
+      { issues: { nodes: [{ identifier: "A-2" }], pageInfo: { hasNextPage: true, endCursor: "c2" } } },
+      { issues: { nodes: [{ identifier: "A-3" }], pageInfo: { hasNextPage: false, endCursor: "c3" } } },
+    ]);
+    const items = await new LinearClient("key", fetchImpl).listOpenIssues(["Web"]);
+    expect(items.map((i) => i.identifier)).toEqual(["A-1", "A-2", "A-3"]);
+    expect(calls.map((c) => c.body.variables)).toEqual([
+      { projects: ["Web"] },
+      { projects: ["Web"], after: "c1" },
+      { projects: ["Web"], after: "c2" },
+    ]);
+    expect(calls[0].body.query).toContain("pageInfo { hasNextPage endCursor }");
+  });
+
+  it("stops after a bounded number of pages when the cursor never ends", async () => {
+    const endless = { issues: { nodes: [], pageInfo: { hasNextPage: true, endCursor: "again" } } };
+    const { fetchImpl, calls } = seq(Array.from({ length: 50 }, () => endless));
+    await new LinearClient("key", fetchImpl).listOpenIssues([]);
+    expect(calls).toHaveLength(20);
+  });
+
   it("defaults missing fields and sorts by project then identifier", async () => {
     const { fetchImpl } = seq([
       {

@@ -2,7 +2,21 @@
  * The app's single-key shortcuts and Cmd-K, decided from the key event alone (the hook adds the
  * page's own state: an open dialog or menu owns the keyboard). `/` is the board's search's own.
  */
-export type Shortcut = "palette" | "new-ticket" | "new-session" | "next-card" | "previous-card";
+export type Shortcut = "palette" | "new-ticket" | "new-session" | "next-card" | "previous-card" | "help";
+
+/** Every key the app answers, for the `?` list: the one place a shortcut is documented for the human. */
+export const SHORTCUT_LIST: readonly { keys: string[]; label: string }[] = [
+  { keys: ["⌘", "K"], label: "Go to a session, ticket, page or project" },
+  { keys: ["N"], label: "New ticket" },
+  { keys: ["S"], label: "New session" },
+  { keys: ["J"], label: "Next card" },
+  { keys: ["K"], label: "Previous card" },
+  { keys: ["Enter"], label: "Open the focused card" },
+  { keys: ["/"], label: "Search the board" },
+  { keys: ["⌘", "Enter"], label: "Launch, in a ticket's sheet" },
+  { keys: ["Esc"], label: "Close a sheet, leave the search" },
+  { keys: ["?"], label: "This list" },
+];
 
 export interface KeyLike {
   key: string;
@@ -13,7 +27,7 @@ export interface KeyLike {
   editable: boolean;
 }
 
-const SINGLE: Record<string, Shortcut> = { n: "new-ticket", s: "new-session", j: "next-card", k: "previous-card" };
+const SINGLE: Record<string, Shortcut> = { n: "new-ticket", s: "new-session", j: "next-card", k: "previous-card", "?": "help" };
 
 export function shortcutFor(e: KeyLike): Shortcut | null {
   const k = e.key.toLowerCase();

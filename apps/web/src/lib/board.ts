@@ -19,8 +19,8 @@ export interface BoardSection {
   backlogOpen: boolean;
   /**
    * Sessions with no ticket card to hang off, newest first: free sessions, and ticket sessions
-   * whose ticket is not on the board (Done, Canceled, moved to another project, past the
-   * query's first 100). A live tmux must never vanish from the board just because Linear
+   * whose ticket is not on the board (Done, Canceled, moved to another project, unmapped).
+   * A live tmux must never vanish from the board just because Linear
    * stopped listing its ticket.
    */
   loose: SessionMeta[];
@@ -100,7 +100,8 @@ export function groupBoard(
  * labels (by exact name), opens Backlog, and hides loose sessions, which have no labels. `live`
  * keeps the tickets with a live session among `sessions` — this instance's and the peers' (RIC-617:
  * a ticket running on another machine is active too) — and the live loose sessions. `q` matches
- * ticket identifier, title and labels, and loose sessions by ticket, id or kind. A section left
+ * ticket identifier, title and labels, and loose sessions by what their row shows — ticket, name
+ * (`/rename`'s or claude's), project — and by id or kind. A section left
  * empty is dropped once a status, label, search or `live` filter narrows the board (it holds no
  * match); with none, an empty project stays, as in `groupBoard`, and so does one a project
  * filter selects.
@@ -118,7 +119,8 @@ export function filterBoard(sections: BoardSection[], f: BoardFilters, sessions:
     (!f.live || liveTickets.has(t.identifier)) &&
     (q === "" || has(t.identifier) || has(t.title) || t.labels.some(has));
   const sessionMatches = (s: SessionMeta) =>
-    (!f.live || s.state !== "ended") && (q === "" || has(s.ticket ?? "") || has(s.id) || has(s.kind));
+    (!f.live || s.state !== "ended") &&
+    (q === "" || [s.ticket ?? "", s.title ?? "", s.project ?? "General", s.id, s.kind].some(has));
   const backlogShown = !hasStatus || f.statuses.includes("Backlog");
   const narrowed = hasStatus || hasPriority || hasLabel || f.live || q !== "";
 
@@ -241,12 +243,49 @@ export function byProject(sessions: SessionMeta[]): SessionGroup[] {
     .filter((g) => g.sessions.length > 0);
 }
 
-/** How many cards a Todo group shows before "Show N more". */
+/** How many cards a capped group (Todo, and In Review on the desk) shows before "Show N more". */
 export const TODO_CAP = 5;
 
-/** Whether Todo groups are capped: on a plain board only — a search, priority, label or `live` filter must never hide a match. */
+/**
+ * The desk's columns whose project groups are capped: Todo (the queue) and In Review (the
+ * human's, where one project's fourteen cards pushed every other group off the screen).
+ */
+export const CAPPED_COLUMNS: ReadonlySet<string> = new Set(["Todo", "In Review"]);
+
+/** Whether groups are capped: on a plain board only — a search, priority, label or `live` filter must never hide a match. */
 export const capsTodo = (f: BoardFilters): boolean =>
   f.q.trim() === "" && f.priorities.length === 0 && f.labels.length === 0 && !f.live;
+
+/**
+ * A list section's active tickets with its Todo capped (`active` is in `STATUS_ORDER`, so Todo
+ * comes last): every In Review and In Progress card, the first `cap` Todo ones, and how many
+ * more there are. On a phone forty Todo cards stood between a project and the next one.
+ */
+export function capActive(active: TicketSummary[], cap: number): { shown: TicketSummary[]; more: number } {
+  const todo = active.filter((t) => t.statusName === "Todo");
+  if (todo.length <= cap) return { shown: active, more: 0 };
+  const hidden = new Set(todo.slice(cap));
+  return { shown: active.filter((t) => !hidden.has(t)), more: hidden.size };
+}
+
+/** Whether a section holds nothing to show: no ticket, no loose session. */
+export const isEmptySection = (s: BoardSection): boolean => s.active.length + s.backlog.length + s.loose.length === 0;
+
+/**
+ * The list's sections split for a phone: those holding something, in board order, and the empty
+ * projects, which fold into one line instead of a header each.
+ */
+export function splitQuiet(sections: BoardSection[]): { busy: BoardSection[]; quiet: BoardSection[] } {
+  return { busy: sections.filter((s) => !isEmptySection(s)), quiet: sections.filter(isEmptySection) };
+}
+
+/**
+ * The banner for a refetch that failed while the board keeps its last data: what failed, and
+ * since when the board is unchanged (`at`, the last good read, 0 for unknown).
+ */
+export function refreshBanner(message: string, at: number): string {
+  return at > 0 ? `Refresh failed: ${message}. Showing data from ${clock(at)}.` : `Refresh failed: ${message}.`;
+}
 
 /** The ticket's live session if it has one, else the most recent one; `null` when it never had any. */
 export function sessionForTicket(sessions: SessionMeta[], identifier: string): SessionMeta | null {

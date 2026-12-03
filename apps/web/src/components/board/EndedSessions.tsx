@@ -9,6 +9,7 @@ import { byProject } from "@/lib/board";
 import { qk } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 import { LooseSessionRow } from "./LooseSessionRow";
+import { SECTION_HEADING, SUBHEADING } from "./styles";
 
 /** How long "Remove all" waits for the confirming second tap. */
 const CONFIRM_MS = 4000;
@@ -66,10 +67,16 @@ export function EndedSessions({
   return (
     <section aria-label={label} className="flex flex-col gap-2">
       <header className="flex items-center gap-2 pt-1">
-        {/* In the desk's Sessions list it reads as one of its state headings. */}
-        <h3 className={cn("flex-1 text-xs text-muted-foreground", groupByProject ? "px-1 font-semibold tracking-wide uppercase" : "font-medium")}>
-          Ended <span className="tabular-nums">{ended.length}</span>
-        </h3>
+        {/* On the desk a part of its own, headed like Sessions and Backlog; in a project, like its Backlog. */}
+        {groupByProject ? (
+          <h3 className={cn(SECTION_HEADING, "flex-1")}>
+            Ended <span className="font-normal text-muted-foreground tabular-nums">{ended.length}</span>
+          </h3>
+        ) : (
+          <h3 className="flex-1 text-xs font-medium text-muted-foreground">
+            Ended <span className="tabular-nums">{ended.length}</span>
+          </h3>
+        )}
         <Button
           variant={confirming ? "destructive" : "ghost"}
           size="sm"
@@ -84,7 +91,7 @@ export function EndedSessions({
       {groupByProject ? (
         byProject(ended).map((group) => (
           <section key={group.project ?? ""} aria-label={`Ended in ${group.project ?? "General"}`} className="flex flex-col gap-2">
-            <h4 className="truncate px-1 text-sm font-semibold">{group.project ?? "General"}</h4>
+            <h4 className={SUBHEADING}>{group.project ?? "General"}</h4>
             {rows(group.sessions)}
           </section>
         ))

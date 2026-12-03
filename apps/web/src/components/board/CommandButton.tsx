@@ -39,7 +39,8 @@ export function CommandButton({ project, command, onRun }: { project: string; co
       {badge && (
         <span
           aria-hidden
-          className="bg-primary text-primary-foreground pointer-events-none absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-medium tabular-nums"
+          // Neutral: a count of worktrees is no primary action, and lime is never a state.
+          className="pointer-events-none absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full border border-background bg-secondary px-1 text-xs leading-none font-medium text-secondary-foreground tabular-nums"
         >
           {badge}
         </span>

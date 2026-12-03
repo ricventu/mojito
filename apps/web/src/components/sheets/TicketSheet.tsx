@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, FileText, GitGraph, Play, RotateCcw, SquareTerminal } from "lucide-react";
+import { Check, FileText, GitGraph, Play, RotateCcw, SquareTerminal, TriangleAlert } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { PRIORITIES, type PeersAnswer, type PeerSnapshot, type SessionMeta, type Settings, type TicketSummary } from "@mojito/shared";
@@ -25,7 +25,8 @@ import { canResume } from "@/lib/endReason";
 import { gitHref } from "@/lib/git/url";
 import { sessionHref } from "@/lib/host";
 import { launchErrorAction, launchOptions, withLaunched, type LaunchPicks } from "@/lib/launch";
-import { launchHosts, peerSessionForTicket, withPeerSession } from "@/lib/peers";
+import { confirmTap } from "@/lib/confirmTap";
+import { launchHosts, offlineRisk, peerSessionForTicket, withPeerSession } from "@/lib/peers";
 import { priorityInfo, settledPick, ticketPriority } from "@/lib/priority";
 import { qk } from "@/lib/queryKeys";
 import { safeHref } from "@/lib/url";
@@ -202,6 +203,15 @@ function LaunchForm({
   const hosts = launchHosts(ticket, peers.data?.self ?? "", peers.data?.peers ?? []);
   // A peer that went offline (or stopped mapping the project) since it was picked falls back here.
   const host = hosts.find((h) => h.name === hostName) ?? hosts[0];
+  // In Progress with a peer offline: its agent may still be at work there, out of sight. Launch
+  // then takes two taps (`confirmTap`: never a double click), as the guarded actions do.
+  const risk = offlineRisk({ statusName: status }, peers.data?.peers ?? []);
+  const [armedAt, setArmedAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (armedAt === null) return;
+    const timer = setTimeout(() => setArmedAt(null), ARM_MS);
+    return () => clearTimeout(timer);
+  }, [armedAt]);
 
   // The sheet closes onto the board: the session goes into the cache, so its card shows the live
   // state at once, ahead of the refetch and the events.
@@ -236,8 +246,42 @@ function LaunchForm({
     },
   });
 
+  const go = () => {
+    if (launch.isPending) return;
+    if (risk.length > 0) {
+      const tap = confirmTap(armedAt, Date.now());
+      if (tap === "arm") setArmedAt(Date.now());
+      if (tap !== "confirm") return;
+      setArmedAt(null);
+    }
+    launch.mutate({ peer: host.peer });
+  };
+  // Mod-Enter launches from anywhere in the sheet: the keyboard's way past the form.
+  const goRef = useRef(go);
+  goRef.current = go;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.repeat) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target?.closest(`[${TICKET_SHEET_ATTRIBUTE}]`) && target !== document.body) return;
+      e.preventDefault();
+      goRef.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   return (
     <div className="flex flex-col gap-4">
+      {risk.length > 0 && (
+        <div role="status" className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+          <TriangleAlert size={16} className="mt-0.5 shrink-0 text-warning" />
+          <span>
+            {ticket.identifier} is In Progress and {risk.join(", ")} {risk.length === 1 ? "is" : "are"} offline: its
+            session may still be running there. Launching here would start a second agent.
+          </span>
+        </div>
+      )}
       {hosts.length > 1 && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="ticket-host">Run on</Label>
@@ -266,8 +310,12 @@ function LaunchForm({
         <Label htmlFor="ticket-worktree">Work in a worktree</Label>
         <Switch id="ticket-worktree" checked={worktree} onCheckedChange={setWorktree} />
       </div>
-      <Button disabled={launch.isPending} onClick={() => launch.mutate({ peer: host.peer })}>
-        <Play size={16} /> {launch.isPending ? "Launching…" : "Launch"}
+      <Button variant={risk.length > 0 ? "outline" : "default"} disabled={launch.isPending} onClick={go} className="relative">
+        <Play size={16} />
+        {launch.isPending ? "Launching…" : armedAt !== null ? "Tap again to launch" : risk.length > 0 ? "Launch anyway" : "Launch"}
+        <kbd className="absolute right-3 hidden font-mono text-xs opacity-70 pointer-fine:inline" aria-hidden>
+          ⌘↵
+        </kbd>
       </Button>
     </div>
   );
@@ -387,6 +435,12 @@ interface Props {
 /** What the inspector lets through without closing: picking another card switches it instead. */
 export const TICKET_CARD_ATTRIBUTE = "data-ticket-card";
 
+/** Marks the sheet's content: Mod-Enter launches only from inside it (or with nothing focused). */
+const TICKET_SHEET_ATTRIBUTE = "data-ticket-sheet";
+
+/** How long a guarded Launch waits for its second tap. */
+const ARM_MS = 4000;
+
 /**
  * The ticket's detail sheet: its status in the header, then either its live session or the form
  * that starts one. A bottom sheet on a phone, a centred dialog from `sm`, and from `lg` an
@@ -398,6 +452,7 @@ export function TicketSheet({ ticket, onClose }: Props) {
   return (
     <Sheet open modal={!inspector} onOpenChange={(open) => !open && onClose()}>
       <SheetContent
+        {...{ [TICKET_SHEET_ATTRIBUTE]: "" }}
         side="bottom"
         className={cn(SHEET_CONTENT_CLASS, INSPECTOR_ON_DESKTOP_CLASS, "outline-none")}
         // Focus the sheet itself, not its first control: a ring on the priority pill read as a selection.

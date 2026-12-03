@@ -104,18 +104,25 @@ function ProjectRailRow({
             <span className="sr-only">, a session needs you</span>
           </span>
         )}
-        {/* The status pills' own tints, smaller: a count reads as its column without a legend. */}
-        <span title={summary} className="flex shrink-0 items-center gap-1">
+        {/* Three fixed slots in the desk's column order, a muted dot for none: a count reads as
+            its column by place, not by tint alone, and the slots line up down the rail. */}
+        <span title={summary} className="grid shrink-0 grid-cols-3 gap-1">
           <span className="sr-only">, {summary}</span>
-          {COUNTS.filter((c) => row[c.key] > 0).map((c) => (
-            <span
-              key={c.key}
-              aria-hidden
-              className={cn("rounded-full px-1.5 text-xs leading-5 font-medium tabular-nums", statusClass(c.status))}
-            >
-              {row[c.key]}
-            </span>
-          ))}
+          {COUNTS.map((c) =>
+            row[c.key] > 0 ? (
+              <span
+                key={c.key}
+                aria-hidden
+                className={cn("min-w-6 rounded-full px-1.5 text-center text-xs leading-5 font-medium tabular-nums", statusClass(c.status))}
+              >
+                {row[c.key]}
+              </span>
+            ) : (
+              <span key={c.key} aria-hidden className="min-w-6 text-center text-xs leading-5 text-muted-foreground">
+                ·
+              </span>
+            ),
+          )}
         </span>
       </button>
       <ProjectMenu

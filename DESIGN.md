@@ -332,18 +332,23 @@ Precise and quiet: compact, medium weight, colour only where it means something.
 
 ### Chips
 - **State pill** (`StateBadge`): outline, the state's text tone ("Running", "Starting", "Idle" in
-  Readout Grey, "Ended" struck through). "Needs you" adds a 15% amber fill and a 50% amber border.
-  An abnormal end is red with its reason. With peers the host follows, muted: `Running · mac`.
-- **Status pill** (`StatusBadge`): filled — violet In Review, blue In Progress, Raised Grey
-  otherwise. Filled so a status never reads as a label or a state.
+  Readout Grey, "Ended" in Readout Grey with a dashed outline). "Needs you" adds a 15% amber fill and a 50% amber border.
+  An abnormal end is red with its reason. With peers the host follows, muted: `Running · mac`,
+  and this machine is `here`.
+- **Status pill** (`StatusBadge`): filled — violet In Review, blue In Progress (the `review` and
+  `progress` tokens), Raised Grey otherwise. Filled so a status never reads as a label or a state.
 - **Label pill:** outline, with Linear's colour as a dot inside.
 - **Favourite chip:** lime when active; tapping the active one clears it.
-- **Rail counts:** tiny status-tinted pills with tabular figures.
+- **Rail counts:** status-tinted pills with tabular figures in three fixed slots (Todo, In Progress,
+  In Review), a muted `·` for none.
+- **Task pill:** neutral outline with a glyph (spinner, check); only Failed is red.
+- **Count badge** (Clean's worktrees): Raised Grey, 12px figures, never lime.
+- **Banner:** Panel Grey with a hairline border; the warning tone on its icon only, never an amber fill.
 
 ### Cards / Containers
 - **Ticket card:** 10px radius, Panel Grey, hairline border, 12px padding. A top row (priority
-  bars, mono id linking to Linear, an inline Done on In Review), the title in Body Strong, then a
-  wrap of pills. Waiting: amber border. Selected: 2px lime ring. The whole body is one tap target.
+  bars, mono id linking to Linear; at its right the session's state pill, then an inline Done on
+  In Review), the title in Body Strong clamped to three lines, then a wrap of status and label pills. Waiting: amber border. Selected: 2px lime ring. The whole body is one tap target.
 - **Settings cards:** shadcn cards, 14px radius, 24px padding, title as a real `h2`.
 - **Host band:** Raised Grey, 36px, uppercase Band type, sticky so the host is always on screen. No
   status dot (a dot always means a session); an offline peer is the band alone, dimmed.
@@ -357,10 +362,14 @@ Precise and quiet: compact, medium weight, colour only where it means something.
 
 ### Navigation
 - **Session sidebar:** sessions grouped by host band, then project, newest first, each row a link
-  with its state dot; docked 18rem from 1024px, an overlay sheet below.
+  with its state dot. A project is a block: a 14px semibold heading with its count, no icon, its rows indented under it, a hairline between projects; docked 18rem from 1024px, an overlay sheet below.
 - **Projects rail (desk):** project names that toggle the filter (selected: Lime Wash), counts,
   a waiting dot, and a ⋯ menu always in its own slot. Nothing appears on hover.
-- **Command palette:** Cmd-K; live sessions with their state dots, then actions and pages.
+- **Command palette:** Cmd-K; live sessions with their state dots, then (once typed) tickets, then
+  actions and pages. `?` lists every shortcut.
+- **Board toolbar:** host, filters, the waiting pill (every host's), + Ticket, Session and a ⋮
+  menu (Services, Schedules, Settings, shortcuts). Solid background, no blur. Below `sm` the
+  actions move to a bar on the bottom edge.
 
 ### Terminal (signature)
 The black well of the room: xterm at 13px system mono on Terminal Black, the same in both themes,

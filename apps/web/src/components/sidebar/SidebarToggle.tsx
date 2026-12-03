@@ -6,7 +6,7 @@ import { waitingPeers } from "@/lib/peers";
 
 /**
  * The session sidebar's button, in every page's header. An amber dot says a session on another
- * instance is asking for input — the board's waiting pill only counts this one's.
+ * instance is asking for input — off the board there is no waiting pill to say it.
  */
 export function SidebarToggle() {
   const sidebar = useAppSidebar();

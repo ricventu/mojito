@@ -115,7 +115,7 @@ export function FilterBar({ filters, setFilters }: Props) {
         <Input
           ref={input}
           type="search"
-          aria-label="Search tickets"
+          aria-label="Search the board"
           aria-keyshortcuts="/"
           placeholder="Search"
           value={draft}
@@ -149,7 +149,7 @@ export function FilterBar({ filters, setFilters }: Props) {
         )}
       </div>
       {!expanded && (
-        <Button variant="ghost" size="icon-sm" className="shrink-0 @5xl/toolbar:hidden" aria-label="Search tickets" onClick={focusSearch}>
+        <Button variant="ghost" size="icon-sm" className="shrink-0 @5xl/toolbar:hidden" aria-label="Search the board" onClick={focusSearch}>
           <Search size={16} />
         </Button>
       )}
