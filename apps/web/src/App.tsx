@@ -26,6 +26,11 @@ export function App() {
       <TokenGate>
         <Live />
       </TokenGate>
+      {/* The status bar's own colour. An installed iOS app draws under the status bar and blurs
+          what is there, unless a fixed opaque box spans the top: WebKit then paints the bar in that
+          box's colour (ios-pwa-top-blur). Every page, the token gate too; 0 tall without an inset.
+          Under the modal overlays (z-50), which dim it with the page. */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--sat)] bg-background" />
       <Toaster />
     </QueryClientProvider>
   );

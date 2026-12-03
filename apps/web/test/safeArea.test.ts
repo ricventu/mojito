@@ -2,9 +2,10 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The app is full-bleed — `viewport-fit=cover` and Apple's `black-translucent` status bar
-// — so the layout viewport is the whole screen and the clock and the home indicator sit
-// *over* it. Any surface that touches an edge and does not pay the matching inset has its
+// The app is full-bleed — `viewport-fit=cover` — so the layout viewport reaches the edges and
+// the home indicator (in Safari, and in landscape the notch) sit *over* it; in the installed
+// app too the page draws under the status bar (App.tsx fills it). Any surface that touches an
+// edge and does not pay the matching inset has its
 // content under the system UI (RIC-257: the toolbar and the terminal header on an
 // iPhone 11). It is invisible on a desktop and in the node-only test setup alike, so
 // nothing else in the tree would notice it going away: hence a test over the real files.
@@ -20,8 +21,12 @@ describe("viewport", () => {
     expect(html).toContain("viewport-fit=cover");
   });
 
-  it("uses the translucent status bar", () => {
-    expect(html).toContain("black-translucent");
+  // iOS 26 sizes an installed app with `black-translucent` one status bar short and paints nothing
+  // below (measured: inner 848 of a 896 pt screen, `fixed; bottom: 0` at 848) and hazes the top.
+  // An opaque status bar puts the web view below it, to the bottom edge.
+  it("does not use the translucent status bar", () => {
+    expect(html).not.toContain("black-translucent");
+    expect(html).toContain('name="apple-mobile-web-app-status-bar-style"');
   });
 });
 
