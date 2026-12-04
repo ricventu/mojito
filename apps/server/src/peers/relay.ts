@@ -17,6 +17,10 @@ const ALLOWED: { method: string; pattern: string[] }[] = [
   { method: "POST", pattern: ["schedules"] },
   { method: "POST", pattern: ["schedules", ":id"] },
   { method: "POST", pattern: ["schedules", ":id", "remove"] },
+  // A session's notes: list, add, remove (a POST, as the schedules'); the peer validates ids and bodies.
+  { method: "GET", pattern: ["sessions", ":id", "notes"] },
+  { method: "POST", pattern: ["sessions", ":id", "notes"] },
+  { method: "POST", pattern: ["sessions", ":id", "notes", ":noteId", "remove"] },
   // A command run from this client's sheet (RIC-622): the body carries the command itself.
   { method: "POST", pattern: ["projects", ":project", "commands", ":id", "run"] },
   { method: "POST", pattern: ["sessions", ":id", "images"] },

@@ -128,6 +128,18 @@ describe("DELETE /api/sessions/:id", () => {
       expect(removeFile).toHaveBeenCalledWith("/state/images/mj-RIC-1");
     });
 
+    it("deletes the session's notes with it, and only its own", async () => {
+      const { req, sessions, notes } = setup();
+      sessions.insert(meta({ state: "ended" }));
+      sessions.insert(meta({ id: "mj-RIC-2", ticket: "RIC-2", state: "ended" }));
+      for (const [i, sessionId] of ["mj-RIC-1", "mj-RIC-2"].entries()) {
+        notes.insert({ id: `note-0000000${i}`, sessionId, kind: "text", text: "n", createdAt: "2026-01-01T00:00:00.000Z" });
+      }
+      await req("/api/sessions/mj-RIC-1", { method: "DELETE" });
+      expect(notes.list("mj-RIC-1")).toEqual([]);
+      expect(notes.list("mj-RIC-2")).toHaveLength(1);
+    });
+
     it("still removes the row and the images when the hook file cannot be deleted", async () => {
       const { req, sessions, removeFile } = setup();
       sessions.insert(meta({ state: "ended" }));

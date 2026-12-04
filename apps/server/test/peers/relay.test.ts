@@ -20,6 +20,16 @@ describe("matchRelay", () => {
     expect(matchRelay("POST", ["projects", "Web", "commands", "cmd-a1b2c3", "run"])).toBe("/api/projects/Web/commands/cmd-a1b2c3/run");
   });
 
+  it("relays a session's notes: list, add, remove — and nothing else under them", () => {
+    expect(matchRelay("GET", ["sessions", "mj-a", "notes"])).toBe("/api/sessions/mj-a/notes");
+    expect(matchRelay("POST", ["sessions", "mj-a", "notes"])).toBe("/api/sessions/mj-a/notes");
+    expect(matchRelay("POST", ["sessions", "mj-a", "notes", "note-0a1b2c3d", "remove"])).toBe(
+      "/api/sessions/mj-a/notes/note-0a1b2c3d/remove",
+    );
+    expect(matchRelay("GET", ["sessions", "mj-a", "notes", "note-0a1b2c3d", "remove"])).toBeNull();
+    expect(matchRelay("POST", ["sessions", "mj-a", "notes", "x", "remove", "y"])).toBeNull();
+  });
+
   it("relays a command sync", () => {
     expect(matchRelay("POST", ["commands", "sync"])).toBe("/api/commands/sync");
     expect(matchRelay("PUT", ["settings"])).toBeNull();

@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { MojitoEvent, SessionMeta } from "@mojito/shared";
 import type { ServerConfig } from "../../src/config";
 import { openDb } from "../../src/db/db";
+import { NotesRepo } from "../../src/db/notes";
 import { ProjectsRepo } from "../../src/db/projects";
 import { SchedulesRepo } from "../../src/db/schedules";
 import { SessionsRepo } from "../../src/db/sessions";
@@ -52,6 +53,7 @@ export function setup(over: Partial<AppDeps> = {}) {
   const sessions = new SessionsRepo(db);
   const tasks = new TasksRepo(db);
   const schedules = new SchedulesRepo(db);
+  const notes = new NotesRepo(db);
   const bus = new EventBus();
   const events: MojitoEvent[] = [];
   bus.subscribe((e) => events.push(e));
@@ -92,6 +94,7 @@ export function setup(over: Partial<AppDeps> = {}) {
     sessions,
     tasks,
     schedules,
+    notes,
     bus,
     linear,
     tickets,
@@ -116,5 +119,5 @@ export function setup(over: Partial<AppDeps> = {}) {
       ...(init.json !== undefined ? { body: JSON.stringify(init.json) } : {}),
     });
 
-  return { app, req, deps, db, projects, settings, sessions, tasks, bus, events, linear, tickets, refresh, launch, taskQueue, exists, removeFile };
+  return { app, req, deps, db, projects, settings, sessions, tasks, notes, bus, events, linear, tickets, refresh, launch, taskQueue, exists, removeFile };
 }

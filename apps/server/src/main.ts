@@ -7,6 +7,7 @@ import { WebSocketServer } from "ws";
 import { REPO_ROOT, loadConfig, loadEnvFile } from "./config";
 import { openDb } from "./db/db";
 import { ProjectsRepo } from "./db/projects";
+import { NotesRepo } from "./db/notes";
 import { SchedulesRepo } from "./db/schedules";
 import { SessionsRepo } from "./db/sessions";
 import { SettingsRepo } from "./db/settings";
@@ -51,6 +52,7 @@ async function main(): Promise<void> {
   const sessions = new SessionsRepo(db);
   const tasks = new TasksRepo(db);
   const schedules = new SchedulesRepo(db);
+  const notes = new NotesRepo(db);
 
   tasks.failInterrupted(Date.now());
 
@@ -112,6 +114,7 @@ async function main(): Promise<void> {
     sessions,
     tasks,
     schedules,
+    notes,
     bus,
     linear,
     tickets,
