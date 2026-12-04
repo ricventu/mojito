@@ -96,9 +96,13 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
       // tmux (links.ts).
       const links = term.registerLinkProvider(
         terminalLinkProvider(term, () => ({
-          openUrl: (url) => window.open(url, "_blank", "noopener,noreferrer"),
-          openDoc: openDocRef.current,
-          openImage: openImageRef.current,
+          docs: !!openDocRef.current,
+          images: !!openImageRef.current,
+          pick: (link) => {
+            if (link.kind === "url") window.open(link.text, "_blank", "noopener,noreferrer");
+            else if (link.kind === "doc") openDocRef.current?.(link.text);
+            else openImageRef.current?.(link.text);
+          },
         })),
       );
       term.open(el);

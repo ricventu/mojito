@@ -77,3 +77,12 @@ export const scheduleKeys = {
   all: ["schedules"] as const,
   list: (host: string | null) => ["schedules", host ?? ""] as const,
 };
+
+/**
+ * A session's notes, per host. Outside `qk` like `commandKeys`: a small list, re-read by its own
+ * event and when the panel opens, so the reconnect sweep would only add a read.
+ */
+export const noteKeys = {
+  all: ["notes"] as const,
+  list: (host: string | null, sessionId: string) => ["notes", host ?? "", sessionId] as const,
+};

@@ -240,11 +240,19 @@ export function cellOfChar(line: CellLine, char: number): number {
   return Math.max(line.length - 1, 0);
 }
 
-/** What a tapped link does: a URL opens out of the app; a doc or an image path only when its opener is given. */
+/** A tapped link and where on the screen it was tapped (for a menu to open there). */
+export interface PickedLink {
+  kind: "url" | "doc" | "image";
+  text: string;
+  x: number;
+  y: number;
+}
+
+/** `docs`/`images`: whether a `.md` / image path is a link at all; `pick` is what a tap does. */
 export interface LinkHandlers {
-  openUrl(url: string): void;
-  openDoc?(path: string): void;
-  openImage?(path: string): void;
+  docs: boolean;
+  images: boolean;
+  pick(link: PickedLink): void;
 }
 
 /**
@@ -258,8 +266,8 @@ export function terminalLinkProvider(term: Terminal, handlers: () => LinkHandler
       const buffer = term.buffer.active;
       const getRow = (row: number) => buffer.getLine(row)?.translateToString(false);
       const links: ILink[] = [];
-      const { openDoc, openImage } = handlers();
-      for (const found of findLinks(y - 1, getRow, term.cols, { docs: !!openDoc, images: !!openImage })) {
+      const { docs, images } = handlers();
+      for (const found of findLinks(y - 1, getRow, term.cols, { docs, images })) {
         const first = buffer.getLine(found.start.row);
         const last = buffer.getLine(found.end.row);
         if (!first || !last) continue;
@@ -269,11 +277,8 @@ export function terminalLinkProvider(term: Terminal, handlers: () => LinkHandler
             start: { x: cellOfChar(first, found.start.char) + 1, y: found.start.row + 1 },
             end: { x: cellOfChar(last, found.end.char) + 1, y: found.end.row + 1 },
           },
-          activate: () => {
-            const { openUrl, openDoc, openImage } = handlers();
-            if (found.kind === "url") openUrl(found.text);
-            else if (found.kind === "doc") openDoc?.(found.text);
-            else openImage?.(found.text);
+          activate: (event) => {
+            handlers().pick({ kind: found.kind, text: found.text, x: event.clientX, y: event.clientY });
           },
         });
       }

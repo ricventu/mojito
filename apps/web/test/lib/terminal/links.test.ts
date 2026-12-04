@@ -1,5 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { cellOfChar, findLinks, MAX_CHARS, type CellLine } from "@/lib/terminal/links";
+import type { ILink, Terminal } from "@xterm/xterm";
+import {
+  cellOfChar,
+  findLinks,
+  MAX_CHARS,
+  terminalLinkProvider,
+  type CellLine,
+  type LinkHandlers,
+  type PickedLink,
+} from "@/lib/terminal/links";
 
 /**
  * A 49-column phone pane running claude's MCP auth prompt, rows verbatim from
@@ -266,5 +275,34 @@ describe("findLinks: image paths", () => {
   it("offers no image links unless asked", () => {
     expect(linksAt(["saved to shots/a.png"], PHONE_COLS, 0)).toEqual([]);
     expect(docsAt(["saved to shots/a.png"], PHONE_COLS, 0)).toEqual([]);
+  });
+});
+
+describe("terminalLinkProvider", () => {
+  const term = (row: string) =>
+    ({
+      cols: row.length,
+      buffer: {
+        active: {
+          getLine: (y: number) => (y === 0 ? line([...row]) && { ...line([...row]), translateToString: () => row } : undefined),
+        },
+      },
+    }) as unknown as Terminal;
+  const provide = (row: string, handlers: LinkHandlers) => {
+    let out: ILink[] = [];
+    terminalLinkProvider(term(row), () => handlers).provideLinks(1, (l) => (out = l ?? []));
+    return out;
+  };
+
+  it("activates with the picked link and where it was tapped", () => {
+    const picked: PickedLink[] = [];
+    const links = provide("see https://a.dev now", { docs: true, images: true, pick: (l) => picked.push(l) });
+    expect(links).toHaveLength(1);
+    links[0]!.activate({ clientX: 10, clientY: 20 } as MouseEvent, links[0]!.text);
+    expect(picked).toEqual([{ kind: "url", text: "https://a.dev", x: 10, y: 20 }]);
+  });
+
+  it("gives no doc link when docs is off", () => {
+    expect(provide("read docs/a.md now", { docs: false, images: false, pick: () => {} })).toEqual([]);
   });
 });
