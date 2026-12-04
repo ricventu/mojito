@@ -244,7 +244,7 @@ export function TerminalPage() {
                 variant="ghost"
                 size={noteCount > 0 ? "sm" : "icon-sm"}
                 className="shrink-0 gap-1 has-[>svg]:px-2"
-                aria-label="Notes"
+                aria-label={noteCount ? `Notes (${noteCount})` : "Notes"}
                 title="Notes"
                 onClick={openNotes}
               >
@@ -367,7 +367,7 @@ export function TerminalPage() {
             )}
             <LinkMenu
               link={picked?.open ? picked.link : null}
-              kept={picked !== null && isKept(notes.data?.notes, picked.link.kind, picked.link.text)}
+              kept={picked !== null && isKept(visibleNotes(notes.data?.notes, removingNotes), picked.link.kind, picked.link.text)}
               canOpen={picked?.link.kind !== "doc" || openDoc !== undefined}
               onOpen={() => picked && openLink(picked.link)}
               onKeep={() => picked && keep.mutate({ kind: picked.link.kind, text: picked.link.text })}

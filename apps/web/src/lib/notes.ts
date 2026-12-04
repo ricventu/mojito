@@ -16,6 +16,17 @@ export function isKept(notes: readonly SessionNote[] | undefined, kind: NoteKind
   return !!notes?.some((n) => n.kind === kind && n.text.trim() === t);
 }
 
+/** The note of this kind and text whose removal is pending (inside its Undo window), if any. */
+export function pendingNote(
+  notes: readonly SessionNote[] | undefined,
+  removing: ReadonlySet<string>,
+  kind: NoteKind,
+  text: string,
+): SessionNote | undefined {
+  const t = text.trim();
+  return notes?.find((n) => n.kind === kind && n.text.trim() === t && removing.has(noteRemovalKey(n.sessionId, n.id)));
+}
+
 /** The address a `url` note opens, only when it is http(s): a note's text reaches an `href`. */
 export function noteHref(note: SessionNote): string | null {
   return note.kind === "url" && isHttpUrl(note.text) ? note.text : null;

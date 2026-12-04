@@ -6,7 +6,7 @@ import { UNDO_MS } from "@/hooks/useQuickDone";
 import { apiFetch, apiJson } from "@/lib/api";
 import { DeferredActions } from "@/lib/deferred";
 import { hostApi } from "@/lib/host";
-import { noteRemovalKey, noteRemovePath, notesError, notesPath } from "@/lib/notes";
+import { noteRemovalKey, pendingNote, noteRemovePath, notesError, notesPath } from "@/lib/notes";
 import { noteKeys } from "@/lib/queryKeys";
 
 /**
@@ -34,7 +34,7 @@ export function useKeepNote(
   { quietKept = false }: { quietKept?: boolean } = {},
 ) {
   const qc = useQueryClient();
-  return useMutation<NoteAdded, Error, NoteBody>({
+  const mutation = useMutation<NoteAdded, Error, NoteBody>({
     mutationFn: (body) => apiJson<NoteAdded>(hostApi(host, notesPath(sessionId)), "POST", body),
     onSuccess: (added) => {
       if (added.existing) toast("Already kept");
@@ -43,6 +43,21 @@ export function useKeepNote(
     onError: (e) => toast.error(notesError(e, host)),
     onSettled: () => qc.invalidateQueries({ queryKey: noteKeys.list(host, sessionId) }),
   });
+  const { mutate } = mutation;
+  // A note whose Remove is still in its Undo window is brought back, not posted again: the pending
+  // Remove would otherwise delete the re-add.
+  const keep: typeof mutate = (body, options) => {
+    const cached = qc.getQueryData<NotesAnswer>(noteKeys.list(host, sessionId))?.notes;
+    const pending = pendingNote(cached, removals.snapshot(), body.kind, body.text);
+    if (pending && removals.undo(noteRemovalKey(pending.sessionId, pending.id))) {
+      toast.dismiss(`remove-note-${noteRemovalKey(pending.sessionId, pending.id)}`);
+      if (!quietKept) toast("Kept", { action: { label: "Show", onClick: onShow } });
+      options?.onSuccess?.({ note: pending }, body, undefined as never, undefined as never);
+      return;
+    }
+    mutate(body, options);
+  };
+  return { ...mutation, mutate: keep };
 }
 
 // One for the app, as the session Remove's: leaving the terminal must neither drop nor run a pending Remove.

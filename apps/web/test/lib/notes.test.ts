@@ -9,6 +9,7 @@ import {
   noteRemovePath,
   notesError,
   notesPath,
+  pendingNote,
   visibleNotes,
 } from "@/lib/notes";
 import { noteKeys } from "@/lib/queryKeys";
@@ -66,5 +67,19 @@ describe("notesError", () => {
   it("keeps a real 404's words", () => {
     expect(notesError(new ApiError(404, "unknown session: mj-a", {}), "mac")).toBe("unknown session: mj-a");
     expect(notesError(new ApiError(404, "not found", {}), null)).toBe("not found");
+  });
+});
+
+describe("pendingNote", () => {
+  const notes = [note("n1", "url", "https://a.dev"), note("n2", "text", "hi")];
+  it("finds the note of that kind and text whose removal is pending", () => {
+    const removing = new Set([noteRemovalKey("mj-a", "n2")]);
+    expect(pendingNote(notes, removing, "text", " hi ")?.id).toBe("n2");
+  });
+  it("ignores a note not being removed, another kind, and no notes", () => {
+    const removing = new Set([noteRemovalKey("mj-a", "n2")]);
+    expect(pendingNote(notes, removing, "url", "https://a.dev")).toBeUndefined();
+    expect(pendingNote(notes, removing, "doc", "hi")).toBeUndefined();
+    expect(pendingNote(undefined, removing, "text", "hi")).toBeUndefined();
   });
 });

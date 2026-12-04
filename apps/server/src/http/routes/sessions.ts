@@ -28,8 +28,9 @@ export function sessionRoutes(deps: AppDeps): Hono {
     if (!row) return { status: 404, error: `session not found: ${id}` };
     if (row.state !== "ended") return { status: 409, error: `session not ended: ${id}` };
     deps.sessions.remove(id);
-    deps.notes.clear(id);
+    const notesCleared = deps.notes.clear(id);
     deps.bus.emit({ type: "session.removed", id });
+    if (notesCleared > 0) deps.bus.emit({ type: "notes.changed", sessionId: id });
     // A row id is a tmux name and never a path, but it is about to become one.
     if (basename(id) === id) {
       for (const [what, path] of [

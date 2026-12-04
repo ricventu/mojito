@@ -129,7 +129,7 @@ describe("DELETE /api/sessions/:id", () => {
     });
 
     it("deletes the session's notes with it, and only its own", async () => {
-      const { req, sessions, notes } = setup();
+      const { req, sessions, notes, events } = setup();
       sessions.insert(meta({ state: "ended" }));
       sessions.insert(meta({ id: "mj-RIC-2", ticket: "RIC-2", state: "ended" }));
       for (const [i, sessionId] of ["mj-RIC-1", "mj-RIC-2"].entries()) {
@@ -138,6 +138,8 @@ describe("DELETE /api/sessions/:id", () => {
       await req("/api/sessions/mj-RIC-1", { method: "DELETE" });
       expect(notes.list("mj-RIC-1")).toEqual([]);
       expect(notes.list("mj-RIC-2")).toHaveLength(1);
+      expect(events).toContainEqual({ type: "notes.changed", sessionId: "mj-RIC-1" });
+      expect(events).not.toContainEqual({ type: "notes.changed", sessionId: "mj-RIC-2" });
     });
 
     it("still removes the row and the images when the hook file cannot be deleted", async () => {
