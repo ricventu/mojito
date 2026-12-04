@@ -372,6 +372,13 @@ export function TerminalPage() {
               canOpen={picked?.link.kind !== "doc" || openDoc !== undefined}
               onOpen={() => picked && openLink(picked.link)}
               onKeep={() => picked && keep.mutate({ kind: picked.link.kind, text: picked.link.text })}
+              onKeepAndOpen={() => {
+                if (!picked) return;
+                // The keep is only queued here, so the open still runs inside the user's gesture (a new
+                // tab); queued first, it survives a doc link's navigation away from this page.
+                keep.mutate({ kind: picked.link.kind, text: picked.link.text });
+                openLink(picked.link);
+              }}
               onCopy={() => picked && copyWithToast(picked.link.text)}
               onClose={() => setPicked((s) => s && { ...s, open: false })}
               onFocusTerminal={() => term?.focus()}

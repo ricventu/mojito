@@ -17,6 +17,8 @@ interface Props {
   canOpen: boolean;
   onOpen(): void;
   onKeep(): void;
+  /** Keep, then Open, in one pick: offered only when it can open and is not kept yet. */
+  onKeepAndOpen(): void;
   onCopy(): void;
   /** The menu was dismissed or an item picked. */
   onClose(): void;
@@ -25,12 +27,12 @@ interface Props {
 }
 
 /**
- * Open / Keep / Copy on a terminal link, at the pointer: a controlled Radix menu whose trigger is a
+ * Open / Keep and open / Keep / Copy on a terminal link, at the pointer: a controlled Radix menu whose trigger is a
  * fixed, empty anchor placed where the click or tap landed. Open comes first and takes the focus,
  * so Enter does what a click did before the menu. Each action runs in its item's select handler,
  * inside the user's gesture (a new tab, the clipboard).
  */
-export function LinkMenu({ link, kept, canOpen, onOpen, onKeep, onCopy, onClose, onFocusTerminal }: Props) {
+export function LinkMenu({ link, kept, canOpen, onOpen, onKeep, onKeepAndOpen, onCopy, onClose, onFocusTerminal }: Props) {
   // The last link shown, kept while the menu animates out (`link` is already null then).
   const [shown, setShown] = useState(link);
   if (link && link !== shown) setShown(link);
@@ -74,6 +76,12 @@ export function LinkMenu({ link, kept, canOpen, onOpen, onKeep, onCopy, onClose,
           <open.Icon size={16} />
           {open.label}
         </DropdownMenuItem>
+        {canOpen && !kept && (
+          <DropdownMenuItem onSelect={onKeepAndOpen}>
+            <BookmarkPlus size={16} />
+            Keep and open
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem disabled={kept} onSelect={onKeep}>
           {kept ? <BookmarkCheck size={16} /> : <BookmarkPlus size={16} />}
           {kept ? "Kept" : "Keep"}

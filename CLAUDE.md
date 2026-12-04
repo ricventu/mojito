@@ -826,9 +826,10 @@ app's state, left in place.
   other callbacks) and `noteFromSelection` accepts the selection, the "Copied" toast offers Keep (4 s, not 1.5)
   and keeps it through `useKeepNote`.
   Links (`lib/terminal/links.ts`): a click or tap on an http(s) URL, a markdown path or an image path
-  opens `LinkMenu` at the pointer — Open / Keep / Copy — instead of acting at once (Open does what the
-  tap used to: a new tab, the docs viewer, `ImageViewer`; Keep adds a session note, "Already kept" for
-  one there; Copy uses `copyWithToast`). The menu hands focus back to the terminal only on a fine
+  opens `LinkMenu` at the pointer — Open / Keep and open / Keep / Copy — instead of acting at once (Open
+  does what the tap used to: a new tab, the docs viewer, `ImageViewer`; Keep adds a session note,
+  "Already kept" for one there; Keep and open, offered while it can open and is not kept, is both in one
+  pick — the keep queued first, so the open stays inside the gesture; Copy uses `copyWithToast`). The menu hands focus back to the terminal only on a fine
   pointer: on touch it would raise the iOS keyboard. `TerminalView` takes `docLinks` and `onLink`. Links come through our
   own link provider — not `WebLinksAddon`, which joins rows only on xterm's soft-wrap flag,
   and nothing from tmux ever carries it. Rows a program wrapped are joined on their bodies
