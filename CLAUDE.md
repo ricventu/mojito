@@ -831,21 +831,24 @@ app's state, left in place.
   and nothing from tmux ever carries it. Rows a program wrapped are joined on their bodies
   when they end at the block's measured wrap width; a marker row (`● `) takes the indent of
   the row below it. The same joined line yields markdown paths (`kind: "doc"`) when the page
-  passes `openDoc` (a session with a project): they open the docs viewer, which lets the server
+  passes `docLinks` (a session with a project): they open the docs viewer, which lets the server
   decide what the path means; a `..` segment or a path inside a URL is no link. Image paths
   (`IMAGE_PATH_EXTENSIONS` in shared: png/jpeg/gif/webp, never SVG — it could script Mojito's
-  origin) match by the same rule in **every** session, General too, and open `ImageViewer` over
-  the terminal (pty untouched), fetched with the token header into an object URL (`apiBlob`); it is
+  origin) match by the same rule in **every** session, General too, and open the link menu like the rest,
+  whose Open shows the image in `ImageViewer` over the terminal (pty untouched), fetched with the token header into an object URL (`apiBlob`); it is
   mounted over the ended page too.
   **Notes panel** (`NotesSheet`, `hooks/useNotes.ts`, `lib/notes.ts`; `noteKeys` outside `qk`, as
   `gitKeys`: `notes.changed` re-reads a local session's, a peer's are read when the panel opens): the
   header's `NotebookPen` button with the count, on live and ended terminals, opens a right overlay
   (never resizes the pty) with a text field — its own add shows no "Kept" toast, the new row says it —
-  and the rows by kind; only `noteHref` (http(s)) is a link, the rest are text, each with Copy and
+  and the rows by kind; only an http(s) `url` note (`noteHref`) gets an `href`; a doc note opens the docs viewer (plain
+  text in General), an image note the image viewer, a text note is plain text; each with Copy and
   Remove (hidden at once, 3 s Undo, deferred like the session Remove: `useRemoveNote`). A peer's session
   offline: "<peer> is offline", nothing fetched. The toaster is `pointer-events-auto`: a modal Radix
   sheet sets `pointer-events: none` on the body, which made a toast's Undo untappable over the panel
-  (which in turn ignores outside interactions inside `[data-sonner-toaster]`).
+  (which in turn ignores outside interactions inside `[data-sonner-toaster]`). A removal still in
+  its Undo window counts as gone for the link menu's "Kept" (`visibleNotes`); Keep or Add of the same
+  text then cancels that removal (`pendingNote`) instead of posting, which the Remove would delete.
   xterm's platform detection was verified correct under Vite, so v1's
   `restoreTerminalPlatform` is not ported; `platform.build.test.ts` bundles xterm with the
   app's Vite config and fails if anything starts shimming `process` (a dev warning too).
@@ -869,7 +872,7 @@ app's state, left in place.
   one silently un-installs the app in Chromium.
 - Copy is English, like everything else (code, comments, server messages, agent
   prompts); the only Italian left is the create-ticket agent's output (tickets on Linear).
-  Only Tailwind utilities + shadcn components; icons are lucide with `size` (the priority bars are our own SVG: lucide's Low read as a dot). Two local changes to `components/ui`: an icon-size `Button` uses its `aria-label` as its `title` (a tooltip for every icon button; a child `Link` under `asChild` carries its own), and `CardTitle` is a real heading, `h2` unless `level` says otherwise. On a touch screen
+  Only Tailwind utilities + shadcn components; icons are lucide with `size` (the priority bars are our own SVG: lucide's Low read as a dot). Three local changes to `components/ui` (a shadcn re-add must keep them): an icon-size `Button` uses its `aria-label` as its `title` (a tooltip for every icon button; a child `Link` under `asChild` carries its own), and `CardTitle` is a real heading, `h2` unless `level` says otherwise, and `sonner.tsx` sets `pointer-events-auto` on the Toaster (a modal sheet's `pointer-events: none` on the body made a toast's Undo untappable). On a touch screen
   (`pointer-coarse`) Button, Input and Select are 40px tall; phone header rows drop their gaps to fit
   375px. The terminal's ended panel is `dark`-scoped: its black is the terminal's in either theme.
 
