@@ -11,11 +11,13 @@ import { AccessoryBar } from "@/components/terminal/AccessoryBar";
 import { Composer } from "@/components/terminal/Composer";
 import { CopyBuffer } from "@/components/terminal/CopyBuffer";
 import { ImageViewer } from "@/components/terminal/ImageViewer";
+import { LinkMenu } from "@/components/terminal/LinkMenu";
 import { TerminalView } from "@/components/terminal/TerminalView";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useHost } from "@/hooks/useHost";
 import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
+import { useKeepNote, useNotes } from "@/hooks/useNotes";
 import { useRemoveSession } from "@/hooks/useRemoveSession";
 import { useResume } from "@/hooks/useResume";
 import { useSessions } from "@/hooks/useSessions";
@@ -25,10 +27,13 @@ import { docsHref } from "@/lib/docs/url";
 import { canResume, endLook } from "@/lib/endReason";
 import { gitHref } from "@/lib/git/url";
 import { hostOf } from "@/lib/host";
+import { isKept } from "@/lib/notes";
 import { exitAction, pageSession } from "@/lib/peerSession";
 import { sessionName } from "@/lib/sidebar";
 import { safeHref } from "@/lib/url";
 import { attachFiles, uploadAttachments } from "@/lib/terminal/attachments";
+import { browserClipboard, copyText } from "@/lib/terminal/copySelection";
+import type { PickedLink } from "@/lib/terminal/links";
 import { cn } from "@/lib/utils";
 
 /**
@@ -117,6 +122,14 @@ export function TerminalPage() {
   // An image path tapped in the output, shown over the terminal. Keyed by scope, as the panels.
   const [imageState, setImage] = useState<{ scope: string; path: string } | null>(null);
   const image = imageState?.scope === scope ? imageState.path : null;
+  // The link last clicked or tapped in the output, and whether its menu is open. Kept once closed,
+  // so Keep and Open do not change under the menu while it animates out. Keyed by scope too.
+  const [pickedState, setPicked] = useState<{ scope: string; link: PickedLink; open: boolean } | null>(null);
+  const picked = pickedState?.scope === scope ? pickedState : null;
+  // The notes, for Keep's "Kept"; a peer's only while it is online (offline, the relay answers 502).
+  const notes = useNotes(hostName, id, host.kind === "self" || (host.kind === "peer" && host.peer.online));
+  // Show: nothing to show yet; the notes panel opens from here.
+  const keep = useKeepNote(hostName, id, () => {});
 
   // Files pasted or dropped on the terminal, or picked from the accessory bar: uploaded, then
   // their paths pasted into claude (attachments.ts). The path at its prompt is the success.
@@ -146,6 +159,19 @@ export function TerminalPage() {
   const openDoc = docsProject
     ? (path: string) => void navigate(docsHref(docsProject, { host: hostName, ticket: session?.ticket, path }))
     : undefined;
+  // A link's menu (LinkMenu). Open does what a tap did before the menu: a URL in a new tab, a
+  // markdown path in the docs, an image path in the viewer over the terminal.
+  const openLink = (link: PickedLink) => {
+    if (link.kind === "url") window.open(link.text, "_blank", "noopener,noreferrer");
+    else if (link.kind === "doc") openDoc?.(link.text);
+    else setImage({ scope, path: link.text });
+  };
+  const copyLink = (link: PickedLink) => {
+    void copyText(link.text, browserClipboard()).then((ok) => {
+      if (ok) toast("Copied", { duration: 1500 });
+      else toast.error("Copy failed");
+    });
+  };
   // A peer's ticket is known by its title alone (`ticketTitles`); this instance's by its summary.
   const peerTitle = host.kind === "peer" && session?.ticket ? host.peer.ticketTitles[session.ticket] : undefined;
   const ticket =
@@ -318,10 +344,20 @@ export function TerminalPage() {
                 }}
                 onReady={setTerm}
                 onFiles={attach}
-                openDoc={openDoc}
-                openImage={(path) => setImage({ scope, path })}
+                docLinks={openDoc !== undefined}
+                onLink={(link) => setPicked({ scope, link, open: true })}
               />
             )}
+            <LinkMenu
+              link={picked?.open ? picked.link : null}
+              kept={picked !== null && isKept(notes.data?.notes, picked.link.kind, picked.link.text)}
+              canOpen={picked?.link.kind !== "doc" || openDoc !== undefined}
+              onOpen={() => picked && openLink(picked.link)}
+              onKeep={() => picked && keep.mutate({ kind: picked.link.kind, text: picked.link.text })}
+              onCopy={() => picked && copyLink(picked.link)}
+              onClose={() => setPicked((s) => s && { ...s, open: false })}
+              onFocusTerminal={() => term?.focus()}
+            />
             {term && panel === "compose" && <Composer term={term} onClose={() => setPanel(null)} />}
             {term && panel === "copy" && <CopyBuffer term={term} onClose={() => setPanel(null)} />}
             {image && (

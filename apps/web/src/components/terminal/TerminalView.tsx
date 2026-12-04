@@ -7,7 +7,7 @@ import { browserClipboard, copyText, echoFilter, osc52Text } from "@/lib/termina
 import { dragHasFiles } from "@/lib/images";
 import { pastedAttachments } from "@/lib/terminal/attachments";
 import { terminalKeyHandler } from "@/lib/terminal/keyHandler";
-import { terminalLinkProvider } from "@/lib/terminal/links";
+import { terminalLinkProvider, type PickedLink } from "@/lib/terminal/links";
 import { xtermThinksItIsNode } from "@/lib/terminal/platform";
 import { syncGeometry } from "@/lib/terminal/terminalFit";
 import { terminalOptions } from "@/lib/terminal/terminalOptions";
@@ -35,10 +35,10 @@ interface Props {
   onReady?(term: Terminal | null): void;
   /** Files pasted or dropped on the terminal, for claude (`attachments.ts`). */
   onFiles?(files: File[]): void;
-  /** A tapped markdown path; without it, paths in the output are plain text (`links.ts`). */
-  openDoc?(path: string): void;
-  /** A tapped image path; without it, they are plain text too. */
-  openImage?(path: string): void;
+  /** Are markdown paths links? Off, they are plain text (`links.ts`); image paths always are. */
+  docLinks: boolean;
+  /** A clicked or tapped link, with the pointer's position: the page offers Open / Keep / Copy. */
+  onLink(link: PickedLink): void;
 }
 
 /**
@@ -49,7 +49,7 @@ interface Props {
  * anchored to the bottom of its box, so rows the keyboard costs come off the top and
  * claude's input line stays on screen.
  */
-export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, onFiles, openDoc, openImage }: Props) {
+export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, onFiles, docLinks, onLink }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -60,15 +60,15 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
   const onExitRef = useRef(onExit);
   const onReadyRef = useRef(onReady);
   const onFilesRef = useRef(onFiles);
-  const openDocRef = useRef(openDoc);
-  const openImageRef = useRef(openImage);
+  const docLinksRef = useRef(docLinks);
+  const onLinkRef = useRef(onLink);
   useLayoutEffect(() => {
     kbdRef.current = keyboardOpen;
     onExitRef.current = onExit;
     onReadyRef.current = onReady;
     onFilesRef.current = onFiles;
-    openDocRef.current = openDoc;
-    openImageRef.current = openImage;
+    docLinksRef.current = docLinks;
+    onLinkRef.current = onLink;
   });
 
   useEffect(() => {
@@ -90,19 +90,14 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
       }
       const fit = new FitAddon();
       term.loadAddon(fit);
-      // http(s) URLs open in a new tab on click or tap, markdown paths in the docs viewer, image
-      // paths in the image viewer —
-      // joined across the rows claude wrapped them over, which WebLinksAddon cannot do against
-      // tmux (links.ts).
+      // http(s) URLs, markdown paths and image paths are links, joined across the rows claude
+      // wrapped them over, which WebLinksAddon cannot do against tmux (links.ts). A click or tap
+      // hands the link up with the pointer's position; the page decides what it does.
       const links = term.registerLinkProvider(
         terminalLinkProvider(term, () => ({
-          docs: !!openDocRef.current,
-          images: !!openImageRef.current,
-          pick: (link) => {
-            if (link.kind === "url") window.open(link.text, "_blank", "noopener,noreferrer");
-            else if (link.kind === "doc") openDocRef.current?.(link.text);
-            else openImageRef.current?.(link.text);
-          },
+          docs: docLinksRef.current,
+          images: true,
+          pick: (link) => onLinkRef.current(link),
         })),
       );
       term.open(el);
