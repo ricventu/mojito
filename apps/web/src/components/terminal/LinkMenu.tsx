@@ -20,7 +20,7 @@ interface Props {
   onCopy(): void;
   /** The menu was dismissed or an item picked. */
   onClose(): void;
-  /** Once it has closed, focus goes back to the terminal, never to the invisible anchor. */
+  /** Once it has closed, focus goes back to the terminal (on a fine pointer only), never to the invisible anchor. */
   onFocusTerminal(): void;
 }
 
@@ -63,8 +63,11 @@ export function LinkMenu({ link, kept, canOpen, onOpen, onKeep, onCopy, onClose,
           entered.current = false;
           e.preventDefault();
           // Unless the pick put focus somewhere (the image viewer took it): then it stays there.
+          // Never on a touch screen: focusing the terminal raises the keyboard, and tapping a link
+          // never did that before the menu.
           const active = document.activeElement;
-          if (!active || active === document.body) onFocusTerminal();
+          const free = !active || active === document.body;
+          if (free && window.matchMedia("(pointer: fine)").matches) onFocusTerminal();
         }}
       >
         <DropdownMenuItem ref={openItem} disabled={!canOpen} onSelect={onOpen}>
