@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
-import { SESSION_GONE_CODE } from "@mojito/shared";
+import { SESSION_GONE_CODE, type NoteBody } from "@mojito/shared";
 import { copyWithToast } from "@/components/terminal/copyWithToast";
 import { echoFilter, osc52Text } from "@/lib/terminal/copySelection";
 import { dragHasFiles } from "@/lib/images";
@@ -10,6 +10,7 @@ import { terminalKeyHandler } from "@/lib/terminal/keyHandler";
 import { terminalLinkProvider, type PickedLink } from "@/lib/terminal/links";
 import { xtermThinksItIsNode } from "@/lib/terminal/platform";
 import { syncGeometry } from "@/lib/terminal/terminalFit";
+import { noteFromSelection } from "@/lib/notes";
 import { terminalOptions } from "@/lib/terminal/terminalOptions";
 import { computeTouchScroll, wheelSequences } from "@/lib/terminal/touchScroll";
 import { ptyPath } from "@/lib/host";
@@ -39,6 +40,8 @@ interface Props {
   docLinks: boolean;
   /** A clicked or tapped link, with the pointer's position: the page offers Open / Keep / Copy. */
   onLink(link: PickedLink): void;
+  /** Keeps a selection as a note; set only where notes are reachable. The "Copied" toast then offers Keep. */
+  onKeepText?(body: NoteBody): void;
 }
 
 /**
@@ -49,7 +52,7 @@ interface Props {
  * anchored to the bottom of its box, so rows the keyboard costs come off the top and
  * claude's input line stays on screen.
  */
-export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, onFiles, docLinks, onLink }: Props) {
+export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, onFiles, docLinks, onLink, onKeepText }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -62,6 +65,7 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
   const onFilesRef = useRef(onFiles);
   const docLinksRef = useRef(docLinks);
   const onLinkRef = useRef(onLink);
+  const onKeepTextRef = useRef(onKeepText);
   useLayoutEffect(() => {
     kbdRef.current = keyboardOpen;
     onExitRef.current = onExit;
@@ -69,6 +73,7 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
     onFilesRef.current = onFiles;
     docLinksRef.current = docLinks;
     onLinkRef.current = onLink;
+    onKeepTextRef.current = onKeepText;
   });
 
   useEffect(() => {
@@ -132,10 +137,16 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
       // which it sends as an OSC 52, and xterm's Shift/Option one, copied on release
       // because the next mouse move would clear it — on window, after xterm's own
       // document-level mouseup has finalized it.
+      // The toast offers Keep when notes are reachable and the selection can be a note.
+      const copySelected = (text: string) => {
+        const onKeep = onKeepTextRef.current;
+        const note = onKeep ? noteFromSelection(text) : null;
+        copyWithToast(text, onKeep && note ? () => onKeep(note) : undefined);
+      };
       const freshCopy = echoFilter(500);
       const onOsc52 = term.parser.registerOscHandler(52, (data) => {
         const text = osc52Text(data);
-        if (text && freshCopy(text, Date.now())) copyWithToast(text);
+        if (text && freshCopy(text, Date.now())) copySelected(text);
         return true;
       });
       let selectionChanged = false;
@@ -146,7 +157,7 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
         if (!selectionChanged) return;
         selectionChanged = false;
         const text = term.getSelection();
-        if (text) copyWithToast(text);
+        if (text) copySelected(text);
       };
       window.addEventListener("mouseup", onMouseUp);
 

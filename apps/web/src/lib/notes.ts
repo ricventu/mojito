@@ -1,4 +1,4 @@
-import { isHttpUrl, type NoteKind, type SessionNote } from "@mojito/shared";
+import { NOTE_MAX_CHARS, isHttpUrl, type NoteKind, type SessionNote } from "@mojito/shared";
 import { ApiError } from "@/lib/api";
 import { OLDER_MOJITO } from "@/lib/commandSync";
 
@@ -30,6 +30,16 @@ export function pendingNote(
 /** The address a `url` note opens, only when it is http(s): a note's text reaches an `href`. */
 export function noteHref(note: SessionNote): string | null {
   return note.kind === "url" && isHttpUrl(note.text) ? note.text : null;
+}
+
+/**
+ * The note a terminal selection would keep: the trimmed text, a `url` note when it is one http(s)
+ * address, else `text`. Null when empty, over `NOTE_MAX_CHARS` or holding a NUL (the server's rules).
+ */
+export function noteFromSelection(text: string): { kind: "url" | "text"; text: string } | null {
+  const t = text.trim();
+  if (t === "" || t.length > NOTE_MAX_CHARS || t.includes("\u0000")) return null;
+  return { kind: isHttpUrl(t) ? "url" : "text", text: t };
 }
 
 export function noteRemovalKey(sessionId: string, noteId: string): string {

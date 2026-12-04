@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api";
 import { OLDER_MOJITO } from "@/lib/commandSync";
 import {
   isKept,
+  noteFromSelection,
   noteHref,
   noteRemovalKey,
   noteRemovePath,
@@ -81,5 +82,22 @@ describe("pendingNote", () => {
     expect(pendingNote(notes, removing, "url", "https://a.dev")).toBeUndefined();
     expect(pendingNote(notes, removing, "doc", "hi")).toBeUndefined();
     expect(pendingNote(undefined, removing, "text", "hi")).toBeUndefined();
+  });
+});
+
+describe("noteFromSelection", () => {
+  it("makes a url note of one trimmed http(s) url", () => {
+    expect(noteFromSelection("  https://a.dev/x  ")).toEqual({ kind: "url", text: "https://a.dev/x" });
+  });
+  it("makes a text note of anything else, line breaks kept", () => {
+    expect(noteFromSelection("see https://a.dev")).toEqual({ kind: "text", text: "see https://a.dev" });
+    expect(noteFromSelection("a\nb")).toEqual({ kind: "text", text: "a\nb" });
+    expect(noteFromSelection("javascript:alert(1)")).toEqual({ kind: "text", text: "javascript:alert(1)" });
+  });
+  it("refuses empty, too long and NUL", () => {
+    expect(noteFromSelection("   ")).toBeNull();
+    expect(noteFromSelection("a".repeat(2049))).toBeNull();
+    expect(noteFromSelection("a".repeat(2048))).toEqual({ kind: "text", text: "a".repeat(2048) });
+    expect(noteFromSelection("a\u0000")).toBeNull();
   });
 });

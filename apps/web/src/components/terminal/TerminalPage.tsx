@@ -363,6 +363,7 @@ export function TerminalPage() {
                 onFiles={attach}
                 docLinks={openDoc !== undefined}
                 onLink={(link) => setPicked({ scope, link, open: true })}
+                onKeepText={notesReachable ? keep.mutate : undefined}
               />
             )}
             <LinkMenu
