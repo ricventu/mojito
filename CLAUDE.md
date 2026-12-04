@@ -37,7 +37,9 @@ app's state, left in place.
   `isStackName`, `isLive`; `RemoveBody` in `api.ts`) and its dev servers' (`DevServer`,
   `DevServersAnswer`, `DevServerStopResult`, `isPid`), the schedules' (`Schedule`, `ScheduleView`,
   `ScheduleRun`, `ScheduleOutcome`, `SchedulesAnswer`, `SCHEDULES_MAX`, `isScheduleId`,
-  `canonicalDays`; `ScheduleBody` in `scheduleSchemas.ts`), and
+  `canonicalDays`; `ScheduleBody` in `scheduleSchemas.ts`), the session notes' (`SessionNote`, `NoteKind`,
+  `NotesAnswer`, `NoteAdded`, `NOTE_MAX_CHARS`, `NOTES_MAX`, `isNoteId`, `isHttpUrl`; `NoteBody` in
+  `noteSchemas.ts`), and
   `openEventStream` (used by the web and by the server's peer links; its `schedule` timer, typed
   `ScheduleTimer` — `Schedule` is the schedules' type — is required: the package has no timer typings). Consumed as source, no build; zod **4** everywhere (the Agent
   SDK's peer). A module that builds a schema at load keeps zod in every bundle importing it, so
@@ -308,6 +310,22 @@ app's state, left in place.
   lookup. All four are on the relay table: a **move** between nodes is the client's create there,
   then remove here (`moveSchedule`) — a failed remove leaves it on both, never lost. A project
   **rename** moves its schedules; a **removal** leaves them, to end in `error`.
+- **Session notes** (spec `2026-12-04-session-notes-design.md`; `db/notes.ts`, `http/routes/notes.ts`,
+  migration 009 `session_notes`): what the human keeps from a session — a link, a document, an image
+  path or a line of text (`NoteKind`: `url`, `doc`, `image`, `text`) — beside it, for any session, an
+  ended one too. `GET /api/sessions/:id/notes` → `{notes}` newest first; `POST` adds (`NoteBody`: text
+  trimmed, 1-2048 chars, no NUL, and valid for its kind: `url` http(s) only, `doc` ends `.md`, `image`
+  `isImagePath`) → 201 `{note}`; a note of the same kind and text already there answers **200**
+  `{note, existing: true}` — the table has no unique key, so a double tap is one note only because the
+  `find` and the `insert` have no `await` between them; 409 at `NOTES_MAX` (200); `POST …/:noteId/remove`
+  (the relay has no DELETE) → `{ok: true}`, a note already gone too (a retried remove must not fail), 400
+  on an id that is no `note-<hex8>`. An unknown session is 404 `unknown session: <id>`, worded on purpose:
+  the web tells it from an older peer's catch-all 404 by those words. Every change emits
+  `notes.changed {sessionId}`; the peer links ignore it (a peer's notes are read on demand, never in its
+  snapshot). Lifetime: session ids are reused across runs (a ticket relaunched, Clean, a command, the git
+  session) and `sessions.insert` replaces the ended row, so `record(deps, session, fresh)` in `launch.ts`
+  clears the id's notes on every fresh launch and **Resume keeps them** (the same conversation);
+  `DELETE /api/sessions/:id` of an ended row drops them. All three routes are on the peer relay table.
 - **Folder picker** (RIC-585, `GET /api/fs/dirs?path` → `DirList`, `fs/dirs.ts`,
   `http/routes/fs.ts`): a folder's subfolders, for the Path field in Settings. `path` absent or
   empty = HOME, `~`/`~/…` expanded, else absolute, then `resolve`d (`..` and a trailing slash
@@ -417,7 +435,7 @@ app's state, left in place.
   client** (spec `2026-11-02-peer-sessions-in-place-design.md`), so the browser only ever talks to
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
-  and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove) and the
+  and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
   Docker panel's list and actions and its dev servers' list and Stop (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
   rows are forgotten on the peer): off the table is 404, so a client bug
   cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
@@ -804,7 +822,11 @@ app's state, left in place.
   `allow-passthrough on` at every attach, and handled by a write-only OSC 52 handler. A
   Shift/Option+drag is xterm's, **copied on release**: claude's any-motion mouse tracking
   makes xterm clear it on the next mouse move, so Cmd+C/right-click never find it.
-  Links (`lib/terminal/links.ts`): http(s) URLs open in a new tab on click/tap, through our
+  Links (`lib/terminal/links.ts`): a click or tap on an http(s) URL, a markdown path or an image path
+  opens `LinkMenu` at the pointer — Open / Keep / Copy — instead of acting at once (Open does what the
+  tap used to: a new tab, the docs viewer, `ImageViewer`; Keep adds a session note, "Already kept" for
+  one there; Copy uses `copyWithToast`). The menu hands focus back to the terminal only on a fine
+  pointer: on touch it would raise the iOS keyboard. `TerminalView` takes `docLinks` and `onLink`. Links come through our
   own link provider — not `WebLinksAddon`, which joins rows only on xterm's soft-wrap flag,
   and nothing from tmux ever carries it. Rows a program wrapped are joined on their bodies
   when they end at the block's measured wrap width; a marker row (`● `) takes the indent of
@@ -813,7 +835,17 @@ app's state, left in place.
   decide what the path means; a `..` segment or a path inside a URL is no link. Image paths
   (`IMAGE_PATH_EXTENSIONS` in shared: png/jpeg/gif/webp, never SVG — it could script Mojito's
   origin) match by the same rule in **every** session, General too, and open `ImageViewer` over
-  the terminal (pty untouched), fetched with the token header into an object URL (`apiBlob`).
+  the terminal (pty untouched), fetched with the token header into an object URL (`apiBlob`); it is
+  mounted over the ended page too.
+  **Notes panel** (`NotesSheet`, `hooks/useNotes.ts`, `lib/notes.ts`; `noteKeys` outside `qk`, as
+  `gitKeys`: `notes.changed` re-reads a local session's, a peer's are read when the panel opens): the
+  header's `NotebookPen` button with the count, on live and ended terminals, opens a right overlay
+  (never resizes the pty) with a text field — its own add shows no "Kept" toast, the new row says it —
+  and the rows by kind; only `noteHref` (http(s)) is a link, the rest are text, each with Copy and
+  Remove (hidden at once, 3 s Undo, deferred like the session Remove: `useRemoveNote`). A peer's session
+  offline: "<peer> is offline", nothing fetched. The toaster is `pointer-events-auto`: a modal Radix
+  sheet sets `pointer-events: none` on the body, which made a toast's Undo untappable over the panel
+  (which in turn ignores outside interactions inside `[data-sonner-toaster]`).
   xterm's platform detection was verified correct under Vite, so v1's
   `restoreTerminalPlatform` is not ported; `platform.build.test.ts` bundles xterm with the
   app's Vite config and fails if anything starts shimming `process` (a dev warning too).
