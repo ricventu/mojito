@@ -23,14 +23,22 @@ export function useNotes(host: string | null, sessionId: string, enabled: boolea
   });
 }
 
-/** Keep a note: `Kept` with a `Show` that opens the panel, or `Already kept` for one already there. */
-export function useKeepNote(host: string | null, sessionId: string, onShow: () => void) {
+/**
+ * Keep a note: `Kept` with a `Show` that opens the panel, or `Already kept` for one already there.
+ * `quietKept` drops the `Kept` toast, for the panel's own field: the new row says it already.
+ */
+export function useKeepNote(
+  host: string | null,
+  sessionId: string,
+  onShow: () => void,
+  { quietKept = false }: { quietKept?: boolean } = {},
+) {
   const qc = useQueryClient();
   return useMutation<NoteAdded, Error, NoteBody>({
     mutationFn: (body) => apiJson<NoteAdded>(hostApi(host, notesPath(sessionId)), "POST", body),
     onSuccess: (added) => {
       if (added.existing) toast("Already kept");
-      else toast("Kept", { action: { label: "Show", onClick: onShow } });
+      else if (!quietKept) toast("Kept", { action: { label: "Show", onClick: onShow } });
     },
     onError: (e) => toast.error(notesError(e, host)),
     onSettled: () => qc.invalidateQueries({ queryKey: noteKeys.list(host, sessionId) }),

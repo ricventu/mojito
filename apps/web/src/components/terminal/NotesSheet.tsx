@@ -14,6 +14,8 @@ interface Props {
   sessionId: string;
   open: boolean;
   onOpenChange(open: boolean): void;
+  /** The peer is offline: nothing is asked (the relay would answer 502), nothing can be added. */
+  offline: boolean;
   /** A doc note opens the docs viewer; absent (a General session), it is plain text. */
   openDoc?: (path: string) => void;
   /** An image note opens the image viewer over the terminal. */
@@ -56,11 +58,11 @@ function NoteContent({ note, openDoc, openImage }: { note: SessionNote; openDoc?
  * one-line field keeps a text note; each note opens what it names, and has Copy and Remove (a 3 s
  * Undo). Read again each time it opens: a peer's session hears of no change otherwise.
  */
-export function NotesSheet({ host, sessionId, open, onOpenChange, openDoc, openImage }: Props) {
+export function NotesSheet({ host, sessionId, open, onOpenChange, offline, openDoc, openImage }: Props) {
   // Enabled only while open: turning it on fetches again (the notes are always stale), the panel's re-read.
-  const notes = useNotes(host, sessionId, open);
+  const notes = useNotes(host, sessionId, open && !offline);
   const removing = useRemovingNotes();
-  const keep = useKeepNote(host, sessionId, () => onOpenChange(true));
+  const keep = useKeepNote(host, sessionId, () => onOpenChange(true), { quietKept: true });
   const remove = useRemoveNote(host, sessionId);
   const [draft, setDraft] = useState("");
   // An image note hands the focus to the image viewer: closing must not take it back to the header.
@@ -69,7 +71,7 @@ export function NotesSheet({ host, sessionId, open, onOpenChange, openDoc, openI
   const text = draft.trim();
 
   const add = () => {
-    if (!text || keep.isPending) return;
+    if (!text || keep.isPending || offline) return;
     keep.mutate({ kind: "text", text }, { onSuccess: () => setDraft("") });
   };
   const viewImage = (path: string) => {
@@ -110,59 +112,64 @@ export function NotesSheet({ host, sessionId, open, onOpenChange, openDoc, openI
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             maxLength={NOTE_MAX_CHARS}
+            disabled={offline}
             placeholder="Write a note"
             aria-label="New note"
           />
-          <Button type="submit" disabled={!text || keep.isPending}>
+          <Button type="submit" disabled={!text || keep.isPending || offline}>
             Add
           </Button>
         </form>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {notes.isError && (
-            <p className="px-4 pt-3 text-sm wrap-anywhere text-muted-foreground">
-              {notesError(notes.error, host)}
-              {" · "}
-              <button
-                type="button"
-                className="underline underline-offset-2 disabled:opacity-50"
-                disabled={notes.isFetching}
-                onClick={() => void notes.refetch()}
-              >
-                Retry
-              </button>
-            </p>
-          )}
-          {notes.isPending && notes.isFetching ? (
-            <Loader2 size={20} className="mx-auto my-8 animate-spin text-muted-foreground" aria-label="Loading" />
-          ) : (
-            notes.isSuccess &&
-            shown.length === 0 && (
-              <p className="px-4 py-6 text-sm text-muted-foreground">
-                Tap a link in the terminal and choose Keep, or write a note above.
+        {offline ? (
+          <p className="px-4 py-6 text-sm text-muted-foreground">{host} is offline</p>
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {notes.isError && (
+              <p className="px-4 pt-3 text-sm wrap-anywhere text-muted-foreground">
+                {notesError(notes.error, host)}
+                {" · "}
+                <button
+                  type="button"
+                  className="underline underline-offset-2 disabled:opacity-50"
+                  disabled={notes.isFetching}
+                  onClick={() => void notes.refetch()}
+                >
+                  Retry
+                </button>
               </p>
-            )
-          )}
-          <ul className="flex flex-col">
-            {shown.map((note) => {
-              const Icon = KIND_ICON[note.kind];
-              return (
-                <li key={note.id} className="flex items-start gap-2 border-b py-2 pr-2 pl-4">
-                  <Icon size={16} className="mt-2 shrink-0 text-muted-foreground" aria-hidden />
-                  {/* Padded to the 32px buttons beside it, so a one-line note sits on their middle. */}
-                  <div className="flex min-w-0 flex-1 py-1.5">
-                    <NoteContent note={note} openDoc={openDoc} openImage={viewImage} />
-                  </div>
-                  <Button variant="ghost" size="icon-sm" aria-label="Copy note" onClick={() => copyWithToast(note.text)}>
-                    <Copy size={16} />
-                  </Button>
-                  <Button variant="ghost" size="icon-sm" aria-label="Remove note" onClick={() => remove(note)}>
-                    <Trash2 size={16} />
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+            )}
+            {notes.isPending && notes.isFetching ? (
+              <Loader2 size={20} className="mx-auto my-8 animate-spin text-muted-foreground" aria-label="Loading" />
+            ) : (
+              notes.isSuccess &&
+              shown.length === 0 && (
+                <p className="px-4 py-6 text-sm text-muted-foreground">
+                  Tap a link in the terminal and choose Keep, or write a note above.
+                </p>
+              )
+            )}
+            <ul className="flex flex-col">
+              {shown.map((note) => {
+                const Icon = KIND_ICON[note.kind];
+                return (
+                  <li key={note.id} className="flex items-start gap-2 border-b py-2 pr-2 pl-4">
+                    <Icon size={16} className="mt-2 shrink-0 text-muted-foreground" aria-hidden />
+                    {/* Padded to the 32px buttons beside it, so a one-line note sits on their middle. */}
+                    <div className="flex min-w-0 flex-1 py-1.5">
+                      <NoteContent note={note} openDoc={openDoc} openImage={viewImage} />
+                    </div>
+                    <Button variant="ghost" size="icon-sm" aria-label="Copy note" onClick={() => copyWithToast(note.text)}>
+                      <Copy size={16} />
+                    </Button>
+                    <Button variant="ghost" size="icon-sm" aria-label="Remove note" onClick={() => remove(note)}>
+                      <Trash2 size={16} />
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   );

@@ -129,7 +129,8 @@ export function TerminalPage() {
   const picked = pickedState?.scope === scope ? pickedState : null;
   // The notes, for the header's count and Keep's "Kept"; a peer's only while it is online (offline,
   // the relay answers 502).
-  const notes = useNotes(hostName, id, host.kind === "self" || (host.kind === "peer" && host.peer.online));
+  const notesReachable = host.kind === "self" || (host.kind === "peer" && host.peer.online);
+  const notes = useNotes(hostName, id, notesReachable);
   const removingNotes = useRemovingNotes();
   const noteCount = visibleNotes(notes.data?.notes, removingNotes).length;
   // The notes panel, keyed by scope as the others: a Show from a toast raised on another terminal
@@ -393,6 +394,7 @@ export function TerminalPage() {
             sessionId={id}
             open={notesOpen}
             onOpenChange={(open) => setNotesScope(open ? scope : null)}
+            offline={!notesReachable}
             openDoc={openDoc}
             openImage={(path) => setImage({ scope, path })}
           />
