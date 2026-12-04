@@ -15,7 +15,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme}
-      className="toaster group"
+      // A modal sheet sets `pointer-events: none` on the body, and the toaster would inherit it:
+      // a toast's Undo raised over the notes panel could not be tapped (Mojito's own addition).
+      className="toaster group pointer-events-auto"
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

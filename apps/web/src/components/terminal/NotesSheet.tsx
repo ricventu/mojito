@@ -91,6 +91,11 @@ export function NotesSheet({ host, sessionId, open, onOpenChange, offline, openD
           handedOff.current = false;
           e.preventDefault();
         }}
+        // A tap on a toast (a Remove's Undo) is no tap outside: the panel stays open under it.
+        onInteractOutside={(e) => {
+          const target = e.target instanceof Element ? e.target : null;
+          if (target?.closest("[data-sonner-toaster]")) e.preventDefault();
+        }}
       >
         <div className="flex shrink-0 items-center gap-2 py-2 pr-2 pl-4">
           <SheetTitle className="min-w-0 flex-1">Notes</SheetTitle>
