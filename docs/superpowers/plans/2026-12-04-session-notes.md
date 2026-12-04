@@ -195,3 +195,20 @@
 - Modify: `CLAUDE.md` — Layout (`packages/shared`: the notes types and `NoteBody` in `noteSchemas.ts`), Server (a **Session notes** bullet: table, routes, dedupe, caps, cleared on a fresh launch / kept on Resume / deleted with the row, `notes.changed`, on the relay table — add notes to the table's list), Web (the link menu under Terminal → Links, the notes panel and header button, `noteKeys` outside `qk`).
 - [ ] **Step 1:** Write it in the file's style: what and why, the decisions, nothing the code says by itself.
 - [ ] **Step 2:** `git commit -m "docs: session notes in CLAUDE.md"`
+
+### Task 9: Keep a selection from the "Copied" toast (desktop)
+
+Spec: the design's **Addendum (2026-12-04)**.
+
+**Files:**
+- Modify: `apps/web/src/lib/notes.ts` (`noteFromSelection`), `apps/web/src/components/terminal/copyWithToast.ts`, `apps/web/src/components/terminal/TerminalView.tsx` (prop `onKeepText?(body: NoteBody): void`), `apps/web/src/components/terminal/TerminalPage.tsx`
+- Test: `apps/web/test/lib/notes.test.ts`
+
+**Interfaces:**
+- `noteFromSelection(text: string): { kind: "url" | "text"; text: string } | null` — trimmed; null when empty, over `NOTE_MAX_CHARS`, or holding `\u0000`; `url` when the trimmed text passes `isHttpUrl`, else `text`.
+- `copyWithToast(text: string, keep?: () => void): void` — with `keep`, the "Copied" toast carries action `Keep` → `keep()` and lasts 4000 ms; without, as today (1500 ms).
+- `TerminalView` passes `keep` to both selection paths only when `onKeepText` is set and `noteFromSelection(text)` is not null. `TerminalPage` sets `onKeepText` to `keep.mutate` only when `notesReachable`.
+
+- [ ] **Step 1: Failing tests** for `noteFromSelection`: `"  https://a.dev/x  "` → `{kind:"url", text:"https://a.dev/x"}`; `"see https://a.dev"` → `text`; `"a\nb"` → `{kind:"text", text:"a\nb"}`; `"   "` → null; `"a".repeat(2049)` → null; `"a".repeat(2048)` → text; `"a\u0000"` → null; `"javascript:alert(1)"` → text (never url).
+- [ ] **Step 2:** run → FAIL. **Step 3:** implement. **Step 4:** `pnpm test && pnpm typecheck && pnpm build` → green.
+- [ ] **Step 5:** `git commit -m "feat(web): keep a terminal selection from the Copied toast"`; then update CLAUDE.md's terminal copy paragraph and the notes paragraph in one more commit (`docs: keep a selection`).

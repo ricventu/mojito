@@ -136,3 +136,21 @@ something claude printed keeps it, and a free-text line keeps anything else.
 - Tests at the usual seams: the migration, the routes (dedupe, caps, 404, delete with the row),
   the relay table, and `lib/notes.ts`.
 - A line in `CLAUDE.md` for the feature (Server and Web), in the house style.
+
+## Addendum (2026-12-04): keep a selection, desktop
+
+After trying the branch, the human asked to keep **any selected text**, not only links. Approved
+for the desktop now; the phone's half (a Keep button in the "Copy text" panel) is set aside.
+
+- Both desktop selections already end in `copyWithToast` (`TerminalView`): claude's own (a plain
+  drag, sent as an OSC 52) and xterm's Shift/Option one (copied on release). Its "Copied" toast
+  gains a **Keep** action, which keeps the selection as a note through `useKeepNote` (so the usual
+  "Kept · Show" / "Already kept" toasts, and a pending removal of the same note is restored).
+- The note's kind: a selection that is one http(s) URL (`isHttpUrl` after trimming) is a `url` note,
+  so it opens from the panel; anything else is a `text` note, line breaks kept.
+- Keep is offered only when the trimmed selection is 1..`NOTE_MAX_CHARS` and holds no NUL, and only
+  when the session's notes are reachable (not an offline peer). Otherwise the toast stays a plain
+  "Copied".
+- The toast stays 4 s when it carries Keep (1.5 s today is too short to reach a button).
+- Rejected: a Keep item in a right-click menu — the toast already appears at the right moment, and
+  a terminal context menu would fight claude's mouse handling.
