@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Terminal } from "@xterm/xterm";
-import { ArrowLeft, FileText, GitGraph, Plus, RotateCcw, SquareTerminal, Ticket } from "lucide-react";
+import { ArrowLeft, FileText, GitGraph, Plus, RotateCcw, SquareTerminal, Ticket, Trash2 } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useHost } from "@/hooks/useHost";
 import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
+import { useRemoveSession } from "@/hooks/useRemoveSession";
 import { useResume } from "@/hooks/useResume";
 import { useSessions } from "@/hooks/useSessions";
 import { useTickets } from "@/hooks/useTickets";
@@ -135,6 +136,11 @@ export function TerminalPage() {
   // `gone` mounts a fresh terminal, which attaches to the session claude is starting again in.
   const resume = useResume(id, () => setGoneScope(null));
   const resumable = hostName === null && session !== undefined && canResume(session);
+  // Remove, as on the board's ended row: this instance only (a peer's rows are forgotten on the
+  // peer, and the relay carries no DELETE). It goes to the board, where the row is already gone
+  // and the toast's Undo still brings it back; the replace keeps Back off a forgotten session.
+  const remove = useRemoveSession();
+  const removable = hostName === null && session?.state === "ended";
   // A markdown path claude printed opens in its project's docs; General sessions have none.
   const docsProject = session?.project ?? null;
   const openDoc = docsProject
@@ -284,6 +290,18 @@ export function TerminalPage() {
                   <ArrowLeft size={16} /> Back to the board
                 </Link>
               </Button>
+              {removable && session && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    remove(session);
+                    navigate(boardHref(), { replace: true });
+                  }}
+                >
+                  <Trash2 size={16} /> Remove
+                </Button>
+              )}
             </div>
           </div>
         ) : (

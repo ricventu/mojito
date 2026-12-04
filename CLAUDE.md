@@ -572,7 +572,9 @@ app's state, left in place.
   the bottom of their project, until removed — never in the sidebar, by the human's choice).
   Resume (`hooks/useResume.ts`, `canResume`: ended, not a shell, a `claudeSessionId`) is on the
   ended terminal, the board's loose row and the ticket sheet (beside a fresh Launch); this
-  instance only.
+  instance only. Remove (`useRemoveSession`, the 3 s Undo) is on the board's ended row and the
+  ended terminal (RIC-639: it replaces the page with the board, where the toast's Undo lives);
+  this instance only too.
   Unpinned it is a left `Sheet` overlay (never resizes the pty); pinned it is a docked `w-72`
   column, only at ≥ 1024px (`useMediaQuery`), pin in `localStorage` (`mojito-sidebar-pinned`:
   `"0"` unpinned, anything else — absent included — pinned, so a desktop shows it until closed;
