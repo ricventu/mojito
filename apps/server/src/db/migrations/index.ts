@@ -6,6 +6,7 @@ import dropSessionHidden from "./005_drop_session_hidden";
 import sessionEndReason from "./006_session_end_reason";
 import sessionClaudeId from "./007_session_claude_id";
 import schedules from "./008_schedules";
+import sessionNotes from "./009_session_notes";
 
 export interface Migration {
   version: number;
@@ -22,4 +23,5 @@ export const migrations: Migration[] = [
   { version: 6, sql: sessionEndReason },
   { version: 7, sql: sessionClaudeId },
   { version: 8, sql: schedules },
+  { version: 9, sql: sessionNotes },
 ];
