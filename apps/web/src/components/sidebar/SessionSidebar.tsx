@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { CalendarClock, Container, Pin, PinOff, Plus, X } from "lucide-react";
+import { CalendarClock, Container, Pin, Plus, X } from "lucide-react";
 import { Link } from "react-router";
 import { useNewTicket } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
@@ -100,20 +100,18 @@ function Panel({ sidebar, current, replace, inSheet }: Props & { inSheet: boolea
             <CalendarClock size={16} />
           </Link>
         </Button>
-        {sidebar.canPin && (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={sidebar.pinned ? "Unpin" : "Pin"}
-            aria-pressed={sidebar.pinned}
-            onClick={() => sidebar.setPinned(!sidebar.pinned)}
-          >
-            {sidebar.pinned ? <PinOff size={16} /> : <Pin size={16} />}
+        {/* Docked, the page's own toggle beside it closes it (and drops the pin): an Unpin and
+            a ✕ here did the same thing again. The overlay covers that toggle, so it keeps both. */}
+        {!sidebar.docked && sidebar.canPin && (
+          <Button variant="ghost" size="icon-sm" aria-label="Pin" onClick={() => sidebar.setPinned(true)}>
+            <Pin size={16} />
           </Button>
         )}
-        <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={sidebar.close}>
-          <X size={16} />
-        </Button>
+        {!sidebar.docked && (
+          <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={sidebar.close}>
+            <X size={16} />
+          </Button>
+        )}
       </div>
       <nav aria-label="Live sessions" className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {answer ? (

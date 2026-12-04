@@ -579,9 +579,10 @@ app's state, left in place.
   column, only at ≥ 1024px (`useMediaQuery`), pin in `localStorage` (`mojito-sidebar-pinned`:
   `"0"` unpinned, anything else — absent included — pinned, so a desktop shows it until closed;
   read in the `useReducer` initialiser so it docks on the first render, no pty resize twice).
-  The open/pin state machine is `lib/sidebarState.ts`: closing a docked sidebar — unpin, ✕ or
-  the toggle — also **drops the pin** (as v1 did: a kept pin would re-dock it on the next
-  open); below 1024px a docked sidebar closes and keeps its pin, re-docking above it. Rows are
+  The open/pin state machine is `lib/sidebarState.ts`: closing a docked sidebar — only the
+  page's toggle does it: a docked one shows no Unpin or ✕, which repeated it (the overlay keeps
+  Pin and ✕, as it covers the toggle) — also **drops the pin** (as v1 did: a kept pin would
+  re-dock it on the next open); below 1024px a docked sidebar closes and keeps its pin, re-docking above it. Rows are
   `<Link>`s (Cmd/middle-click, iOS long-press; a plain click closes the overlay). Picking a row
   pushes from the board, **replaces** from a terminal (Back stays "the board"; the shell reads
   `/session/:id`). A docked sidebar is not rendered while the iOS keyboard is up (the terminal

@@ -16,7 +16,7 @@ export const isDocked = (m: SidebarModel, canPin: boolean): boolean => m.open &&
 const CLOSED: SidebarModel = { open: false, pinned: false };
 
 /**
- * Leaving a docked sidebar, by toggle, ✕ or unpin, closes it and drops the pin, so one tap
+ * Leaving a docked sidebar (the page's toggle; it draws no ✕ or Unpin of its own) closes it and drops the pin, so one tap
  * never re-fits the pty wider and opens an overlay over it, and a reload does not bring it
  * back. The overlay only opens and closes; pinning it docks it. Crossing the breakpoint
  * moves a pinned sidebar between docked and closed, never into a modal overlay.
