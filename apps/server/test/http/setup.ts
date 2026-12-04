@@ -71,6 +71,7 @@ export function setup(over: Partial<AppDeps> = {}) {
   const launch: LaunchDeps = {
     cfg,
     sessions,
+    notes,
     projects,
     bus,
     linear,

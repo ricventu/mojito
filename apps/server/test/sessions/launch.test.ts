@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLEAN_PROMPT, DEFAULT_COMMANDS, DEFAULT_PROMPTS, type LaunchFreeBody, type LaunchTicketBody, type MojitoEvent, type SessionMeta, type TicketSummary } from "@mojito/shared";
 import type { ServerConfig } from "../../src/config";
 import { openDb } from "../../src/db/db";
+import { NotesRepo } from "../../src/db/notes";
 import { ProjectsRepo } from "../../src/db/projects";
 import { SessionsRepo } from "../../src/db/sessions";
 import { EventBus } from "../../src/events/bus";
@@ -37,6 +38,7 @@ const ticket = (identifier: string, project: string | null): TicketSummary => ({
 function setup(over: Partial<LaunchDeps> = {}, opts: { stateDir?: string } = {}) {
   const db = openDb(":memory:");
   const sessions = new SessionsRepo(db);
+  const notes = new NotesRepo(db);
   const projects = new ProjectsRepo(db);
   projects.upsert({ name: "Web", path: "/repo/web", teamKey: "RIC" });
   const bus = new EventBus();
@@ -52,6 +54,7 @@ function setup(over: Partial<LaunchDeps> = {}, opts: { stateDir?: string } = {})
   const deps: LaunchDeps = {
     cfg: { ...cfg, stateDir: opts.stateDir ?? cfg.stateDir },
     sessions,
+    notes,
     projects,
     bus,
     linear,
@@ -65,7 +68,7 @@ function setup(over: Partial<LaunchDeps> = {}, opts: { stateDir?: string } = {})
     prompts: () => DEFAULT_PROMPTS,
     ...over,
   };
-  return { deps, sessions, projects, events, tickets, linear, files };
+  return { deps, sessions, notes, projects, events, tickets, linear, files };
 }
 
 const body = (over: Partial<LaunchTicketBody> = {}): LaunchTicketBody => ({
@@ -644,5 +647,53 @@ describe("resumeSession", () => {
     const [a, b] = await Promise.all([resumeSession("mj-RIC-1", deps), resumeSession("mj-RIC-1", deps)]);
     expect([a.ok, b.ok].sort()).toEqual([false, true]);
     expect(deps.newSession).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("notes across launches", () => {
+  const note = (id: string, sessionId: string) => ({ id, sessionId, kind: "text" as const, text: id, createdAt: "2026-12-04T10:00:00.000Z" });
+  const changed = (events: MojitoEvent[]) => events.filter((e) => e.type === "notes.changed");
+
+  it("clears the notes of an ended ticket session on a fresh launch", async () => {
+    const { deps, sessions, notes, events } = setup();
+    sessions.insert(row({ state: "ended" }));
+    notes.insert(note("note-00000001", "mj-RIC-1"));
+    notes.insert(note("note-00000002", "mj-RIC-1"));
+    expect((await launchTicket(body(), deps)).ok).toBe(true);
+    expect(notes.list("mj-RIC-1")).toEqual([]);
+    expect(changed(events)).toEqual([{ type: "notes.changed", sessionId: "mj-RIC-1" }]);
+  });
+
+  it("clears the notes of a command session", async () => {
+    const { deps, sessions, notes } = setup();
+    sessions.insert(row({ id: "mj-web-clean", kind: "claude", ticket: null, state: "ended" }));
+    notes.insert(note("note-00000001", "mj-web-clean"));
+    expect((await launchClean("Web", deps)).ok).toBe(true);
+    expect(notes.list("mj-web-clean")).toEqual([]);
+  });
+
+  it("clears the notes of a git session", async () => {
+    const { deps, sessions, notes } = setup();
+    sessions.insert(row({ id: "mj-web-git", kind: "claude", ticket: null, state: "ended" }));
+    notes.insert(note("note-00000001", "mj-web-git"));
+    const conflict = { status: "conflict" as const, branch: "main", upstream: "origin/main", reason: "conflicts in a.txt" };
+    expect((await launchGitResolve({ project: "Web", op: "pull", conflict }, deps)).ok).toBe(true);
+    expect(notes.list("mj-web-git")).toEqual([]);
+  });
+
+  it("keeps the notes on resume", async () => {
+    const { deps, sessions, notes, events } = setup();
+    sessions.insert(row({ state: "ended", endReason: "oom", claudeSessionId: "5739e507-0697-4ba0-b5c7-60239b8c95a3" }));
+    notes.insert(note("note-00000001", "mj-RIC-1"));
+    notes.insert(note("note-00000002", "mj-RIC-1"));
+    expect((await resumeSession("mj-RIC-1", deps)).ok).toBe(true);
+    expect(notes.list("mj-RIC-1")).toHaveLength(2);
+    expect(changed(events)).toEqual([]);
+  });
+
+  it("emits no notes.changed when a fresh launch had no notes", async () => {
+    const { deps, events } = setup();
+    expect((await launchTicket(body(), deps)).ok).toBe(true);
+    expect(changed(events)).toEqual([]);
   });
 });

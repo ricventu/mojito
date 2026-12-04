@@ -60,7 +60,7 @@ async function main(): Promise<void> {
   const linear = new LinearClient(cfg.linearApiKey);
   const tickets = new TicketCache({ linear, projects: () => projects.list().map((p) => p.name), bus });
   const prompts = () => settings.get().prompts;
-  const launch: LaunchDeps = { cfg, sessions, projects, bus, linear, tickets, prompts, ...defaultLaunchIo() };
+  const launch: LaunchDeps = { cfg, sessions, notes, projects, bus, linear, tickets, prompts, ...defaultLaunchIo() };
   // Nothing is re-enqueued at boot: `failInterrupted` above already failed whatever was in
   // flight, and those are retried from the UI.
   const taskQueue = new TaskQueue({

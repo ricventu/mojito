@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
 import { LaunchTicketBody, type Command, type Effort, type GitOp, type LaunchFreeBody, type Model, type Prompts, type SessionMeta } from "@mojito/shared";
 import { selfOrigin, type ServerConfig } from "../config";
+import type { NotesRepo } from "../db/notes";
 import type { ProjectsRepo } from "../db/projects";
 import type { SessionsRepo } from "../db/sessions";
 import type { EventBus } from "../events/bus";
@@ -19,6 +20,7 @@ import { watchStartupStall } from "./startupStall";
 export interface LaunchDeps {
   cfg: ServerConfig;
   sessions: SessionsRepo;
+  notes: Pick<NotesRepo, "clear">;
   projects: ProjectsRepo;
   bus: EventBus;
   linear: Pick<LinearClient, "setStatus" | "assignToMe">;
@@ -109,9 +111,16 @@ async function spawn(deps: LaunchDeps, id: string, cwd: string, command: string)
   }
 }
 
-function record(deps: LaunchDeps, session: SessionMeta): void {
+/**
+ * Session ids are reused across runs (`mj-<TICKET>`, `mj-<slug>-clean`, `mj-<slug>-<command>`,
+ * `mj-<slug>-git`) and `sessions.insert` is INSERT OR REPLACE over the ended row, so a fresh launch
+ * would inherit the last run's notes: it clears them. A resume is the same conversation continued
+ * and keeps them.
+ */
+function record(deps: LaunchDeps, session: SessionMeta, fresh: boolean): void {
   deps.sessions.insert(session);
   deps.bus.emit({ type: "session.updated", session });
+  if (fresh && deps.notes.clear(session.id) > 0) deps.bus.emit({ type: "notes.changed", sessionId: session.id });
 }
 
 const stallDeps = (deps: LaunchDeps) => ({ sessions: deps.sessions, bus: deps.bus, hasSession: deps.hasSession });
@@ -165,7 +174,7 @@ export async function launchTicket(body: LaunchTicketBody, deps: LaunchDeps): Pr
       endReason: null,
       claudeSessionId: null,
     };
-    record(deps, session);
+    record(deps, session, true);
     watchStartupStall(id, stallDeps(deps));
 
     // After the session exists, and never able to fail it: Linear being down costs the
@@ -220,7 +229,7 @@ export async function launchFree(body: LaunchFreeBody, deps: LaunchDeps): Promis
     const refused = await spawn(deps, id, cwd, SHELL_COMMAND);
     if (refused) return refused;
     const session: SessionMeta = { ...base, kind: "shell", model: null, effort: null, state: "running" };
-    record(deps, session);
+    record(deps, session, true);
     return { ok: true, session };
   }
 
@@ -238,7 +247,7 @@ export async function launchFree(body: LaunchFreeBody, deps: LaunchDeps): Promis
     effort: body.effort,
     state: "starting",
   };
-  record(deps, session);
+  record(deps, session, true);
   watchStartupStall(id, stallDeps(deps));
   return { ok: true, session };
 }
@@ -332,7 +341,7 @@ async function launchProjectSession(
       endReason: null,
       claudeSessionId: null,
     };
-    record(deps, session);
+    record(deps, session, true);
     watchStartupStall(id, stallDeps(deps));
     return { ok: true, session, alreadyOpen: false };
   } finally {
@@ -380,7 +389,7 @@ export async function resumeSession(id: string, deps: LaunchDeps): Promise<Launc
       lastEventAt: now,
       endReason: null,
     };
-    record(deps, session);
+    record(deps, session, false);
     watchStartupStall(id, stallDeps(deps));
     return { ok: true, session };
   } finally {
