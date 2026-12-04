@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
-import { toast } from "sonner";
 import { SESSION_GONE_CODE } from "@mojito/shared";
-import { browserClipboard, copyText, echoFilter, osc52Text } from "@/lib/terminal/copySelection";
+import { copyWithToast } from "@/components/terminal/copyWithToast";
+import { echoFilter, osc52Text } from "@/lib/terminal/copySelection";
 import { dragHasFiles } from "@/lib/images";
 import { pastedAttachments } from "@/lib/terminal/attachments";
 import { terminalKeyHandler } from "@/lib/terminal/keyHandler";
@@ -132,16 +132,10 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
       // which it sends as an OSC 52, and xterm's Shift/Option one, copied on release
       // because the next mouse move would clear it — on window, after xterm's own
       // document-level mouseup has finalized it.
-      const copyOut = (text: string) => {
-        void copyText(text, browserClipboard()).then((ok) => {
-          if (ok) toast("Copied", { duration: 1500 });
-          else toast.error("Copy failed");
-        });
-      };
       const freshCopy = echoFilter(500);
       const onOsc52 = term.parser.registerOscHandler(52, (data) => {
         const text = osc52Text(data);
-        if (text && freshCopy(text, Date.now())) copyOut(text);
+        if (text && freshCopy(text, Date.now())) copyWithToast(text);
         return true;
       });
       let selectionChanged = false;
@@ -152,7 +146,7 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
         if (!selectionChanged) return;
         selectionChanged = false;
         const text = term.getSelection();
-        if (text) copyOut(text);
+        if (text) copyWithToast(text);
       };
       window.addEventListener("mouseup", onMouseUp);
 

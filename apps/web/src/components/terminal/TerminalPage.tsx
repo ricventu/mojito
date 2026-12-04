@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Terminal } from "@xterm/xterm";
-import { ArrowLeft, FileText, GitGraph, Plus, RotateCcw, SquareTerminal, Ticket, Trash2 } from "lucide-react";
+import { ArrowLeft, FileText, GitGraph, NotebookPen, Plus, RotateCcw, SquareTerminal, Ticket, Trash2 } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
@@ -9,15 +9,17 @@ import { useKeyboardUp, useNewSession, useNewTicket } from "@/components/AppShel
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { AccessoryBar } from "@/components/terminal/AccessoryBar";
 import { Composer } from "@/components/terminal/Composer";
+import { copyWithToast } from "@/components/terminal/copyWithToast";
 import { CopyBuffer } from "@/components/terminal/CopyBuffer";
 import { ImageViewer } from "@/components/terminal/ImageViewer";
 import { LinkMenu } from "@/components/terminal/LinkMenu";
+import { NotesSheet } from "@/components/terminal/NotesSheet";
 import { TerminalView } from "@/components/terminal/TerminalView";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useHost } from "@/hooks/useHost";
 import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
-import { useKeepNote, useNotes } from "@/hooks/useNotes";
+import { useKeepNote, useNotes, useRemovingNotes } from "@/hooks/useNotes";
 import { useRemoveSession } from "@/hooks/useRemoveSession";
 import { useResume } from "@/hooks/useResume";
 import { useSessions } from "@/hooks/useSessions";
@@ -27,12 +29,11 @@ import { docsHref } from "@/lib/docs/url";
 import { canResume, endLook } from "@/lib/endReason";
 import { gitHref } from "@/lib/git/url";
 import { hostOf } from "@/lib/host";
-import { isKept } from "@/lib/notes";
+import { isKept, visibleNotes } from "@/lib/notes";
 import { exitAction, pageSession } from "@/lib/peerSession";
 import { sessionName } from "@/lib/sidebar";
 import { safeHref } from "@/lib/url";
 import { attachFiles, uploadAttachments } from "@/lib/terminal/attachments";
-import { browserClipboard, copyText } from "@/lib/terminal/copySelection";
 import type { PickedLink } from "@/lib/terminal/links";
 import { cn } from "@/lib/utils";
 
@@ -126,10 +127,17 @@ export function TerminalPage() {
   // so Keep and Open do not change under the menu while it animates out. Keyed by scope too.
   const [pickedState, setPicked] = useState<{ scope: string; link: PickedLink; open: boolean } | null>(null);
   const picked = pickedState?.scope === scope ? pickedState : null;
-  // The notes, for Keep's "Kept"; a peer's only while it is online (offline, the relay answers 502).
+  // The notes, for the header's count and Keep's "Kept"; a peer's only while it is online (offline,
+  // the relay answers 502).
   const notes = useNotes(hostName, id, host.kind === "self" || (host.kind === "peer" && host.peer.online));
-  // Show: nothing to show yet; the notes panel opens from here.
-  const keep = useKeepNote(hostName, id, () => {});
+  const removingNotes = useRemovingNotes();
+  const noteCount = visibleNotes(notes.data?.notes, removingNotes).length;
+  // The notes panel, keyed by scope as the others: a Show from a toast raised on another terminal
+  // opens it for that one, so it stays shut here.
+  const [notesScope, setNotesScope] = useState<string | null>(null);
+  const notesOpen = notesScope === scope;
+  const openNotes = () => setNotesScope(scope);
+  const keep = useKeepNote(hostName, id, openNotes);
 
   // Files pasted or dropped on the terminal, or picked from the accessory bar: uploaded, then
   // their paths pasted into claude (attachments.ts). The path at its prompt is the success.
@@ -165,12 +173,6 @@ export function TerminalPage() {
     if (link.kind === "url") window.open(link.text, "_blank", "noopener,noreferrer");
     else if (link.kind === "doc") openDoc?.(link.text);
     else setImage({ scope, path: link.text });
-  };
-  const copyLink = (link: PickedLink) => {
-    void copyText(link.text, browserClipboard()).then((ok) => {
-      if (ok) toast("Copied", { duration: 1500 });
-      else toast.error("Copy failed");
-    });
   };
   // A peer's ticket is known by its title alone (`ticketTitles`); this instance's by its summary.
   const peerTitle = host.kind === "peer" && session?.ticket ? host.peer.ticketTitles[session.ticket] : undefined;
@@ -235,6 +237,20 @@ export function TerminalPage() {
               </span>
             )}
             {session && <StateBadge state={session.state} endReason={session.endReason} className="shrink-0" />}
+            {/* On the ended terminal too, which has no accessory bar: the notes outlive the session. */}
+            {host.kind !== "loading" && (
+              <Button
+                variant="ghost"
+                size={noteCount > 0 ? "sm" : "icon-sm"}
+                className="shrink-0 gap-1 has-[>svg]:px-2"
+                aria-label="Notes"
+                title="Notes"
+                onClick={openNotes}
+              >
+                <NotebookPen size={16} />
+                {noteCount > 0 && <span className="text-xs text-muted-foreground">{noteCount}</span>}
+              </Button>
+            )}
             {session?.project && (
               <Button asChild variant="ghost" size="icon-sm" className="shrink-0">
                 <Link
@@ -354,15 +370,12 @@ export function TerminalPage() {
               canOpen={picked?.link.kind !== "doc" || openDoc !== undefined}
               onOpen={() => picked && openLink(picked.link)}
               onKeep={() => picked && keep.mutate({ kind: picked.link.kind, text: picked.link.text })}
-              onCopy={() => picked && copyLink(picked.link)}
+              onCopy={() => picked && copyWithToast(picked.link.text)}
               onClose={() => setPicked((s) => s && { ...s, open: false })}
               onFocusTerminal={() => term?.focus()}
             />
             {term && panel === "compose" && <Composer term={term} onClose={() => setPanel(null)} />}
             {term && panel === "copy" && <CopyBuffer term={term} onClose={() => setPanel(null)} />}
-            {image && (
-              <ImageViewer key={image} host={hostName} sessionId={id} path={image} onClose={() => setImage(null)} />
-            )}
             <AccessoryBar
               term={term}
               keyboardOpen={band.open}
@@ -371,6 +384,21 @@ export function TerminalPage() {
               onCopy={() => togglePanel("copy")}
             />
           </>
+        )}
+        {/* Both outside the header, which unmounts while the keyboard is up, and outside the live
+            branch: an image note opens over the "Session ended" panel too. */}
+        {host.kind !== "loading" && (
+          <NotesSheet
+            host={hostName}
+            sessionId={id}
+            open={notesOpen}
+            onOpenChange={(open) => setNotesScope(open ? scope : null)}
+            openDoc={openDoc}
+            openImage={(path) => setImage({ scope, path })}
+          />
+        )}
+        {image && (
+          <ImageViewer key={image} host={hostName} sessionId={id} path={image} onClose={() => setImage(null)} />
         )}
       </main>
     </div>
