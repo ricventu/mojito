@@ -80,7 +80,7 @@ export function Desk({
   return (
     // Two columns: the rail, and one flex column for the rest — a grid row per part left a 32px
     // gap above the columns whenever the sessions strip was empty.
-    <div className={cn("grid-cols-[14rem_minmax(0,1fr)] items-start gap-x-6", className)}>
+    <div className={cn("grid-cols-[16rem_minmax(0,1fr)] items-start gap-x-6", className)}>
       <div className={cn("-ml-2", STICKY)}>
         <ProjectRail
           rows={rail}

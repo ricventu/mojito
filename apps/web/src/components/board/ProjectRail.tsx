@@ -96,9 +96,11 @@ function ProjectRailRow({
         aria-pressed={selected}
         title={selected ? `Show every project` : `Show only ${project}`}
         onClick={() => onToggle(project)}
-        className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-md py-1 pl-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="flex min-w-0 flex-1 items-center gap-2 self-stretch rounded-md py-1.5 pl-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <span className={cn("min-w-0 flex-1 truncate text-sm font-medium", dimmed && "text-muted-foreground")}>{project}</span>
+        {/* The name wraps, never truncates: beside the counts a cut name was all most projects
+            showed ("Viessmann - …" twice, told apart by nothing). */}
+        <span className={cn("min-w-0 flex-1 text-sm font-medium wrap-break-word", dimmed && "text-muted-foreground")}>{project}</span>
         {row.waiting && (
           <span title={`A session in ${project} needs you`} className="size-2 shrink-0 rounded-full bg-attention">
             <span className="sr-only">, a session needs you</span>
