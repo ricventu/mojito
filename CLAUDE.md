@@ -821,7 +821,10 @@ app's state, left in place.
   it copies with an OSC 52 — reaching the browser only because the pty gateway sets
   `allow-passthrough on` at every attach, and handled by a write-only OSC 52 handler. A
   Shift/Option+drag is xterm's, **copied on release**: claude's any-motion mouse tracking
-  makes xterm clear it on the next mouse move, so Cmd+C/right-click never find it.
+  makes xterm clear it on the next mouse move, so Cmd+C/right-click never find it. Both end in
+  `copyWithToast(text, keep?)`: when notes are reachable (`TerminalView`'s `onKeepText`, a ref like the
+  other callbacks) and `noteFromSelection` accepts the selection, the "Copied" toast offers Keep (4 s, not 1.5)
+  and keeps it through `useKeepNote`.
   Links (`lib/terminal/links.ts`): a click or tap on an http(s) URL, a markdown path or an image path
   opens `LinkMenu` at the pointer — Open / Keep / Copy — instead of acting at once (Open does what the
   tap used to: a new tab, the docs viewer, `ImageViewer`; Keep adds a session note, "Already kept" for
@@ -849,6 +852,8 @@ app's state, left in place.
   (which in turn ignores outside interactions inside `[data-sonner-toaster]`). A removal still in
   its Undo window counts as gone for the link menu's "Kept" (`visibleNotes`); Keep or Add of the same
   text then cancels that removal (`pendingNote`) instead of posting, which the Remove would delete.
+  A desktop selection is kept from the "Copied" toast (`noteFromSelection`: trimmed, 1..`NOTE_MAX_CHARS`,
+  no NUL; one http(s) URL is a `url` note, anything else `text`); the phone's "Copy text" panel has no Keep.
   xterm's platform detection was verified correct under Vite, so v1's
   `restoreTerminalPlatform` is not ported; `platform.build.test.ts` bundles xterm with the
   app's Vite config and fails if anything starts shimming `process` (a dev warning too).
