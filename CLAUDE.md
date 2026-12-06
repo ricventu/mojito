@@ -822,9 +822,12 @@ app's state, left in place.
 - Terminal (`components/terminal`, `lib/terminal`): `syncGeometry` always publishes the size,
   re-fit refused while the iOS keyboard is up; accessory bar (coarse pointers only), composer
   (`term.paste`, no CR — do not turn it into a paste box), buffer copy in a `<pre>`.
+  The bar's order is `lib/terminal/accessoryKeys.ts` (`ACCESSORY_SLOTS`), the human's order of use,
+  fixed — never learned from taps (RIC-644): Compose, ⇧⏎, ⏎, Esc, ^C, arrows, Copy, then Tab, ⇧Tab, Attach.
   Files (`lib/terminal/attachments.ts`): a paste with files and no text (capture phase on
-  the holder, ahead of xterm), a drop, or the accessory bar's picker (exact image types, so iOS
-  hands HEIC over as JPEG) — uploaded, then the paths pasted into claude.
+  the holder, ahead of xterm), a drop, the accessory bar's picker (exact image types, so iOS
+  hands HEIC over as JPEG), or a paste/drop on the composer's field (a phone's only Paste;
+  RIC-644: the draft stays, the path never enters it) — uploaded, then the paths pasted into claude.
   Desktop mouse copy (`copySelection.ts`): a plain drag is **claude's own** selection, which
   it copies with an OSC 52 — reaching the browser only because the pty gateway sets
   `allow-passthrough on` at every attach, and handled by a write-only OSC 52 handler. A

@@ -3,6 +3,8 @@ import type { Terminal } from "@xterm/xterm";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { dragHasFiles } from "@/lib/images";
+import { pastedAttachments } from "@/lib/terminal/attachments";
 import { composerHeight } from "@/lib/terminal/composerHeight";
 
 /** Grow to five lines, then scroll: the field grows into the terminal's box. */
@@ -11,6 +13,8 @@ const MAX_LINES = 5;
 interface Props {
   term: Terminal;
   onClose(): void;
+  /** Files pasted or dropped on the field: uploaded and sent to claude, as the paperclip does. */
+  onAttach(files: File[]): void;
 }
 
 /**
@@ -24,8 +28,14 @@ interface Props {
  *
  * Inserting sends no CR: a dictation mangles names and code tokens, so the review step
  * is claude's own input line, one `⏎` away in the bar.
+ *
+ * It is also where a phone pastes an image (RIC-644): the terminal offers no Paste. A paste
+ * with files and no text (`pastedAttachments`), or a drop of files, goes to `onAttach` — their
+ * paths reach claude at once — and the field stays open with its draft, which Insert then adds
+ * after them. The path never enters the draft: inside other text, claude may not take it as an
+ * image.
  */
-export function Composer({ term, onClose }: Props) {
+export function Composer({ term, onClose, onAttach }: Props) {
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -68,6 +78,21 @@ export function Composer({ term, onClose }: Props) {
         ref={input}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
+        onPaste={(e) => {
+          const files = pastedAttachments(e.clipboardData);
+          if (files.length === 0) return;
+          e.preventDefault();
+          onAttach(files);
+        }}
+        onDragOver={(e) => {
+          if (dragHasFiles(e.dataTransfer.types)) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          const files = Array.from(e.dataTransfer.files);
+          if (files.length === 0) return;
+          e.preventDefault();
+          onAttach(files);
+        }}
         placeholder="Dictate, paste or type, then Insert"
         className="field-sizing-fixed min-h-10 min-w-0 flex-1 resize-none overflow-y-auto leading-5"
       />

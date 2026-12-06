@@ -431,7 +431,7 @@ export function TerminalPage() {
               onClose={() => setPicked((s) => s && { ...s, open: false })}
               onFocusTerminal={() => term?.focus()}
             />
-            {term && panel === "compose" && <Composer term={term} onClose={() => setPanel(null)} />}
+            {term && panel === "compose" && <Composer term={term} onClose={() => setPanel(null)} onAttach={attach} />}
             {term && panel === "copy" && <CopyBuffer term={term} onClose={() => setPanel(null)} />}
             <AccessoryBar
               term={term}

@@ -2,26 +2,9 @@ import { useRef } from "react";
 import type { Terminal } from "@xterm/xterm";
 import { Copy, Paperclip, SquarePen } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ACCESSORY_SLOTS, type AccessorySlot } from "@/lib/terminal/accessoryKeys";
 import { ATTACHMENT_ACCEPT } from "@/lib/terminal/attachments";
 import { cn } from "@/lib/utils";
-
-/**
- * The key row: names of keys, not icons — no lucide glyph spells "Esc" — so these stay
- * text. The sequences are what xterm would send for the same key; `⇧⏎` is LF, which
- * claude's TUI reads as "newline" where a bare CR submits.
- */
-const KEYS: { label: string; bytes: string }[] = [
-  { label: "↑", bytes: "\x1b[A" },
-  { label: "↓", bytes: "\x1b[B" },
-  { label: "←", bytes: "\x1b[D" },
-  { label: "→", bytes: "\x1b[C" },
-  { label: "⏎", bytes: "\r" },
-  { label: "⇧⏎", bytes: "\n" },
-  { label: "Esc", bytes: "\x1b" },
-  { label: "Tab", bytes: "\t" },
-  { label: "⇧Tab", bytes: "\x1b[Z" },
-  { label: "^C", bytes: "\x03" },
-];
 
 interface Props {
   term: Terminal | null;
@@ -36,10 +19,10 @@ interface Props {
 }
 
 /**
- * The touch key row under the terminal: composer first (the one slot that never needs a
- * swipe — the row scrolls and a phone shows about ten keys), then the file picker, the
- * keys, then copy. Shown only on a coarse pointer; a desktop has a keyboard, and pastes or
- * drops its files on the terminal instead.
+ * The touch key row under the terminal, in `ACCESSORY_SLOTS`' order: composer first (the one
+ * slot that never needs a swipe — the row scrolls), the keys the human reaches for most, copy,
+ * then Tab, ⇧Tab and the file picker. Shown only on a coarse pointer; a desktop has a keyboard,
+ * and pastes or drops its files on the terminal instead.
  *
  * Keys go through `term.input`, which fires `onData` exactly as a typed key does, so they
  * reach the pty by the same socket path. It pays the bottom safe-area inset itself —
@@ -47,6 +30,71 @@ interface Props {
  */
 export function AccessoryBar({ term, onCompose, onCopy, onAttach, keyboardOpen }: Props) {
   const picker = useRef<HTMLInputElement>(null);
+
+  const slot = (s: AccessorySlot) => {
+    switch (s.kind) {
+      case "compose":
+        return (
+          <Button
+            key="compose"
+            type="button"
+            variant="outline"
+            size="icon"
+            className="shrink-0"
+            aria-label="Compose"
+            title="Compose (dictation, paste, moving the caret)"
+            onClick={onCompose}
+          >
+            <SquarePen size={16} aria-hidden="true" />
+          </Button>
+        );
+      case "copy":
+        return (
+          <Button
+            key="copy"
+            type="button"
+            variant="outline"
+            size="icon"
+            className="shrink-0"
+            aria-label="Copy text"
+            title="Copy text (long-press to copy)"
+            onClick={onCopy}
+          >
+            <Copy size={16} aria-hidden="true" />
+          </Button>
+        );
+      case "attach":
+        return (
+          <Button
+            key="attach"
+            type="button"
+            variant="outline"
+            size="icon"
+            className="shrink-0"
+            disabled={!term}
+            aria-label="Attach file"
+            title="Attach file (image or PDF)"
+            onClick={() => picker.current?.click()}
+          >
+            <Paperclip size={16} aria-hidden="true" />
+          </Button>
+        );
+      case "key":
+        return (
+          <Button
+            key={s.label}
+            type="button"
+            variant="outline"
+            disabled={!term}
+            className="shrink-0 font-mono font-semibold"
+            onClick={() => term?.input(s.bytes)}
+          >
+            {s.label}
+          </Button>
+        );
+    }
+  };
+
   return (
     <div
       className={cn(
@@ -54,29 +102,7 @@ export function AccessoryBar({ term, onCompose, onCopy, onAttach, keyboardOpen }
         keyboardOpen ? "pb-2" : "pb-[calc(0.5rem+var(--sab))]",
       )}
     >
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        className="shrink-0"
-        aria-label="Compose"
-        title="Compose (dictation, paste, moving the caret)"
-        onClick={onCompose}
-      >
-        <SquarePen size={16} aria-hidden="true" />
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        className="shrink-0"
-        disabled={!term}
-        aria-label="Attach file"
-        title="Attach file (image or PDF)"
-        onClick={() => picker.current?.click()}
-      >
-        <Paperclip size={16} aria-hidden="true" />
-      </Button>
+      {ACCESSORY_SLOTS.map(slot)}
       <input
         ref={picker}
         type="file"
@@ -88,29 +114,6 @@ export function AccessoryBar({ term, onCompose, onCopy, onAttach, keyboardOpen }
           e.target.value = "";
         }}
       />
-      {KEYS.map((k) => (
-        <Button
-          key={k.label}
-          type="button"
-          variant="outline"
-          disabled={!term}
-          className="shrink-0 font-mono font-semibold"
-          onClick={() => term?.input(k.bytes)}
-        >
-          {k.label}
-        </Button>
-      ))}
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        className="shrink-0"
-        aria-label="Copy text"
-        title="Copy text (long-press to copy)"
-        onClick={onCopy}
-      >
-        <Copy size={16} aria-hidden="true" />
-      </Button>
     </div>
   );
 }
