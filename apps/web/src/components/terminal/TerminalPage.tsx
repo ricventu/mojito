@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Terminal } from "@xterm/xterm";
-import { ArrowLeft, FileText, GitGraph, NotebookPen, Plus, RotateCcw, SquareTerminal, Ticket, Trash2 } from "lucide-react";
+import { ArrowLeft, EllipsisVertical, FileText, GitGraph, NotebookPen, Plus, RotateCcw, SquareTerminal, Ticket, Trash2 } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
@@ -16,7 +16,13 @@ import { LinkMenu } from "@/components/terminal/LinkMenu";
 import { NotesSheet } from "@/components/terminal/NotesSheet";
 import { TerminalView } from "@/components/terminal/TerminalView";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useHost } from "@/hooks/useHost";
 import { useKeyboardOpen } from "@/hooks/useKeyboardOpen";
 import { useKeepNote, useNotes, useRemovingNotes } from "@/hooks/useNotes";
@@ -37,6 +43,28 @@ import { attachFiles, uploadAttachments } from "@/lib/terminal/attachments";
 import type { PickedLink } from "@/lib/terminal/links";
 import { cn } from "@/lib/utils";
 
+/** A peer's session: which machine, as a second line under the title (RIC-642: kept on the title's
+ * line, its fixed width pushed the header's actions past a phone's edge). */
+type PageHost = { name: string; offline: boolean } | null;
+
+/**
+ * The header's left block: who the session is, and — for a peer — on which machine, under it.
+ * Both lines truncate; the host line never takes the title's width.
+ */
+function IdentityBlock({ host, children }: { host: PageHost; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col">
+      {children}
+      {host && (
+        <p className="truncate text-xs text-muted-foreground">
+          on {host.name}
+          {host.offline && " · offline"}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * Who the session is: the ticket (id, live status and title) or `<name> · <project>`, in whatever
  * width the header leaves: the title gives way first, then the status, the id last. A peer's
@@ -55,7 +83,7 @@ function Identity({
     // ticket's id (RIC-505 shown as RIC-5); status and title share one truncating span, so their
     // spacing goes with them instead of eating the id's width.
     return (
-      <h1 className="flex min-w-0 flex-1 items-center overflow-hidden text-sm">
+      <h1 className="flex min-w-0 items-center overflow-hidden text-sm">
         {href ? (
           <a
             href={href}
@@ -78,7 +106,7 @@ function Identity({
     );
   }
   return (
-    <h1 className="min-w-0 flex-1 truncate text-sm font-medium">
+    <h1 className="min-w-0 truncate text-sm font-medium">
       {sessionName(session)}
       <span className="font-normal text-muted-foreground"> · {session.project ?? "General"}</span>
     </h1>
@@ -175,6 +203,9 @@ export function TerminalPage() {
     else if (link.kind === "doc") openDoc?.(link.text);
     else setImage({ scope, path: link.text });
   };
+  // The session's project views, carrying the host and the ticket; General has none.
+  const gitTo = session?.project ? gitHref(session.project, { host: hostName, ticket: session.ticket ?? undefined }) : null;
+  const docsTo = session?.project ? docsHref(session.project, { host: hostName, ticket: session.ticket }) : null;
   // A peer's ticket is known by its title alone (`ticketTitles`); this instance's by its summary.
   const peerTitle = host.kind === "peer" && session?.ticket ? host.peer.ticketTitles[session.ticket] : undefined;
   const ticket =
@@ -218,19 +249,17 @@ export function TerminalPage() {
                 <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Board</span>
               </Link>
             </Button>
-            {session ? (
-              <Identity session={session} ticket={ticket} />
-            ) : host.kind === "peer" ? (
-              // Cold load, before the snapshot has the row: the url's id is all there is.
-              <h1 className="min-w-0 flex-1 truncate font-mono text-sm">{id}</h1>
+            {session || host.kind === "peer" ? (
+              <IdentityBlock host={host.kind === "peer" ? { name: host.peer.name, offline } : null}>
+                {session ? (
+                  <Identity session={session} ticket={ticket} />
+                ) : (
+                  // Cold load, before the snapshot has the row: the url's id is all there is.
+                  <h1 className="min-w-0 truncate font-mono text-sm">{id}</h1>
+                )}
+              </IdentityBlock>
             ) : (
               <div className="flex-1" />
-            )}
-            {host.kind === "peer" && (
-              <span className="shrink-0 text-xs text-muted-foreground">
-                on {host.peer.name}
-                {offline && " · offline"}
-              </span>
             )}
             {session?.state === "needs-input" && session.alert && (
               <span className="min-w-0 shrink truncate text-xs text-warning">
@@ -252,22 +281,25 @@ export function TerminalPage() {
                 {noteCount > 0 && <span className="text-xs text-muted-foreground">{noteCount}</span>}
               </Button>
             )}
-            {session?.project && (
-              <Button asChild variant="ghost" size="icon-sm" className="shrink-0">
+            {/* Git, Docs and the two New actions are separate buttons from `sm`; below it they are one ⋮
+                menu: a phone header with all of them ran past its right edge (RIC-642). Notes stays a
+                button there, its count worth a glance. */}
+            {gitTo && (
+              <Button asChild variant="ghost" size="icon-sm" className="shrink-0 max-sm:hidden">
                 <Link
-                  to={gitHref(session.project, { host: hostName, ticket: session.ticket ?? undefined })}
-                  aria-label={`Git graph of ${session.project}`}
+                  to={gitTo}
+                  aria-label={`Git graph of ${docsProject}`}
                   title="Git graph"
                 >
                   <GitGraph size={16} />
                 </Link>
               </Button>
             )}
-            {session?.project && (
-              <Button asChild variant="ghost" size="icon-sm" className="shrink-0">
+            {docsTo && (
+              <Button asChild variant="ghost" size="icon-sm" className="shrink-0 max-sm:hidden">
                 <Link
-                  to={docsHref(session.project, { host: hostName, ticket: session.ticket })}
-                  aria-label={`Docs of ${session.project}`}
+                  to={docsTo}
+                  aria-label={`Docs of ${docsProject}`}
                   title="Docs"
                 >
                   <FileText size={16} />
@@ -275,8 +307,7 @@ export function TerminalPage() {
               </Button>
             )}
             {/* A ticket is created on this instance; the sheet keeps the project only if it maps it. A
-                session starts on this session's host and project, both still changeable in its sheet. From
-                `sm` two buttons; below it one + menu, the phone header having no room for a second. */}
+                session starts on this session's host and project, both still changeable in its sheet. */}
             <Button
               variant="ghost"
               size="icon-sm"
@@ -299,8 +330,8 @@ export function TerminalPage() {
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" className="shrink-0 sm:hidden" aria-label="New" title="New">
-                  <Plus size={16} />
+                <Button variant="ghost" size="icon-sm" className="shrink-0 sm:hidden" aria-label="More">
+                  <EllipsisVertical size={16} />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -312,6 +343,23 @@ export function TerminalPage() {
                   <SquareTerminal size={16} />
                   New session
                 </DropdownMenuItem>
+                {gitTo && docsTo && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link to={gitTo}>
+                        <GitGraph size={16} />
+                        Git graph
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to={docsTo}>
+                        <FileText size={16} />
+                        Docs
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </header>

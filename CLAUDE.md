@@ -578,11 +578,12 @@ app's state, left in place.
   once for every page by the layout route `AppShell` (a pinned one stays put from page to page;
   pages reach it through `useAppSidebar`/`SidebarToggle`, and each starts after it with
   `[var(--dock-width)]`, guarded by `safeArea.test.ts`). `AppShell` also holds the New ticket
-  sheet (`useNewTicket`): the board and the terminal header's + (below `sm` a + menu) open the
+  sheet (`useNewTicket`): the board and the terminal header's + (below `sm` its ⋮ menu) open the
   same one — the sidebar has no + of its own, it repeated them — preselecting the on-screen session's project when this instance maps it (the task
   runs here, a peer's session too). And the New session sheet (`useNewSession`): the board's and the
-  terminal header's `SquareTerminal` button beside its + (below `sm` both are one + menu: the
-  phone header has no room for two), the latter preselecting the session's project and host; launched from a terminal it **replaces** the entry,
+  terminal header's `SquareTerminal` button beside its + (below `sm` both sit in one ⋮ menu with
+  Git graph and Docs — RIC-642: all as buttons, a peer's phone header ran past its right edge and hid
+  them; Notes stays a button, for its count), the latter preselecting the session's project and host; launched from a terminal it **replaces** the entry,
   as a sidebar pick does. Every
   non-`ended` session, unfiltered by the board, grouped by project (General last), newest
   `createdAt` first — only immutable keys, so rows never jump when a state changes. No Hide:
@@ -659,7 +660,7 @@ app's state, left in place.
   so it never sends the reader away: **the pty is the authority** — the page keeps the last-known
   row for host+id, the relay's 4404 shows "Session ended", and a 4404 on a cold load (nothing
   seen: a stale link) goes to the board (`exitAction`); an offline peer keeps the page
-  ("<peer> · offline", the terminal reconnects). The terminal header names the host. Image upload/viewer,
+  ("<peer> · offline", the terminal reconnects). The terminal header names the host, as a muted second line under the title. Image upload/viewer,
   `.md` paths and the header's Git and Docs all go through `hostApi` and carry `host`; no Pull/Push or other project action appears for a peer. The board stays local: its
   toolbar `<h1>` and the tab title (`appTitle`, `<self> · Mojito`) name this instance (`self` of
   `/api/peers`, "Mojito" until it answers), so after a band's ↗ it is plain whose board it is.
