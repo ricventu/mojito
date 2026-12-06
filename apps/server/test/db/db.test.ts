@@ -238,6 +238,13 @@ describe("TasksRepo", () => {
     db.prepare(`UPDATE sdk_tasks SET input = '{"project":"Web","note":"n","imageUrls":[]}' WHERE id = 't1'`).run();
     expect(repo.get("t1")?.input).toEqual({ project: "Web", note: "n", imageUrls: [], initialStatus: "Todo" });
   });
+  it("keeps a peer project's team key, and reads none from a row without one (RIC-643)", () => {
+    const repo = new TasksRepo(openDb(":memory:"));
+    repo.insert(task({ id: "p1", input: { project: "Ios", note: "n", imageUrls: [], initialStatus: "Todo", teamKey: "IOS" } }));
+    expect(repo.get("p1")?.input.teamKey).toBe("IOS");
+    repo.insert(task());
+    expect(repo.get("t1")?.input).not.toHaveProperty("teamKey");
+  });
   it("appendLog appends lines in order", () => {
     const repo = new TasksRepo(openDb(":memory:"));
     repo.insert(task());

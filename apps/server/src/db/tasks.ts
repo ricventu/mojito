@@ -33,6 +33,7 @@ const toInput = (text: string): TaskRecord["input"] => {
     note: input.note ?? "",
     imageUrls: input.imageUrls ?? [],
     initialStatus: isInitialStatus(input.initialStatus) ? input.initialStatus : DEFAULT_INITIAL_STATUS,
+    ...(typeof input.teamKey === "string" ? { teamKey: input.teamKey } : {}),
   };
 };
 

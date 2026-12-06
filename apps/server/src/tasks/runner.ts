@@ -118,11 +118,12 @@ export class TaskQueue {
   /** Runs the agent; answers the `result` text, which matters only when nothing was created. */
   private async execute(task: TaskRecord, onCreated: (r: Created) => void): Promise<string> {
     const { project: name, note, imageUrls, initialStatus } = task.input;
-    const project = this.deps.projects.get(name);
-    if (!project) throw new Error(`unknown project: ${name}`);
+    // This instance's mapping first; a project only a peer maps carries the key it gave (RIC-643).
+    const teamKey = this.deps.projects.get(name)?.teamKey ?? task.input.teamKey;
+    if (teamKey === undefined) throw new Error(`unknown project: ${name}`);
     const images = await Promise.all(imageUrls.map((u) => this.deps.fetchImage(u)));
-    const message = buildCreateTicketMessage({ teamKey: project.teamKey, project: name, note, imageUrls }, images);
-    const mcp = createLinearMcp(this.deps.linear, { teamKey: project.teamKey, project: name, initialStatus }, onCreated);
+    const message = buildCreateTicketMessage({ teamKey, project: name, note, imageUrls }, images);
+    const mcp = createLinearMcp(this.deps.linear, { teamKey, project: name, initialStatus }, onCreated);
 
     let resultText = "";
     const stream = this.deps.query({

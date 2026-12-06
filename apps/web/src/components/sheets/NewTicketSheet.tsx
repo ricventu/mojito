@@ -8,9 +8,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
+import { usePeers } from "@/hooks/usePeers";
 import { useProjects } from "@/hooks/useProjects";
 import { apiFetch } from "@/lib/api";
 import { IMAGE_TYPES, dragHasFiles, pastedImages, validateImages } from "@/lib/images";
+import { freeLaunchProjects } from "@/lib/peers";
 import { qk } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 import { SHEET_CONTENT_CLASS } from "./styles";
@@ -21,11 +23,19 @@ interface Props {
   onClose: () => void;
 }
 
-/** A note and some images; an agent task writes the ticket, so the sheet takes no title. */
+/**
+ * A note and some images; an agent task writes the ticket, so the sheet takes no title. The
+ * projects are this instance's and every online peer's (RIC-643): the task runs here either way,
+ * a peer's project on the team key that peer gives, so there is no host to pick.
+ */
 export function NewTicketSheet({ project: preselected, onClose }: Props) {
   const projects = useProjects();
+  const peers = usePeers();
   const qc = useQueryClient();
-  const [project, setProject] = useState(preselected ?? "");
+  const choices = freeLaunchProjects((projects.data ?? []).map((p) => p.name), peers.data?.peers ?? []);
+  const [pick, setProject] = useState(preselected ?? "");
+  // A pick no longer offered (its only peer went offline) is no pick; one still loading shows once it is.
+  const project = choices.includes(pick) ? pick : "";
   const [note, setNote] = useState("");
   const [initialStatus, setInitialStatus] = useState<InitialStatus>(DEFAULT_INITIAL_STATUS);
   const [files, setFiles] = useState<File[]>([]);
@@ -113,9 +123,9 @@ export function NewTicketSheet({ project: preselected, onClose }: Props) {
                   <SelectValue placeholder="Choose a project" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(projects.data ?? []).map((p) => (
-                    <SelectItem key={p.name} value={p.name}>
-                      {p.name}
+                  {choices.map((name) => (
+                    <SelectItem key={name} value={name}>
+                      {name}
                     </SelectItem>
                   ))}
                 </SelectContent>

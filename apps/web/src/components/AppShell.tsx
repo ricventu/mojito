@@ -6,7 +6,6 @@ import { NewSessionSheet } from "@/components/sheets/NewSessionSheet";
 import { NewTicketSheet } from "@/components/sheets/NewTicketSheet";
 import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { usePeers } from "@/hooks/usePeers";
-import { useProjects } from "@/hooks/useProjects";
 import { keyboardTaken, moveCardFocus, useShortcuts } from "@/hooks/useShortcuts";
 import { useSidebar, type SidebarState } from "@/hooks/useSidebar";
 import { useWaiting } from "@/hooks/useWaiting";
@@ -102,7 +101,6 @@ function WaitingAnnouncer({ waiting }: { waiting: WaitingSession[] }) {
 export function AppShell() {
   const sidebar = useSidebar();
   const [keyboardUp, setKeyboardUp] = useState(false);
-  const projects = useProjects();
   // `{ project }` preselects one; `{}` opens it with none.
   const [ticketSheet, setTicketSheet] = useState<{ project?: string } | null>(null);
   const newTicket = useCallback((project?: string | null) => setTicketSheet({ project: project ?? undefined }), []);
@@ -111,9 +109,6 @@ export function AppShell() {
     (project?: string | null, host?: string | null) => setSessionSheet({ project: project ?? undefined, host: host ?? null }),
     [],
   );
-  // Only a project this instance maps: a peer's session may name one it does not (the task runs here).
-  const preselected =
-    ticketSheet?.project && projects.data?.some((p) => p.name === ticketSheet.project) ? ticketSheet.project : undefined;
   const self = usePeers().data?.self;
   const waiting = useWaiting();
   useEffect(() => {
@@ -187,7 +182,7 @@ export function AppShell() {
       <WaitingAnnouncer waiting={waiting} />
       {palette && <CommandPalette onClose={() => setPalette(false)} onPick={pick} />}
       {shortcuts && <ShortcutsDialog onClose={() => setShortcuts(false)} />}
-      {ticketSheet && <NewTicketSheet project={preselected} onClose={() => setTicketSheet(null)} />}
+      {ticketSheet && <NewTicketSheet project={ticketSheet.project} onClose={() => setTicketSheet(null)} />}
       {sessionSheet && (
         <NewSessionSheet
           project={sessionSheet.project}

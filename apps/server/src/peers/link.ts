@@ -91,6 +91,8 @@ export class PeerLink {
   private online = false;
   private sessions: SessionMeta[] = [];
   private projects: string[] = [];
+  /** Each project's Linear team key, for a ticket filed here for a project only the peer maps. */
+  private teamKeys = new Map<string, string>();
   private titles = new Map<string, string>();
   /** Bumped on every open and close: a read that lands under another generation is dropped. */
   private generation = 0;
@@ -122,6 +124,11 @@ export class PeerLink {
     this.cancelClose = null;
     this.dispose?.();
     this.dispose = null;
+  }
+
+  /** The Linear team key of a project the peer maps, while it is online; never in the snapshot. */
+  teamKey(project: string): string | undefined {
+    return this.online ? this.teamKeys.get(project) : undefined;
   }
 
   snapshot(): PeerSnapshot {
@@ -173,7 +180,7 @@ export class PeerLink {
     const changed = this.online || this.sessions.length > 0;
     this.online = false;
     this.sessions = [];
-    this.projects = [];
+    this.setProjects([]);
     this.titles.clear();
     if (changed) this.emit();
   }
@@ -188,7 +195,7 @@ export class PeerLink {
       ]);
       if (generation !== this.generation) return;
       this.sessions = sessions.filter((s) => s.state !== "ended");
-      this.projects = projects.map((p) => p.name);
+      this.setProjects(projects);
       this.setTitles(tickets);
       this.online = true;
       this.logged = false;
@@ -197,6 +204,11 @@ export class PeerLink {
     } catch (err) {
       this.failed(err, generation);
     }
+  }
+
+  private setProjects(projects: ProjectRow[]): void {
+    this.projects = projects.map((p) => p.name);
+    this.teamKeys = new Map(projects.map((p) => [p.name, p.teamKey]));
   }
 
   private async reread(what: "tickets" | "projects"): Promise<void> {
@@ -209,7 +221,7 @@ export class PeerLink {
       } else {
         const projects = await this.read<ProjectRow[]>("/api/projects");
         if (generation !== this.generation) return;
-        this.projects = projects.map((p) => p.name);
+        this.setProjects(projects);
       }
       this.emit();
     } catch (err) {

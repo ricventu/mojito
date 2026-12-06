@@ -96,6 +96,30 @@ describe("TaskQueue", () => {
     expect(tickets.refresh).toHaveBeenCalled();
   });
 
+  it("files a peer's project on the team key the task stored (RIC-643)", async () => {
+    const { queue, add, tasks, linear } = setup({
+      query: async function* (p: Params) {
+        for await (const _ of p.prompt as AsyncIterable<unknown>) break;
+        await callTool(p.options!.mcpServers!["mojito-linear"], "create_issue", { team: "IOS", project: "Ios", title: "T", description: "D" });
+        yield result("ok");
+      },
+    });
+    add("p1", { project: "Ios", teamKey: "IOS" });
+    queue.enqueue("p1");
+    await settled(tasks, "p1");
+    expect(tasks.get("p1")!.status).toBe("done");
+    expect(linear.createIssue).toHaveBeenCalledWith(expect.objectContaining({ teamKey: "IOS", project: "Ios" }));
+  });
+
+  it("fails a task whose project is neither mapped here nor carries a team key", async () => {
+    const { queue, add, tasks, query } = setup();
+    add("u1", { project: "Ios" });
+    queue.enqueue("u1");
+    await settled(tasks, "u1");
+    expect(tasks.get("u1")!.error).toBe("unknown project: Ios");
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("files the ticket in the status the task was created with", async () => {
     const { tasks, queue, add, linear } = setup();
     add("t1", { initialStatus: "Backlog" });

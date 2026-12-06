@@ -22,7 +22,11 @@ export function taskRoutes(deps: AppDeps): Hono {
       const note = asString(body.note).trim();
       const entries = [...asList(body["images[]"]), ...asList(body.images)];
       const initialStatus = body.initialStatus ?? DEFAULT_INITIAL_STATUS;
-      if (!deps.projects.get(name)) return c.json({ error: `unknown project: ${name}` }, 400);
+      // A project only a peer maps is filed here too (RIC-643), on the team key that peer gives —
+      // looked up here, never taken from the client — stored so a Retry needs no peer.
+      const mappedHere = deps.projects.get(name) !== null;
+      const peerTeamKey = mappedHere ? undefined : deps.peers?.teamKey(name);
+      if (!mappedHere && peerTeamKey === undefined) return c.json({ error: `unknown project: ${name}` }, 400);
       if (!note) return c.json({ error: "the note is empty" }, 400);
       if (!isInitialStatus(initialStatus)) return c.json({ error: `invalid initial status: ${asString(initialStatus)}` }, 400);
       if (entries.some((e) => !(e instanceof File))) return c.json({ error: "invalid image" }, 400);
@@ -47,7 +51,7 @@ export function taskRoutes(deps: AppDeps): Hono {
       const task: TaskRecord = {
         id: randomUUID(),
         type: "create-ticket",
-        input: { project: name, note, imageUrls, initialStatus },
+        input: { project: name, note, imageUrls, initialStatus, ...(peerTeamKey !== undefined ? { teamKey: peerTeamKey } : {}) },
         status: "queued",
         log: [],
         error: null,

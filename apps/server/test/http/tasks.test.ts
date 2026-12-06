@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { TaskRecord } from "@mojito/shared";
+import type { PeerLink } from "../../src/peers/link";
+import { PeerRegistry } from "../../src/peers/registry";
 import { TOKEN, setup } from "./setup";
 
 const png = (name = "a.png", bytes = 4) => new File([new Uint8Array(bytes)], name, { type: "image/png" });
@@ -13,8 +15,16 @@ function form(fields: { project?: string; note?: string; initialStatus?: string;
   return fd;
 }
 
-function withProject() {
-  const s = setup();
+/** A peer link that only answers whether it is online and its projects' team keys. */
+const peerLink = (name: string, online: boolean, teamKeys: Record<string, string>) =>
+  ({
+    peer: { name, url: `https://${name}.t.ts.net` },
+    snapshot: () => ({ name, url: `https://${name}.t.ts.net`, online, sessions: [], projects: online ? Object.keys(teamKeys) : [], ticketTitles: {} }),
+    teamKey: (project: string) => (online ? teamKeys[project] : undefined),
+  }) as unknown as PeerLink;
+
+function withProject(links: PeerLink[] = []) {
+  const s = setup({ peers: new PeerRegistry("box", links) });
   s.projects.upsert({ name: "Web", path: "/repo/web", teamKey: "RIC" });
   const post = (fd: FormData) => s.app.request("/api/tasks", { method: "POST", headers: { "x-mojito-token": TOKEN }, body: fd });
   return { ...s, post };
@@ -124,6 +134,29 @@ describe("POST /api/tasks", () => {
     expect(empty.status).toBe(400);
     expect(await empty.json()).toEqual({ error: "the note is empty" });
     expect(linear.uploadImage).not.toHaveBeenCalled();
+  });
+
+  it("takes a project only an online peer maps, storing that peer's team key (RIC-643)", async () => {
+    const { post, tasks, taskQueue } = withProject([peerLink("air", false, { Ios: "OFF" }), peerLink("mac", true, { Ios: "IOS" })]);
+    const res = await post(form({ project: "Ios", note: "n" }));
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as TaskRecord;
+    expect(body.input).toEqual({ project: "Ios", note: "n", imageUrls: [], initialStatus: "Todo", teamKey: "IOS" });
+    expect(tasks.get(body.id)!.input.teamKey).toBe("IOS");
+    expect(taskQueue.enqueue).toHaveBeenCalledWith(body.id);
+  });
+
+  it("a project mapped here stores no team key, whatever a peer says of it", async () => {
+    const { post } = withProject([peerLink("mac", true, { Web: "MAC" })]);
+    const body = (await (await post(form({ project: "Web", note: "n" }))).json()) as TaskRecord;
+    expect(body.input.teamKey).toBeUndefined();
+  });
+
+  it("refuses a project only an offline peer maps", async () => {
+    const { post } = withProject([peerLink("mac", false, { Ios: "IOS" })]);
+    const res = await post(form({ project: "Ios", note: "n" }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "unknown project: Ios" });
   });
 
   it("refuses a text value where an image belongs", async () => {

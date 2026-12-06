@@ -409,6 +409,12 @@ app's state, left in place.
   Todo) is bound the same way and is no tool parameter; a task that created its issue is `done`
   even if the stream throws afterwards (retry must not duplicate). Images are validated
   (png/jpeg/gif/webp, ≤10, ≤10 MB) and uploaded to Linear **before** the task row exists.
+  A project only a peer maps is filed **here** too (RIC-643, spec
+  `2026-12-06-new-ticket-peer-projects-design.md`): `POST /api/tasks` takes its Linear team key
+  from the first online peer mapping it (`PeerRegistry.teamKey`; `PeerLink` keeps each project's key
+  from the `/api/projects` it reads, never in the snapshot) — never from the client — and stores it
+  as `input.teamKey`, so a Retry needs no peer; the runner prefers this instance's mapping. The task
+  card and Retry stay on this board; the ticket shows on the peer's board after its poll.
 - **Peers** (`peers/`, `http/routes/peers.ts`; spec `2026-10-31-mojito-peers-design.md`): other
   Mojito instances (the Mac, this box) whose live sessions every client shows. `MOJITO_PEERS` is
   a comma-separated list of their URLs; a peer's name is the first DNS label of its host (the
@@ -579,8 +585,9 @@ app's state, left in place.
   pages reach it through `useAppSidebar`/`SidebarToggle`, and each starts after it with
   `[var(--dock-width)]`, guarded by `safeArea.test.ts`). `AppShell` also holds the New ticket
   sheet (`useNewTicket`): the board and the terminal header's + (below `sm` its ⋮ menu) open the
-  same one — the sidebar has no + of its own, it repeated them — preselecting the on-screen session's project when this instance maps it (the task
-  runs here, a peer's session too). And the New session sheet (`useNewSession`): the board's and the
+  same one — the sidebar has no + of its own, it repeated them — preselecting the on-screen session's project, a peer session's too. Its
+  Project list is this instance's and every online peer's (`freeLaunchProjects`, as New session's;
+  RIC-643), with no host to pick: the task runs here either way. And the New session sheet (`useNewSession`): the board's and the
   terminal header's `SquareTerminal` button beside its + (below `sm` both sit in one ⋮ menu with
   Git graph and Docs — RIC-642: all as buttons, a peer's phone header ran past its right edge and hid
   them; Notes stays a button, for its count), the latter preselecting the session's project and host; launched from a terminal it **replaces** the entry,

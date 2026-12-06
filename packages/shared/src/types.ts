@@ -111,7 +111,18 @@ export const isInitialStatus = (v: unknown): v is InitialStatus => (INITIAL_STAT
 export interface TaskRecord {
   id: string;
   type: "create-ticket";
-  input: { project: string; note: string; imageUrls: string[]; initialStatus: InitialStatus };
+  input: {
+    project: string;
+    note: string;
+    imageUrls: string[];
+    initialStatus: InitialStatus;
+    /**
+     * The Linear team key of a project only a peer maps, taken from that peer when the task was
+     * created (RIC-643), so a Retry works with the peer offline. Absent for a project mapped here:
+     * the runner reads this instance's mapping.
+     */
+    teamKey?: string;
+  };
   status: TaskStatus;
   log: string[];
   error: string | null;

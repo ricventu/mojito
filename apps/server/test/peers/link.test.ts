@@ -226,6 +226,17 @@ describe("PeerLink", () => {
     s.peer.answers["/api/projects"] = () => json([...projects, { name: "Mac", path: "/Users/me/mac", teamKey: "RIC" }]);
     s.ws.deliver({ type: "projects.changed" });
     await vi.waitFor(() => expect(s.link.snapshot().projects).toEqual(["Ios", "Mac"]));
+    expect(s.link.teamKey("Mac")).toBe("RIC");
+  });
+
+  it("keeps each project's team key while online, for a ticket filed here (RIC-643)", async () => {
+    const s = setup();
+    expect(s.link.teamKey("Ios")).toBeUndefined();
+    await connected(s);
+    expect(s.link.teamKey("Ios")).toBe("RIC");
+    expect(s.link.teamKey("Nope")).toBeUndefined();
+    s.ws.drop();
+    expect(s.link.teamKey("Ios")).toBeUndefined();
   });
 
   it("other events change nothing and emit nothing", async () => {

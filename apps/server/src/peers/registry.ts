@@ -25,6 +25,18 @@ export class PeerRegistry {
     return this.link(name)?.snapshot().online ?? false;
   }
 
+  /**
+   * The Linear team key of a project this instance does not map, from the first online peer (in
+   * configuration order) that does: a ticket for it is filed here (RIC-643).
+   */
+  teamKey(project: string): string | undefined {
+    for (const l of this.links) {
+      const key = l.teamKey(project);
+      if (key !== undefined) return key;
+    }
+    return undefined;
+  }
+
   start(): void {
     for (const l of this.links) l.start();
   }
