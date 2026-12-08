@@ -821,7 +821,9 @@ app's state, left in place.
   built-in one is absolutely positioned and ignores the safe-area insets.
 - Terminal (`components/terminal`, `lib/terminal`): `syncGeometry` always publishes the size,
   re-fit refused while the iOS keyboard is up; accessory bar (coarse pointers only), composer
-  (`term.paste`, no CR — do not turn it into a paste box), buffer copy in a `<pre>`.
+  (`term.paste`, no CR — do not turn it into a paste box), buffer copy in a `<pre>` (`bufferText`
+  joins back the rows claude word-wrapped at the pane width — tmux never sets xterm's wrap flag —
+  and leaves its diff view as drawn).
   The bar's order is `lib/terminal/accessoryKeys.ts` (`ACCESSORY_SLOTS`), the human's order of use,
   fixed — never learned from taps (RIC-644): Compose, ⇧⏎, ⏎, Esc, ^C, arrows, Copy, then Tab, ⇧Tab, Attach.
   Files (`lib/terminal/attachments.ts`): a paste with files and no text (capture phase on

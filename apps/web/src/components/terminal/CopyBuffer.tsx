@@ -21,7 +21,7 @@ interface Props {
  * under a half-placed selection handle cannot be copied. Close and reopen to re-read.
  */
 export function CopyBuffer({ term, onClose }: Props) {
-  const [text] = useState(() => bufferText(term.buffer.active));
+  const [text] = useState(() => bufferText(term.buffer.active, term.cols));
   const body = useRef<HTMLPreElement>(null);
 
   // Open at the bottom: the newest output is what a copy is almost always after.

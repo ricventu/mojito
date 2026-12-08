@@ -46,6 +46,44 @@ export interface BufferLike {
 const isBlank = (s: string) => s.trim().length === 0;
 
 /**
+ * What opens a block and fills its margin: `● `, `⎿  `, `- `, `1. `, `※ ` — one symbol or
+ * a list number, then spaces. A word never matches (`I rebased` is no marker).
+ */
+const MARKER = /^(?:[^\p{L}\p{N}\s]|\d{1,3}[.)])\s+/u;
+/** A row of the TUI's own drawing (the input box's rules), never text. */
+const RULE = /^[\s\u2500-\u257f]+$/;
+
+/** A row of claude's diff view: its line-number gutter, then a space, `+` or `-`. */
+const GUTTER = /^\s+\d+ [ +-] /;
+
+const leading = (s: string) => s.length - s.trimStart().length;
+
+/** Where the text of `row` starts: past its indent, and past a marker if it opens with one. */
+function textIndent(row: string): number {
+  const own = leading(row);
+  return own + (MARKER.exec(row.slice(own))?.[0].length ?? 0);
+}
+
+/**
+ * How `next` continues `row` if a program word-wrapped them at `cols` — `" "` at a break
+ * between words, `""` inside a word cut where the row ended — or null for a real line break.
+ *
+ * claude (Ink's wrap-ansi) breaks a paragraph before the first word that does not fit, and
+ * cuts only a word longer than the whole width. So a break was a wrap when `next` sits at
+ * the indent where `row`'s text starts and its first word would not have fitted on `row`;
+ * and the two halves of a cut word together are longer than any row could hold.
+ */
+function seam(row: string, next: string, cols: number): string | null {
+  if (isBlank(row) || isBlank(next) || RULE.test(row) || RULE.test(next) || row.endsWith("…")) return null;
+  const indent = textIndent(row);
+  if (leading(next) !== indent || MARKER.test(next.slice(indent))) return null;
+  const lastWord = row.slice(row.lastIndexOf(" ") + 1);
+  const firstWord = next.trimStart().split(" ")[0];
+  if (lastWord.length + firstWord.length > cols - indent) return "";
+  return row.length + 1 + firstWord.length > cols ? " " : null;
+}
+
+/**
  * The whole active buffer as text: rows joined by newlines, wrapped rows joined
  * to what they continue, each line's right-hand padding trimmed, and the blank
  * rows at either end dropped.
@@ -58,8 +96,14 @@ const isBlank = (s: string) => s.trim().length === 0;
  * Blank rows are trimmed only at the ends. A TUI leaves whole bands of them —
  * above its box, and below its input line — but a blank line *between* two
  * lines of output is the author's and is kept.
+ *
+ * `cols` is the pane's width: rows a program word-wrapped there are joined back
+ * into the line they were (`seam`). xterm's own wrap flag never covers them —
+ * tmux places the cursor on every row — and copied row by row a paragraph on a
+ * phone came out as a column of short lines. Known limit: a code line that
+ * nearly fills the pane, followed by one at the same indent, reads as wrapped.
  */
-export function bufferText(buffer: BufferLike): string {
+export function bufferText(buffer: BufferLike, cols: number): string {
   const rows: (BufferLineLike | undefined)[] = [];
   for (let y = 0; y < buffer.length; y++) rows.push(buffer.getLine(y));
 
@@ -87,7 +131,26 @@ export function bufferText(buffer: BufferLike): string {
   //
   // Per assembled line rather than per row, so the seam inside a joined line
   // keeps its spaces: they are in the middle of the text, not at the end of it.
-  const trimmed = lines.map((l) => l.replace(/[^\S\n]+$/, ""));
+  const drawn = lines.map((l) => l.replace(/[^\S\n]+$/, ""));
+
+  // Then join what a program wrapped. Each seam is decided on the two rows as
+  // drawn, so a run of wrapped rows chains into one line. claude's diff view is
+  // left alone: it cuts code by the character at a box narrower than the pane,
+  // and nothing tells a cut from a word break there. It runs from a gutter row
+  // through the rows indented past that gutter.
+  const inDiff: boolean[] = [];
+  let gutter = -1;
+  for (const row of drawn) {
+    if (GUTTER.test(row)) gutter = leading(row);
+    else if (gutter >= 0 && (isBlank(row) || leading(row) <= gutter)) gutter = -1;
+    inDiff.push(gutter >= 0);
+  }
+  const trimmed: string[] = [];
+  for (let y = 0; y < drawn.length; y++) {
+    const glue = y > 0 && !inDiff[y - 1] && !inDiff[y] ? seam(drawn[y - 1], drawn[y], cols) : null;
+    if (glue === null) trimmed.push(drawn[y]);
+    else trimmed[trimmed.length - 1] += glue + drawn[y].trimStart();
+  }
 
   let start = 0;
   let end = trimmed.length;
