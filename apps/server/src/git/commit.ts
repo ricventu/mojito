@@ -70,7 +70,7 @@ export function parsePatch(out: string, limit = MAX_PATCH): CommitDiff {
  * The full hash `hash` names, or null when no commit does: `--verify -q` exits 1 for an unknown
  * hash. Any other failure (128 outside a repo, a timeout) is not "not found" and propagates.
  */
-async function resolve(cwd: string, hash: string, run: GitRun): Promise<string | null> {
+export async function resolveCommit(cwd: string, hash: string, run: GitRun): Promise<string | null> {
   if (!isValidHash(hash)) throw new Error("invalid hash");
   try {
     return (await run(["rev-parse", "--verify", "-q", "--end-of-options", `${hash}^{commit}`], cwd)).trim() || null;
@@ -81,7 +81,7 @@ async function resolve(cwd: string, hash: string, run: GitRun): Promise<string |
 }
 
 export async function readCommit(cwd: string, hash: string, run: GitRun): Promise<CommitDetails | null> {
-  const full = await resolve(cwd, hash, run);
+  const full = await resolveCommit(cwd, hash, run);
   if (!full) return null;
   const [info, names, numstat] = await Promise.all([
     run(["show", "-s", "--format=%H%x00%P%x00%an%x00%ae%x00%aI%x00%B", full], cwd),
@@ -108,7 +108,7 @@ export async function readCommit(cwd: string, hash: string, run: GitRun): Promis
  * `from` is a rename's old path: giving both keeps the diff a rename instead of a delete and an add.
  */
 export async function readDiff(cwd: string, hash: string, path: string, from: string | null, run: GitRun): Promise<CommitDiff | null> {
-  const full = await resolve(cwd, hash, run);
+  const full = await resolveCommit(cwd, hash, run);
   if (!full) return null;
   const paths = [path, ...(from ? [from] : [])].map((p) => `:(top,literal)${p}`);
   const out = await run(["show", "--format=", "--patch", "-M", "--no-color", "--no-ext-diff", "--diff-merges=first-parent", full, "--", ...paths], cwd);
