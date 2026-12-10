@@ -1,4 +1,5 @@
-import type { CommitFile } from "@mojito/shared";
+import type { CommitFile, GraphHighlight } from "@mojito/shared";
+import { ApiError } from "@/lib/api";
 
 /** A file whose diff is longer than this (added + removed) starts closed. */
 export const COLLAPSE_LINES = 400;
@@ -71,4 +72,30 @@ export function fileDomId(file: CommitFile): string {
   let binary = "";
   for (const byte of new TextEncoder().encode(fileId(file))) binary += String.fromCharCode(byte);
   return `f-${btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+}
+
+/**
+ * The range the branch's Changes compare: the base tip against the branch tip, or null when there
+ * is nothing to compare (no highlight, no base, the tips equal) — the strip's button shows iff set.
+ */
+export function changesRange(h: GraphHighlight | null): { base: string; head: string } | null {
+  return h?.base && h.tip !== h.baseTip ? { base: h.baseTip, head: h.tip } : null;
+}
+
+/**
+ * Why the Changes could not load. A peer on an older Mojito has no compare route: the relay's
+ * catch-all 404, told from the peer's own "commit not found" by its words.
+ */
+export function changesError(e: unknown, host: string | null): string {
+  if (e instanceof ApiError && e.status === 404) {
+    return host !== null && e.message !== "commit not found" ? `${host} runs an older Mojito` : "Commit not found";
+  }
+  return e instanceof Error && e.message ? e.message : "Could not load";
+}
+
+/** What the Changes say when the branch has none of its own. */
+export function noChangesText(reason: "even" | "no-own-commits", base: string): string {
+  return reason === "even"
+    ? `No changes: even with ${base}`
+    : "No changes of its own: merged with a fast-forward, or nothing committed yet";
 }

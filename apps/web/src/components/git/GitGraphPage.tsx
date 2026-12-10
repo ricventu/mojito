@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, RotateCw, TriangleAlert } from "lucide-react";
+import { ArrowLeft, FileDiff, Loader2, RotateCw, TriangleAlert } from "lucide-react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import type { GraphCommit } from "@mojito/shared";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
@@ -11,6 +11,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ApiError } from "@/lib/api";
 import { boardHref } from "@/lib/boardReturn";
 import { hostOf } from "@/lib/host";
+import { changesRange } from "@/lib/git/changes";
 import { fetchFailure } from "@/lib/git/fetch";
 import { highlightedCommits, highlightSummary } from "@/lib/git/highlight";
 import { layoutGraph, type GraphRow } from "@/lib/git/layout";
@@ -80,9 +81,10 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
   const qc = useQueryClient();
   const graph = useGitGraph(host, project, ticket);
   const narrow = useMediaQuery("(max-width: 479px)");
-  // From `xl` the open commit is a panel beside the graph, which keeps the rest of the width.
+  // From `xl` the open commit (or branch) is a panel beside the graph, which keeps the rest of the width.
   const split = useMediaQuery("(min-width: 1280px)");
-  const beside = split && view.commit !== null;
+  const sheetOpen = view.commit !== null || view.changes;
+  const beside = split && sheetOpen;
   const rowHeight = narrow ? 44 : 32;
   const maxLanes = narrow ? 5 : 12;
 
@@ -94,6 +96,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
   const highlight = first?.highlight ?? null;
   const chain = useMemo(() => highlightedCommits(commits, highlight), [commits, highlight]);
   const summary = first ? highlightSummary(highlight, ticket) : null;
+  const range = changesRange(highlight);
   const openRefs = useMemo(() => (view.commit ? refsOf(commits, view.commit) : []), [commits, view.commit]);
 
   // On first load, bring a ticket's tip into view when it is not among the first rows. The plain
@@ -167,9 +170,21 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
           </p>
         )}
         {summary && (
-          <p className="mx-auto w-full max-w-5xl px-4 pb-2 font-mono text-xs wrap-anywhere text-muted-foreground">
-            {summary}
-          </p>
+          <div className="mx-auto flex w-full max-w-5xl flex-col items-start gap-1.5 px-4 pb-2">
+            <p className="font-mono text-xs wrap-anywhere text-muted-foreground">{summary}</p>
+            {range && (
+              <Button variant="outline" size="xs" asChild>
+                <Link
+                  to={gitHref(project, { host, ticket, changes: true })}
+                  // Beside an open sheet it takes the sheet's place, as a commit row does (`CommitSheet`).
+                  replace={beside}
+                  data-commit-row=""
+                >
+                  <FileDiff size={12} /> Changes
+                </Link>
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
@@ -241,15 +256,18 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
           </>
         )}
       </div>
-      {view.commit && (
+      {sheetOpen && (
         <CommitSheet
           host={host}
           project={project}
           ticket={ticket}
-          hash={view.commit}
           file={view.file}
           from={view.from}
-          refs={openRefs}
+          body={
+            view.commit
+              ? { kind: "commit", hash: view.commit, refs: openRefs }
+              : { kind: "branch", highlight, loading: graph.isPending }
+          }
           beside={split}
         />
       )}

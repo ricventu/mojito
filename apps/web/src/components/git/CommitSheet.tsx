@@ -1,12 +1,13 @@
-import { useRef } from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { Copy, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
-import type { CommitDetails, CommitFile, GraphRef } from "@mojito/shared";
+import type { BranchChanges, CommitDetails, CommitFile, GraphHighlight, GraphRef } from "@mojito/shared";
 import { Button } from "@/components/ui/button";
 import { CENTRED_ON_WIDE_CLASS, COMMIT_PANEL_ON_WIDE_CLASS } from "@/components/sheets/styles";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { historyIndex, useCommit, useDiff } from "@/hooks/useGitGraph";
+import { historyIndex, useBranchChanges, useBranchDiff, useCommit, useDiff } from "@/hooks/useGitGraph";
+import { changesError, changesRange, noChangesText } from "@/lib/git/changes";
 import { gitHref } from "@/lib/git/url";
 import { closeMove } from "@/lib/git/sheetNav";
 import { browserClipboard, copyText } from "@/lib/terminal/copySelection";
@@ -15,16 +16,30 @@ import { ChangesView } from "./ChangesView";
 import { LoadError, Spinner } from "./DiffView";
 import { RefChip } from "./RefChip";
 
+/** What the sheet shows: one commit (`?commit=`), or the highlighted branch's changes (`?changes=1`). */
+export type SheetBody =
+  | {
+      kind: "commit";
+      hash: string;
+      /** The commit's refs from the loaded graph; none when it is not loaded. */
+      refs: GraphRef[];
+    }
+  | {
+      kind: "branch";
+      /** The highlight of the graph's first page; null for none. */
+      highlight: GraphHighlight | null;
+      /** The graph's first page is still loading: the highlight is not known yet. */
+      loading: boolean;
+    };
+
 interface Props {
   /** A peer's name; null is this instance. */
   host: string | null;
   project: string;
   ticket: string | null;
-  hash: string;
   file: string | null;
   from: string | null;
-  /** The commit's refs from the loaded graph; none when it is not loaded. */
-  refs: GraphRef[];
+  body: SheetBody;
   /**
    * From `xl`: a non-modal panel beside the graph (the page pads its right for it), where a tap on
    * another commit row switches the commit and anything else outside closes it.
@@ -33,15 +48,15 @@ interface Props {
 }
 
 /**
- * The open commit (`?commit=`): its details, then every file's diff in the same scroll; `&file=` is
- * the file last picked from the index (a replace, so the sheet stays one history entry). The url is
- * the state: closing it (✕, overlay, Escape) navigates to the graph, and the graph unmounts it.
+ * The open commit (`?commit=`) or branch (`?changes=1`): a summary, then every file's diff in the
+ * same scroll; `&file=` is the file last picked from the index (a replace, so the sheet stays one
+ * history entry). The url is the state: closing it (✕, overlay, Escape) navigates to the graph, and
+ * the graph unmounts it. One container for both bodies, so a merged branch turning into its merge
+ * commit stays the same open sheet.
  */
-export function CommitSheet({ host, project, ticket, hash, file, from, refs, beside }: Props) {
+export function CommitSheet({ host, project, ticket, file, from, body, beside }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
-  const commit = useCommit(host, project, hash);
-  const full = commit.data?.hash ?? (hash.length === 40 ? hash : null);
 
   // A second tap before the first navigation lands must not step back once more (out of the app).
   const closedAt = useRef<string | null>(null);
@@ -53,17 +68,7 @@ export function CommitSheet({ host, project, ticket, hash, file, from, refs, bes
     else void navigate(gitHref(project, { host, ticket }), { replace: true });
   };
 
-  // A hook in all but place: `ChangesView` calls it once per section, on every render.
-  const useFileDiff = (f: CommitFile, enabled: boolean) => useDiff(host, project, hash, f.path, f.from ?? null, enabled);
-  const pick = (f: CommitFile) =>
-    void navigate(gitHref(project, { host, ticket, commit: hash, file: f.path, from: f.from ?? null }), { replace: true });
-
-  const copy = async () => {
-    if (!full) return;
-    if (await copyText(full, browserClipboard())) toast.success("Hash copied");
-    else toast.error("Could not copy the hash");
-  };
-
+  const where = { host, project, ticket, file, from };
   return (
     <Sheet open modal={!beside} onOpenChange={(open) => !open && close()}>
       <SheetContent
@@ -85,49 +90,209 @@ export function CommitSheet({ host, project, ticket, hash, file, from, refs, bes
           if (beside && target?.closest("[data-commit-row]")) e.preventDefault();
         }}
       >
-        <SheetHeader className="shrink-0 flex-row items-center gap-1 border-b py-2 pr-2 pl-4">
-          <SheetTitle className="font-mono text-sm">
-            <span className="sr-only">Commit </span>
-            {hash.slice(0, 7)}
-          </SheetTitle>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Copy the full hash"
-            disabled={!full}
-            onClick={() => void copy()}
-          >
-            <Copy size={14} />
-          </Button>
-          <div className="flex-1" />
-          <SheetClose asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Close">
-              <X size={16} />
-            </Button>
-          </SheetClose>
-          <SheetDescription className="sr-only">
-            The commit's message and every file's diff.
-          </SheetDescription>
-        </SheetHeader>
-        {commit.data ? (
-          <ChangesView
-            // Another commit (a row tapped beside the graph) starts afresh: its own folds and scroll.
-            key={hash}
-            header={<Details details={commit.data} refs={refs} />}
-            files={commit.data.files}
-            moreFiles={commit.data.moreFiles}
-            useFileDiff={useFileDiff}
-            currentFile={file}
-            currentFrom={from}
-            onPick={pick}
-          />
+        {body.kind === "commit" ? (
+          <CommitBody {...where} hash={body.hash} refs={body.refs} />
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-[max(1rem,var(--sab))]">
-            {commit.isPending ? <Spinner /> : <LoadError error={commit.error} />}
-          </div>
+          <BranchBody {...where} highlight={body.highlight} loading={body.loading} />
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+interface BodyProps {
+  host: string | null;
+  project: string;
+  ticket: string | null;
+  file: string | null;
+  from: string | null;
+}
+
+/** The sheet's top bar: the title and its actions, then ✕. */
+function Bar({ children, description }: { children: ReactNode; description: string }) {
+  return (
+    <SheetHeader className="shrink-0 flex-row items-center gap-1 border-b py-2 pr-2 pl-4">
+      {children}
+      <div className="flex-1" />
+      <SheetClose asChild>
+        <Button variant="ghost" size="icon-sm" aria-label="Close">
+          <X size={16} />
+        </Button>
+      </SheetClose>
+      <SheetDescription className="sr-only">{description}</SheetDescription>
+    </SheetHeader>
+  );
+}
+
+/** What fills the sheet while there are no files to show: a spinner, an error, a sentence. */
+function Filler({ children }: { children: ReactNode }) {
+  return <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-[max(1rem,var(--sab))]">{children}</div>;
+}
+
+function Message({ children }: { children: string }) {
+  return <p className="text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">{children}</p>;
+}
+
+function CommitBody({ host, project, ticket, file, from, hash, refs }: BodyProps & { hash: string; refs: GraphRef[] }) {
+  const navigate = useNavigate();
+  const commit = useCommit(host, project, hash);
+  const full = commit.data?.hash ?? (hash.length === 40 ? hash : null);
+
+  // A hook in all but place: `ChangesView` calls it once per section, on every render. Stable, so a
+  // pick (a url change, a render here) leaves the memoised sections alone.
+  const useFileDiff = useCallback(
+    (f: CommitFile, enabled: boolean) => useDiff(host, project, hash, f.path, f.from ?? null, enabled),
+    [host, project, hash],
+  );
+  const pick = (f: CommitFile) =>
+    void navigate(gitHref(project, { host, ticket, commit: hash, file: f.path, from: f.from ?? null }), { replace: true });
+
+  const copy = async () => {
+    if (!full) return;
+    if (await copyText(full, browserClipboard())) toast.success("Hash copied");
+    else toast.error("Could not copy the hash");
+  };
+
+  return (
+    <>
+      <Bar description="The commit's message and every file's diff.">
+        <SheetTitle className="font-mono text-sm">
+          <span className="sr-only">Commit </span>
+          {hash.slice(0, 7)}
+        </SheetTitle>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Copy the full hash"
+          disabled={!full}
+          onClick={() => void copy()}
+        >
+          <Copy size={14} />
+        </Button>
+      </Bar>
+      {commit.data ? (
+        <ChangesView
+          // Another commit (a row tapped beside the graph) starts afresh: its own folds and scroll.
+          key={hash}
+          header={<Details details={commit.data} refs={refs} />}
+          files={commit.data.files}
+          moreFiles={commit.data.moreFiles}
+          useFileDiff={useFileDiff}
+          currentFile={file}
+          currentFrom={from}
+          onPick={pick}
+        />
+      ) : (
+        <Filler>{commit.isPending ? <Spinner /> : <LoadError error={commit.error} />}</Filler>
+      )}
+    </>
+  );
+}
+
+/**
+ * The highlighted branch's own changes against its base. A merged branch is its merge commit's
+ * view: the url's `changes=1` is replaced with `commit=<merge>`, so closing lands where it would have.
+ */
+function BranchBody({
+  host,
+  project,
+  ticket,
+  file,
+  from,
+  highlight,
+  loading,
+}: BodyProps & { highlight: GraphHighlight | null; loading: boolean }) {
+  const navigate = useNavigate();
+  const range = loading ? null : changesRange(highlight);
+  const base = range?.base ?? null;
+  const head = range?.head ?? null;
+  const changes = useBranchChanges(host, project, base, head);
+  const merge = changes.data?.kind === "merged" ? changes.data.commit : null;
+
+  const redirected = useRef(false);
+  useEffect(() => {
+    if (!merge || redirected.current) return;
+    redirected.current = true;
+    void navigate(gitHref(project, { host, ticket, commit: merge }), { replace: true });
+  }, [merge, navigate, project, host, ticket]);
+
+  // As the commit body's: stable, so the memoised sections hold across a pick.
+  const useFileDiff = useCallback(
+    (f: CommitFile, enabled: boolean) => useBranchDiff(host, project, base, head, f.path, f.from ?? null, enabled),
+    [host, project, base, head],
+  );
+  const pick = (f: CommitFile) =>
+    void navigate(gitHref(project, { host, ticket, changes: true, file: f.path, from: f.from ?? null }), {
+      replace: true,
+    });
+
+  // The branch is named in the summary under it, and in the strip behind.
+  const title = <SheetTitle className="text-sm">Changes</SheetTitle>;
+  const description = "The branch's own changes against its base, every file's diff.";
+
+  if (!loading && highlight && changes.data?.kind === "open") {
+    return (
+      <>
+        <Bar description={description}>{title}</Bar>
+        <ChangesView
+          // Another range (a Reload moved a tip) starts afresh: its own folds and scroll.
+          key={`${base}..${head}`}
+          header={<BranchSummary changes={changes.data} branch={highlight.branch} base={highlight.base} />}
+          files={changes.data.files}
+          moreFiles={changes.data.moreFiles}
+          useFileDiff={useFileDiff}
+          currentFile={file}
+          currentFrom={from}
+          onPick={pick}
+        />
+      </>
+    );
+  }
+
+  let content: ReactNode;
+  if (loading) content = <Spinner />;
+  else if (!highlight || !range) {
+    content = (
+      <Message>
+        {highlight?.base && highlight.tip === highlight.baseTip
+          ? noChangesText("even", highlight.base)
+          : "No branch to compare"}
+      </Message>
+    );
+  } else if (changes.isPending || merge) content = <Spinner />;
+  else if (changes.data?.kind === "none") content = <Message>{noChangesText(changes.data.reason, highlight.base)}</Message>;
+  else content = <Message>{changesError(changes.error, host)}</Message>;
+
+  return (
+    <>
+      <Bar description={description}>{title}</Bar>
+      <Filler>{content}</Filler>
+    </>
+  );
+}
+
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
+/** The branch, how much it holds, and what it is measured against, above the files. */
+function BranchSummary({
+  changes,
+  branch,
+  base,
+}: {
+  changes: Extract<BranchChanges, { kind: "open" }>;
+  branch: string;
+  base: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <h2 className="font-mono text-sm font-medium wrap-anywhere">{branch}</h2>
+      <p className="text-xs text-muted-foreground">
+        {count(changes.commits, "commit")} · {count(changes.files.length + changes.moreFiles, "file")}
+      </p>
+      <p className="text-xs wrap-anywhere text-muted-foreground">
+        against {base} from <span className="font-mono">{changes.mergeBase.slice(0, 7)}</span>
+      </p>
+    </div>
   );
 }
 
