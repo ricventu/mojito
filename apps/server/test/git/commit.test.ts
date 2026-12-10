@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { GitError } from "../../src/git/git";
-import { parseNameStatus, parsePatch, readCommit, readDiff } from "../../src/git/commit";
+import { parseNameStatus, parseNumstat, parsePatch, readCommit, readDiff, withCounts } from "../../src/git/commit";
 
 describe("parseNameStatus", () => {
   it("reads -z tokens, renames and copies carrying two paths", () => {
@@ -66,5 +66,29 @@ describe("readCommit", () => {
     const timedOut = vi.fn().mockRejectedValue(new GitError(args, "", null));
     await expect(readCommit("/x", "deadbeef", timedOut)).rejects.toBeInstanceOf(GitError);
     await expect(readDiff("/x", "deadbeef", "a.txt", null, timedOut)).rejects.toBeInstanceOf(GitError);
+  });
+});
+
+describe("parseNumstat", () => {
+  it("reads counts, a binary file as null, and a rename by its new path", () => {
+    // -z numstat: "a\tr\tpath\0", a rename "a\tr\t\0old\0new\0", binary "-\t-\tpath\0"
+    const out = "3\t1\tsrc/a.ts\0-\t-\tlogo.png\0" + "2\t0\t\0old.ts\0new.ts\0";
+    expect(parseNumstat(out)).toEqual(new Map([
+      ["src/a.ts", { added: 3, removed: 1 }],
+      ["logo.png", null],
+      ["new.ts", { added: 2, removed: 0 }],
+    ]));
+  });
+});
+
+describe("withCounts", () => {
+  it("adds counts by path and leaves a binary or unknown file without them", () => {
+    const files = [{ status: "M", path: "src/a.ts" }, { status: "A", path: "logo.png" }, { status: "D", path: "gone.ts" }];
+    const counts = new Map([["src/a.ts", { added: 3, removed: 1 }], ["logo.png", null]]);
+    expect(withCounts(files, counts)).toEqual([
+      { status: "M", path: "src/a.ts", added: 3, removed: 1 },
+      { status: "A", path: "logo.png" },
+      { status: "D", path: "gone.ts" },
+    ]);
   });
 });

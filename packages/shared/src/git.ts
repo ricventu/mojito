@@ -41,6 +41,9 @@ export interface CommitFile {
   path: string;
   /** The old path of a rename or copy. */
   from?: string;
+  /** Lines added and removed; absent for a binary file, and from an older peer. */
+  added?: number;
+  removed?: number;
 }
 
 export interface CommitDetails {

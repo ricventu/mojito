@@ -69,14 +69,20 @@ describe("readCommit", () => {
     expect(details?.email).toBe("test@example.com");
     expect(details?.moreFiles).toBe(0);
     expect(details?.message).toBe("rename and add\n\nBody line one.\nBody line two.");
-    expect(details?.files).toContainEqual({ status: "R", from: "a.txt", path: "b.txt" });
+    expect(details?.files).toContainEqual({ status: "R", from: "a.txt", path: "b.txt", added: 1, removed: 0 });
+    const bin = details?.files.find((f) => f.path === "bin.dat");
+    expect(bin).toEqual({ status: "A", path: "bin.dat" });
+    for (const f of details!.files.filter((f) => f.path !== "bin.dat")) {
+      expect(typeof f.added).toBe("number");
+      expect(typeof f.removed).toBe("number");
+    }
     expect(details?.files.map((f) => f.path)).toContain(WEIRD);
   });
 
   it("lists what a merge brought in against its first parent", async () => {
     const details = await readCommit(repo, mergeCommit, readGit);
     expect(details?.parents).toHaveLength(2);
-    expect(details?.files).toEqual([{ status: "A", path: "side.txt" }]);
+    expect(details?.files).toEqual([{ status: "A", path: "side.txt", added: 1, removed: 0 }]);
   });
 
   it("answers null for a hash that is not in the repo", async () => {

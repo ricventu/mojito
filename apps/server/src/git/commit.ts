@@ -27,6 +27,36 @@ export function parseNameStatus(out: string): CommitFile[] {
   return files;
 }
 
+export type LineCounts = { added: number; removed: number } | null;
+
+/**
+ * `--numstat -z`: `added\tremoved\tpath`, binary as `-\t-`; a rename or copy is `added\tremoved\t`
+ * followed by the old and the new path as tokens of their own. Keyed by the new path, null = binary.
+ */
+export function parseNumstat(out: string): Map<string, LineCounts> {
+  const tokens = out.split("\0");
+  const counts = new Map<string, LineCounts>();
+  for (let i = 0; i < tokens.length && tokens[i] !== ""; ) {
+    const [a = "", r = "", ...rest] = tokens[i]!.split("\t");
+    const inline = rest.join("\t");
+    let path = inline;
+    if (inline === "") {
+      path = tokens[i + 2] ?? "";
+      i += 3;
+    } else i += 1;
+    counts.set(path, a === "-" || r === "-" ? null : { added: Number(a), removed: Number(r) });
+  }
+  return counts;
+}
+
+/** A file's counts joined on its path; a binary or unlisted file keeps none. */
+export function withCounts(files: CommitFile[], counts: Map<string, LineCounts>): CommitFile[] {
+  return files.map((f) => {
+    const c = counts.get(f.path);
+    return c ? { ...f, added: c.added, removed: c.removed } : f;
+  });
+}
+
 /** The hunks only: git's own header says nothing the file list does not. */
 export function parsePatch(out: string, limit = MAX_PATCH): CommitDiff {
   const hunks = out.search(/^@@/m);
@@ -53,12 +83,13 @@ async function resolve(cwd: string, hash: string, run: GitRun): Promise<string |
 export async function readCommit(cwd: string, hash: string, run: GitRun): Promise<CommitDetails | null> {
   const full = await resolve(cwd, hash, run);
   if (!full) return null;
-  const [info, names] = await Promise.all([
+  const [info, names, numstat] = await Promise.all([
     run(["show", "-s", "--format=%H%x00%P%x00%an%x00%ae%x00%aI%x00%B", full], cwd),
     run(["show", "--format=", "--name-status", "-z", "-M", "--diff-merges=first-parent", full], cwd),
+    run(["show", "--format=", "--numstat", "-z", "-M", "--diff-merges=first-parent", full], cwd),
   ]);
   const [hashOut = full, parents = "", author = "", email = "", date = "", ...body] = info.split("\x00");
-  const files = parseNameStatus(names);
+  const files = withCounts(parseNameStatus(names), parseNumstat(numstat));
   return {
     hash: hashOut,
     parents: parents.split(" ").filter(Boolean),
