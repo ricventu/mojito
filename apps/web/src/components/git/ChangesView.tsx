@@ -1,4 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { ChevronDown, ChevronRight, Loader2 } from "lucide-react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { CommitDiff, CommitFile } from "@mojito/shared";
@@ -9,7 +19,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { fileDomId, fileId, hasCounts, initialCollapse, statusOf } from "@/lib/git/changes";
+import {
+  createCurrentStore,
+  fileDomId,
+  fileId,
+  hasCounts,
+  initialCollapse,
+  statusOf,
+  type CurrentStore,
+} from "@/lib/git/changes";
 import { cn } from "@/lib/utils";
 import { LoadError, PatchBody } from "./DiffView";
 
@@ -36,13 +54,16 @@ interface Props {
 export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile, currentFrom, onPick }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
   const sections = useRef(new Map<string, HTMLElement>());
   const heads = useRef(new Map<string, HTMLButtonElement>());
-  const picked = useRef<string | null>(null);
-  const columnRef = useRef<HTMLDivElement>(null);
+  // The scroll-spy's file, outside React state: only the index and the menu re-render for it.
+  const [store] = useState(createCurrentStore);
   // The section last scrolled to, held at the top while diffs above it load and grow, until the
   // reader scrolls: Safari has no scroll anchoring, and a sticky header makes a poor anchor anyway.
   const pinned = useRef<string | null>(null);
+  // A section folded from its stuck header, to bring back under the sticky line once it is short.
+  const refold = useRef<string | null>(null);
   const [initial] = useState(() => {
     const f =
       files.find((f) => f.path === currentFile && (f.from ?? null) === (currentFrom ?? null)) ??
@@ -53,21 +74,28 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
     const countsKnown = hasCounts(files);
     return new Set(files.filter((f) => fileId(f) === initial || initialCollapse(f, countsKnown) === null).map(fileId));
   });
-  const [current, setCurrent] = useState<string | null>(null);
+  const openRef = useRef(open);
+  openRef.current = open;
+  const onPickRef = useRef(onPick);
+  onPickRef.current = onPick;
   const total = files.length + moreFiles;
   const countsKnown = hasCounts(files);
 
-  // A section's top under the sticky bar (only shown below `@3xl`). From offsets, not rects: the sheet
-  // may still be scaling in, and a rect would be off by as much.
-  const scrollTo = (id: string) => {
+  /** Where a section's top sits under the sticky bar (only shown below `@3xl`). */
+  const stickyTop = (el: HTMLElement) => el.offsetTop - (barRef.current?.offsetHeight ?? 0);
+  // From offsets, not rects: the sheet may still be scaling in, and a rect would be off by as much.
+  const scrollTo = useCallback((id: string) => {
     const box = boxRef.current;
     const el = sections.current.get(id);
-    if (box && el) box.scrollTop = el.offsetTop - (barRef.current?.offsetHeight ?? 0);
-  };
-  const scrollAndPin = (id: string) => {
-    pinned.current = id;
-    scrollTo(id);
-  };
+    if (box && el) box.scrollTop = stickyTop(el);
+  }, []);
+  const scrollAndPin = useCallback(
+    (id: string) => {
+      pinned.current = id;
+      scrollTo(id);
+    },
+    [scrollTo],
+  );
 
   useLayoutEffect(() => {
     // Once, on mount: a later pick scrolls by itself.
@@ -91,7 +119,15 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
       ro.disconnect();
       for (const e of events) box.removeEventListener(e, release);
     };
-  }, []);
+  }, [scrollTo]);
+
+  // Folding a section read from its stuck header takes its patch out from under the reader: put its
+  // header back under the sticky line, so the next file follows it instead of a file further on.
+  useLayoutEffect(() => {
+    const id = refold.current;
+    refold.current = null;
+    if (id) scrollTo(id);
+  }, [open, scrollTo]);
 
   // Scroll-spy: the current file is the last one whose section top has reached the box's top.
   useEffect(() => {
@@ -107,7 +143,7 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
         if (!el || el.getBoundingClientRect().top > line) break;
         found = fileId(f);
       }
-      setCurrent(found);
+      store.set(found);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(spy);
@@ -118,78 +154,58 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
       box.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [files, open]);
+  }, [files, open, store]);
 
-  const toggle = (id: string) =>
+  const toggle = useCallback((id: string) => {
+    const box = boxRef.current;
+    const el = sections.current.get(id);
+    if (openRef.current.has(id) && box && el && stickyTop(el) < box.scrollTop) refold.current = id;
     setOpen((prev) => {
       const next = new Set(prev);
       if (!next.delete(id)) next.add(id);
       return next;
     });
+  }, []);
 
-  const pick = (f: CommitFile) => {
-    const id = fileId(f);
-    if (!open.has(id)) setOpen((prev) => new Set(prev).add(id));
-    scrollAndPin(id);
-    onPick(f);
-  };
+  const pick = useCallback(
+    (f: CommitFile) => {
+      const id = fileId(f);
+      if (!openRef.current.has(id)) setOpen((prev) => new Set(prev).add(id));
+      scrollAndPin(id);
+      onPickRef.current(f);
+    },
+    [scrollAndPin],
+  );
 
-  const indexRows = files.map((f) => (
-    <IndexRow key={fileId(f)} file={f} current={current === fileId(f)} onPick={() => pick(f)} />
-  ));
+  const register = useCallback((kind: "section" | "head", id: string, el: HTMLElement | null) => {
+    const map = (kind === "section" ? sections.current : heads.current) as Map<string, HTMLElement>;
+    if (el) map.set(id, el);
+    else map.delete(id);
+  }, []);
 
   return (
-    <div
-      ref={boxRef}
-      className="@container relative min-h-0 flex-1 overflow-y-auto pb-[max(1rem,var(--sab))]"
-    >
+    <div ref={boxRef} className="@container relative min-h-0 flex-1 overflow-y-auto pb-[max(1rem,var(--sab))]">
       <div className="px-4 pt-3 pb-4">{header}</div>
       {total === 0 ? (
         <p className="px-4 text-sm text-muted-foreground">No files changed.</p>
       ) : (
         <>
-          <div ref={barRef} className="sticky top-0 z-20 flex h-10 items-center border-y bg-background px-2 [overflow-anchor:none] @3xl:hidden">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  {total === 1 ? "1 file" : `${total} files`} <ChevronDown size={14} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                className="max-w-[min(32rem,calc(100vw-2rem))]"
-                onCloseAutoFocus={(e) => {
-                  // A pick hands focus to its section's header, not back to the trigger.
-                  const head = picked.current ? heads.current.get(picked.current) : null;
-                  picked.current = null;
-                  if (!head) return;
-                  e.preventDefault();
-                  head.focus({ preventScroll: true });
-                }}
-              >
-                {files.map((f) => (
-                  <DropdownMenuItem
-                    key={fileId(f)}
-                    aria-current={current === fileId(f) ? "true" : undefined}
-                    className={cn(current === fileId(f) && "bg-selection")}
-                    onSelect={() => {
-                      picked.current = fileId(f);
-                      pick(f);
-                    }}
-                  >
-                    <FileLabel file={f} />
-                  </DropdownMenuItem>
-                ))}
-                {moreFiles > 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">…and {moreFiles} more</p>}
-              </DropdownMenuContent>
-            </DropdownMenu>
+          <div
+            ref={barRef}
+            className="sticky top-0 z-20 flex h-10 items-center border-y bg-background px-2 [overflow-anchor:none] @3xl:hidden"
+          >
+            <FilesMenu files={files} moreFiles={moreFiles} total={total} store={store} heads={heads} onPick={pick} />
           </div>
           <div className="flex items-start border-t @max-3xl:border-t-0">
             <nav
               aria-label="Files"
               className="sticky top-0 hidden max-h-(--changes-h) w-64 shrink-0 overflow-y-auto border-r py-1 [overflow-anchor:none] @3xl:block"
             >
-              <ul>{indexRows}</ul>
+              <ul>
+                {files.map((f) => (
+                  <IndexRow key={fileId(f)} file={f} store={store} onPick={pick} />
+                ))}
+              </ul>
               {moreFiles > 0 && <p className="px-3 py-1 text-xs text-muted-foreground">…and {moreFiles} more</p>}
             </nav>
             <div ref={columnRef} className="min-w-0 flex-1">
@@ -198,14 +214,14 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
                 return (
                   <FileSection
                     key={id}
+                    id={id}
                     file={f}
                     reason={open.has(id) ? null : initialCollapse(f, countsKnown)}
                     open={open.has(id)}
-                    onToggle={() => toggle(id)}
+                    onToggle={toggle}
                     useFileDiff={useFileDiff}
                     root={boxRef}
-                    sectionRef={(el) => void (el ? sections.current.set(id, el) : sections.current.delete(id))}
-                    headRef={(el) => void (el ? heads.current.set(id, el) : heads.current.delete(id))}
+                    register={register}
                   />
                 );
               })}
@@ -218,28 +234,95 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
   );
 }
 
-function FileSection({
+/** Whether `id` is the scroll-spy's file; re-renders only when that answer changes. */
+function useIsCurrent(store: CurrentStore, id: string): boolean {
+  return useSyncExternalStore(store.subscribe, () => store.get() === id);
+}
+
+/** Below `@3xl`: the index as a "N files ▾" menu in the sticky bar. */
+function FilesMenu({
+  files,
+  moreFiles,
+  total,
+  store,
+  heads,
+  onPick,
+}: {
+  files: CommitFile[];
+  moreFiles: number;
+  total: number;
+  store: CurrentStore;
+  heads: RefObject<Map<string, HTMLButtonElement>>;
+  onPick: (f: CommitFile) => void;
+}) {
+  const picked = useRef<string | null>(null);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm">
+          {total === 1 ? "1 file" : `${total} files`} <ChevronDown size={14} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="max-w-[min(32rem,calc(100vw-2rem))]"
+        onCloseAutoFocus={(e) => {
+          // A pick hands focus to its section's header, not back to the trigger.
+          const head = picked.current ? heads.current.get(picked.current) : null;
+          picked.current = null;
+          if (!head) return;
+          e.preventDefault();
+          head.focus({ preventScroll: true });
+        }}
+      >
+        {files.map((f) => (
+          <MenuRow
+            key={fileId(f)}
+            file={f}
+            store={store}
+            onPick={() => {
+              picked.current = fileId(f);
+              onPick(f);
+            }}
+          />
+        ))}
+        {moreFiles > 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">…and {moreFiles} more</p>}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function MenuRow({ file, store, onPick }: { file: CommitFile; store: CurrentStore; onPick: () => void }) {
+  const current = useIsCurrent(store, fileId(file));
+  return (
+    <DropdownMenuItem aria-current={current ? "true" : undefined} className={cn(current && "bg-selection")} onSelect={onPick}>
+      <FileLabel file={file} />
+    </DropdownMenuItem>
+  );
+}
+
+/** Memoised with stable callbacks: a fold, a pick or the spy never re-renders the other sections. */
+const FileSection = memo(function FileSection({
+  id,
   file: f,
   reason,
   open,
   onToggle,
   useFileDiff,
   root,
-  sectionRef,
-  headRef,
+  register,
 }: {
+  id: string;
   file: CommitFile;
   /** Why it started closed, shown in its header while it is closed. */
   reason: string | null;
   open: boolean;
-  onToggle: () => void;
+  onToggle: (id: string) => void;
   useFileDiff: Props["useFileDiff"];
   root: RefObject<HTMLDivElement | null>;
-  sectionRef: (el: HTMLElement | null) => void;
-  headRef: (el: HTMLButtonElement | null) => void;
+  register: (kind: "section" | "head", id: string, el: HTMLElement | null) => void;
 }) {
-  const ref = useRef<HTMLElement | null>(null);
-  // Once near the viewport, for good: scrolling back never drops a diff already read.
+  const ref = useRef<HTMLElement | null>(null);  // Once near the viewport, for good: scrolling back never drops a diff already read.
   const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -252,24 +335,25 @@ function FileSection({
     return () => io.disconnect();
   }, [near, root]);
   const diff = useFileDiff(f, near && open);
+  const sectionRef = useCallback(
+    (el: HTMLElement | null) => {
+      ref.current = el;
+      register("section", id, el);
+    },
+    [id, register],
+  );
+  const headRef = useCallback((el: HTMLButtonElement | null) => register("head", id, el), [id, register]);
   const bodyId = `${fileDomId(f)}-diff`;
 
   return (
-    <section
-      id={fileDomId(f)}
-      ref={(el) => {
-        ref.current = el;
-        sectionRef(el);
-      }}
-      className="border-b"
-    >
+    <section id={fileDomId(f)} ref={sectionRef} className="border-b">
       <h3 className={cn("sticky top-10 z-10 bg-background [overflow-anchor:none] @3xl:top-0", open && "border-b")}>
         <button
           ref={headRef}
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
-          onClick={onToggle}
+          onClick={() => onToggle(id)}
           className="flex min-h-10 w-full items-center gap-2 px-3 py-1.5 text-left outline-none hover:bg-accent/60 focus-visible:bg-accent"
         >
           {open ? <ChevronDown size={14} className="shrink-0" /> : <ChevronRight size={14} className="shrink-0" />}
@@ -297,15 +381,24 @@ function FileSection({
       )}
     </section>
   );
-}
+});
 
-function IndexRow({ file, current, onPick }: { file: CommitFile; current: boolean; onPick: () => void }) {
+const IndexRow = memo(function IndexRow({
+  file,
+  store,
+  onPick,
+}: {
+  file: CommitFile;
+  store: CurrentStore;
+  onPick: (f: CommitFile) => void;
+}) {
+  const current = useIsCurrent(store, fileId(file));
   return (
     <li>
       <button
         type="button"
         aria-current={current ? "true" : undefined}
-        onClick={onPick}
+        onClick={() => onPick(file)}
         className={cn(
           "flex min-h-9 w-full items-center px-3 py-1 text-left outline-none hover:bg-accent focus-visible:bg-accent",
           current && "bg-selection hover:bg-selection",
@@ -315,7 +408,7 @@ function IndexRow({ file, current, onPick }: { file: CommitFile; current: boolea
       </button>
     </li>
   );
-}
+});
 
 /** Its status letter and path (`from → path` for a rename or copy). */
 function FileLabel({ file: f }: { file: CommitFile }) {

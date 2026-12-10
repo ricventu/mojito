@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COLLAPSE_LINES, fileDomId, fileId, initialCollapse } from "@/lib/git/changes";
+import { COLLAPSE_LINES, createCurrentStore, fileDomId, fileId, initialCollapse } from "@/lib/git/changes";
 
 describe("initialCollapse", () => {
   it("closes a deleted file, with or without counts", () => {
@@ -33,6 +33,22 @@ describe("fileId", () => {
   it("is the old path, a NUL, then the path", () => {
     expect(fileId({ status: "R", path: "b.ts", from: "a.ts" })).toBe("a.ts\0b.ts");
     expect(fileId({ status: "M", path: "b.ts" })).toBe("\0b.ts");
+  });
+});
+
+describe("createCurrentStore", () => {
+  it("holds the current file and tells subscribers of a change only", () => {
+    const store = createCurrentStore();
+    const seen: (string | null)[] = [];
+    const off = store.subscribe(() => seen.push(store.get()));
+    expect(store.get()).toBeNull();
+    store.set("a");
+    store.set("a");
+    store.set("b");
+    off();
+    store.set("c");
+    expect(seen).toEqual(["a", "b"]);
+    expect(store.get()).toBe("c");
   });
 });
 

@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import { Loader2 } from "lucide-react";
 import type { CommitDiff } from "@mojito/shared";
 import { ApiError } from "@/lib/api";
@@ -12,14 +13,18 @@ const TINT: Record<DiffLineKind, string> = {
   note: "text-muted-foreground italic",
 };
 
-/** One file's patch, as `ChangesView` lays it under the file's header; it scrolls sideways in its own box, never widening the page. */
-export function PatchBody({ diff }: { diff: CommitDiff }) {
+/**
+ * One file's patch, as `ChangesView` lays it under the file's header; it scrolls sideways in its own
+ * box, never widening the page. Memoised, and the patch parsed once: up to 256 KB of lines per file.
+ */
+export const PatchBody = memo(function PatchBody({ diff }: { diff: CommitDiff }) {
+  const lines = useMemo(() => diffLines(diff.patch), [diff.patch]);
   if (diff.binary) return <Notice>Binary file — no diff.</Notice>;
   if (diff.patch === "") return <Notice>{diff.truncated ? "Diff truncated at 256 KB." : "No changes in this file."}</Notice>;
   return (
     <pre className="overflow-x-auto font-mono text-xs leading-5">
       <span className="block w-max min-w-full py-1">
-        {diffLines(diff.patch).map((line, i) => (
+        {lines.map((line, i) => (
           <span key={i} className={cn("block px-4 whitespace-pre", TINT[line.kind])}>
             {line.text || " "}
           </span>
@@ -30,7 +35,7 @@ export function PatchBody({ diff }: { diff: CommitDiff }) {
       )}
     </pre>
   );
-}
+});
 
 function Notice({ children }: { children: string }) {
   return <p className="px-4 py-3 text-sm text-muted-foreground">{children}</p>;

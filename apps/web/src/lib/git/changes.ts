@@ -39,6 +39,33 @@ export function fileId(file: CommitFile): string {
   return `${file.from ?? ""}\0${file.path}`;
 }
 
+export interface CurrentStore {
+  get: () => string | null;
+  set: (id: string | null) => void;
+  subscribe: (listener: () => void) => () => void;
+}
+
+/**
+ * The scroll-spy's current file, outside React state: only what shows it (the index, the menu)
+ * subscribes, so a file crossing the top never re-renders the diffs.
+ */
+export function createCurrentStore(): CurrentStore {
+  let value: string | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    get: () => value,
+    set: (id) => {
+      if (id === value) return;
+      value = id;
+      for (const l of [...listeners]) l();
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+  };
+}
+
 /** `fileId` as a DOM id (the scroll target): base64url of its UTF-8, behind a letter. */
 export function fileDomId(file: CommitFile): string {
   let binary = "";
