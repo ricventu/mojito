@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, FileText, GitGraph, Play, RotateCcw, SquareTerminal, TriangleAlert } from "lucide-react";
+import { Check, FileDiff, FileText, GitGraph, Play, RotateCcw, SquareTerminal, TriangleAlert } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { PRIORITIES, type PeersAnswer, type PeerSnapshot, type SessionMeta, type Settings, type TicketSummary } from "@mojito/shared";
@@ -492,6 +492,8 @@ function TicketBody({ ticket, onClose }: Props) {
   const live = session !== null && session.state !== "ended";
   // Running on another instance: no Launch here, or a second agent would work the same ticket.
   const onPeer = live ? null : peerSessionForTicket(peers.data?.peers ?? [], ticket.identifier);
+  // Git and Changes read the repo where the ticket's session runs.
+  const sessionHost = live ? null : (onPeer?.peer.name ?? null);
   const teamKey = projects.data ? (projects.data.find((p) => p.name === ticket.project)?.teamKey ?? null) : undefined;
   // A move made here, shown at once and kept: Linear answers the refetch a beat later.
   const [movedTo, setMovedTo] = useState<string | null>(null);
@@ -551,10 +553,18 @@ function TicketBody({ ticket, onClose }: Props) {
       <div className="flex flex-col gap-5 px-4">
         <TicketDescription ticket={ticket} />
         {ticket.project && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <Button asChild variant="outline">
-              <Link to={gitHref(ticket.project, { ticket: ticket.identifier })} onClick={onClose}>
+              <Link to={gitHref(ticket.project, { ticket: ticket.identifier, host: sessionHost })} onClick={onClose}>
                 <GitGraph size={16} /> Git
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link
+                to={gitHref(ticket.project, { ticket: ticket.identifier, changes: true, host: sessionHost })}
+                onClick={onClose}
+              >
+                <FileDiff size={16} /> Changes
               </Link>
             </Button>
             <Button asChild variant="outline">

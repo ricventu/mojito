@@ -374,7 +374,13 @@ app's state, left in place.
   5 s, then SIGKILL (`forced`), 1 s more; EPERM is a 409. No Start (nothing knows how to), no Delete.
 - **Git graph** (RIC-505, `git/graph.ts`, `ticketBranch.ts`, `defaultBranch.ts`, `commit.ts`,
   `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket`,
-  `…/git/commits/:hash` and `…/commits/:hash/diff?path&from` — plus `POST …/git/fetch` → `{ok:
+  `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`, and the branch's **Changes**:
+  `…/git/compare?base&head` → `BranchChanges` (`open`: the diff from the merge base, its `commits`
+  and files with counts; `merged`: the merge commit is the OLDEST commit on the base's first-parent
+  line `head..base` that contains the head, counted only when it is a merge whose FIRST parent does
+  not — which also finds a branch merged through an intermediate branch — else `none`
+  `no-own-commits`; `even`) and `…/compare/diff?base&head&path&from`; `CommitFile.added/removed`
+  come from `--numstat -z` (absent for binary, and from an older peer) — plus `POST …/git/fetch` → `{ok:
   true}`, the graph page's Reload: a plain `git fetch --quiet` (30 s), which moves only
   remote-tracking refs. Without it the graph showed what the last fetch saw, and a merge made on
   GitLab's web UI left `origin/main` behind under every Reload (Factorybook, 2026-12-10). One fetch
@@ -445,7 +451,7 @@ app's state, left in place.
   client** (spec `2026-11-02-peer-sessions-in-place-design.md`), so the browser only ever talks to
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
-  and view, the git graph/commit/diff and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
+  and view, the git graph/commit/diff, the branch compare and its diff, and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
   Docker panel's list and actions and its dev servers' list and Stop (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
   rows are forgotten on the peer): off the table is 404, so a client bug
   cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
@@ -513,7 +519,7 @@ app's state, left in place.
   "Started"/"is already open" naming a peer, then its terminal; a 409 with `sessionId` offers
   Open; an older peer's catch-all 404 reads "runs an older Mojito", `commandRunError`).
 - **Git graph page** (RIC-505, `/git/:project`, `components/git`, `lib/git`, `hooks/useGitGraph.ts`):
-  `ticket`/`commit`/`file`/`from` are the only view state (`lib/git/url.ts` is the one codec —
+  `ticket`/`changes`/`commit`/`file`/`from` are the only view state (`lib/git/url.ts` is the one codec —
   `gitHref` for entry points, `parseGitSearch` drops what makes no sense). Entry points: project
   header, ticket sheet (ticket highlighted), terminal header (`icon-sm`, absent for General).
   `gitKeys` lives **outside `qk`** on purpose: `useEvents` invalidates every `qk` value on each
@@ -526,8 +532,17 @@ app's state, left in place.
   page never fetches. `pageCommits` drops commits a
   later `--skip` page repeats when the repo moved between pages. "Is there an in-app entry
   behind" is react-router's `window.history.state.idx` (`useBackOr`, `lib/git/sheetNav.ts`), never
-  `location.key`: a `replace` keeps idx but changes the key. Closing the commit sheet from a diff
-  returns to the graph (two steps back when the details entry sits over it, else a replace).
+  `location.key`: a `replace` keeps idx but changes the key. `changes=1` (only without a valid
+  commit; `file`/`from` survive it) opens the branch's **Changes** in the commit sheet's place: the
+  ticket strip's Changes button (`changesRange`) and the ticket sheet's Changes link (`FileDiff`;
+  with Git it follows the ticket's session host, a peer's when it runs there). A merged branch is
+  one **replace** to its `commit=`. `ChangesView` shows every file's diff in one scroll — sections
+  load lazily near the viewport (`useDiff`/`useBranchDiff` take an `enabled` flag), start folded by
+  `initialCollapse` (Deleted, Binary, "Large diff" over 400 lines), `PatchBody` memoised — with the
+  file index beside it from the sheet body's `@3xl`, else a sticky "N files" menu below the header
+  (so the xl beside panel, ≤ 48rem, shows the menu). The scroll-spy goes through
+  `createCurrentStore` + `useSyncExternalStore`, so a change re-renders the index only, no section.
+  File picks **replace** the url, so closing is one step (`closeMove(index)`), from a diff too.
   From `xl` the commit sheet is a non-modal panel beside the graph (`beside`,
   `COMMIT_PANEL_ON_WIDE_CLASS`, `--commit-panel` wide; the page pads its right by as much): a tap
   on another row (`data-commit-row`) switches the commit with a **replace**, so closing still lands
