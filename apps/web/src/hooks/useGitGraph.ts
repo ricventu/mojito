@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import type { CommitDetails, CommitDiff, GitGraphPage } from "@mojito/shared";
+import type { BranchChanges, CommitDetails, CommitDiff, GitGraphPage } from "@mojito/shared";
 import { apiFetch, apiJson } from "@/lib/api";
 import { hostApi } from "@/lib/host";
 import { gitKeys } from "@/lib/queryKeys";
@@ -56,6 +56,7 @@ export function useDiff(
   hash: string | null,
   file: string | null,
   from: string | null,
+  enabled = true,
 ) {
   return useQuery({
     queryKey: gitKeys.diff(host, project, hash ?? "", file ?? "", from),
@@ -64,7 +65,42 @@ export function useDiff(
       if (from) params.set("from", from);
       return apiFetch<CommitDiff>(`${base(host, project)}/commits/${encodeURIComponent(hash!)}/diff?${params}`);
     },
-    enabled: hash !== null && file !== null,
+    enabled: enabled && hash !== null && file !== null,
+    staleTime: Infinity,
+  });
+}
+
+/** A branch's changes against its base; both refs come from the graph, so they are never guessed here. */
+export function useBranchChanges(host: string | null, project: string, baseRef: string | null, head: string | null) {
+  return useQuery({
+    queryKey: gitKeys.compare(host, project, baseRef ?? "", head ?? ""),
+    queryFn: () => {
+      const params = new URLSearchParams({ base: baseRef!, head: head! });
+      return apiFetch<BranchChanges>(`${base(host, project)}/compare?${params}`);
+    },
+    enabled: baseRef !== null && head !== null,
+    staleTime: Infinity,
+  });
+}
+
+/** One file's diff in a branch's changes; `enabled` gates the lazy per-file sections. */
+export function useBranchDiff(
+  host: string | null,
+  project: string,
+  baseRef: string | null,
+  head: string | null,
+  file: string | null,
+  from: string | null,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: gitKeys.compareDiff(host, project, baseRef ?? "", head ?? "", file ?? "", from),
+    queryFn: () => {
+      const params = new URLSearchParams({ base: baseRef!, head: head!, path: file! });
+      if (from) params.set("from", from);
+      return apiFetch<CommitDiff>(`${base(host, project)}/compare/diff?${params}`);
+    },
+    enabled: enabled && baseRef !== null && head !== null && file !== null,
     staleTime: Infinity,
   });
 }

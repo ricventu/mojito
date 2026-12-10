@@ -8,12 +8,14 @@ export interface GitView {
   /** A peer's name (`?host=`), as written; null is this instance. Resolved by `useHost`. */
   host: string | null;
   ticket: string | null;
+  /** The branch's Changes view (`changes=1`); never together with a commit. */
+  changes: boolean;
   commit: string | null;
   file: string | null;
   from: string | null;
 }
 
-/** Only what makes sense survives: a file needs a commit, a `from` needs a file. */
+/** Only what makes sense survives: a file needs a commit or Changes, a `from` needs a file; a commit wins over Changes. */
 export function parseGitSearch(params: URLSearchParams): GitView {
   const host = params.get("host");
   const ticket = params.get("ticket");
@@ -21,10 +23,12 @@ export function parseGitSearch(params: URLSearchParams): GitView {
   const file = params.get("file");
   const from = params.get("from");
   const validCommit = commit !== null && isValidHash(commit) ? commit : null;
-  const validFile = validCommit && file ? file : null;
+  const changes = params.get("changes") === "1" && !validCommit;
+  const validFile = (validCommit || changes) && file ? file : null;
   return {
     host: host || null,
     ticket: ticket !== null && isValidTicket(ticket) ? ticket : null,
+    changes,
     commit: validCommit,
     file: validFile,
     from: validFile && from ? from : null,
@@ -33,9 +37,10 @@ export function parseGitSearch(params: URLSearchParams): GitView {
 
 export function gitHref(project: string, view: Partial<GitView> = {}): string {
   const params = new URLSearchParams();
-  for (const key of ["host", "ticket", "commit", "file", "from"] as const) {
+  for (const key of ["host", "ticket", "changes", "commit", "file", "from"] as const) {
     const value = view[key];
-    if (value) params.set(key, value);
+    if (value === true) params.set(key, "1");
+    else if (value && typeof value === "string") params.set(key, value);
   }
   const qs = params.toString();
   return `/git/${encodeURIComponent(project)}${qs ? `?${qs}` : ""}`;

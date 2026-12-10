@@ -8,7 +8,7 @@ import { CENTRED_ON_WIDE_CLASS, COMMIT_PANEL_ON_WIDE_CLASS } from "@/components/
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { historyIndex, useCommit } from "@/hooks/useGitGraph";
 import { gitHref } from "@/lib/git/url";
-import { closeMove, diffEntryState } from "@/lib/git/sheetNav";
+import { closeMove } from "@/lib/git/sheetNav";
 import { browserClipboard, copyText } from "@/lib/terminal/copySelection";
 import { cn } from "@/lib/utils";
 import { DiffView, LoadError, Spinner } from "./DiffView";
@@ -46,7 +46,7 @@ export function CommitSheet({ host, project, ticket, hash, file, from, refs, bes
   const close = () => {
     if (closedAt.current === location.key) return;
     closedAt.current = location.key;
-    const move = closeMove(file !== null, historyIndex(), location.state);
+    const move = closeMove(historyIndex());
     if (move.kind === "back") void navigate(-move.steps);
     else void navigate(gitHref(project, { host, ticket }), { replace: true });
   };
@@ -169,7 +169,6 @@ function Details({
               <FileRow
                 file={f}
                 href={gitHref(project, { host, ticket, commit: hash, file: f.path, from: f.from ?? null })}
-                state={diffEntryState(historyIndex())}
               />
             </li>
           ))}
@@ -190,12 +189,11 @@ const STATUS: Record<string, { label: string; className: string }> = {
 };
 
 /** A file the commit touched: its status letter and path (`from → path` for a rename or copy); pushes its diff. */
-function FileRow({ file: f, href, state }: { file: CommitFile; href: string; state: object }) {
+function FileRow({ file: f, href }: { file: CommitFile; href: string }) {
   const status = STATUS[f.status] ?? { label: f.status, className: "text-muted-foreground" };
   return (
     <Link
       to={href}
-      state={state}
       className="flex min-h-11 items-center gap-3 rounded-md px-2 py-1 outline-none hover:bg-accent/60 focus-visible:bg-accent"
     >
       <span className={cn("w-3 shrink-0 font-mono text-xs font-semibold", status.className)} title={status.label}>

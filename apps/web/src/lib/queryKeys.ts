@@ -31,6 +31,10 @@ export const gitKeys = {
     ["git", host ?? "", project, "commit", hash] as const,
   diff: (host: string | null, project: string, hash: string, file: string, from: string | null) =>
     ["git", host ?? "", project, "diff", hash, file, from] as const,
+  compare: (host: string | null, project: string, base: string, head: string) =>
+    ["git", host ?? "", project, "compare", base, head] as const,
+  compareDiff: (host: string | null, project: string, base: string, head: string, file: string, from: string | null) =>
+    ["git", host ?? "", project, "compare", base, head, "diff", file, from] as const,
 };
 
 /**

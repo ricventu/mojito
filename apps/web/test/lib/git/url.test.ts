@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { gitHref, parseGitSearch } from "@/lib/git/url";
 
 const parse = (qs: string) => parseGitSearch(new URLSearchParams(qs));
-const NONE = { host: null, ticket: null, commit: null, file: null, from: null };
+const NONE = { host: null, ticket: null, changes: false, commit: null, file: null, from: null };
 
 describe("gitHref", () => {
   it("builds the project path with no view", () => {
@@ -32,7 +32,7 @@ describe("gitHref", () => {
 
 describe("parseGitSearch", () => {
   it("round-trips a full view", () => {
-    const view = { host: "mac", ticket: "RIC-5", commit: "abc1234", file: "a b/é.txt", from: "old name.txt" };
+    const view = { host: "mac", ticket: "RIC-5", changes: false, commit: "abc1234", file: "a b/é.txt", from: "old name.txt" };
     const href = gitHref("my proj", view);
     expect(parseGitSearch(new URL(href, "http://x").searchParams)).toEqual(view);
   });
@@ -68,5 +68,29 @@ describe("parseGitSearch", () => {
     expect(parse("ticket=RIC-505").ticket).toBe("RIC-505");
     expect(parse("ticket=nope").ticket).toBeNull();
     expect(parse("ticket=RIC-5;rm").ticket).toBeNull();
+  });
+});
+
+describe("changes", () => {
+  const HASH = "a".repeat(40);
+
+  it("is set by changes=1", () => {
+    expect(parse("changes=1")).toEqual({ ...NONE, changes: true });
+  });
+
+  it("yields to a valid commit", () => {
+    expect(parse(`changes=1&commit=${HASH}`)).toEqual({ ...NONE, commit: HASH });
+  });
+
+  it("keeps a file of the branch", () => {
+    expect(parse("changes=1&file=a.ts&from=b.ts")).toEqual({ ...NONE, changes: true, file: "a.ts", from: "b.ts" });
+  });
+
+  it("is off for anything but 1", () => {
+    expect(parse("changes=yes").changes).toBe(false);
+  });
+
+  it("round-trips through gitHref", () => {
+    expect(gitHref("Web", { ticket: "RIC-1", changes: true })).toBe("/git/Web?ticket=RIC-1&changes=1");
   });
 });
