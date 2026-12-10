@@ -481,7 +481,9 @@ app's state, left in place.
   themes; never a raw palette class. The rest of the palette (`index.css`, chosen 2026-12-02) is
   shadcn's neutral greys and **lime** as the one accent (`primary`, `ring`, `selection`): the
   primary action (the toolbar's + Ticket, Launch, Save), focus, a selected row, an active
-  favourite, a switch — never a state. Mint-tinted greys were tried and read as too green. A label stays an outline pill
+  favourite, a switch — never a state. **Teal** (`group`/`group-fill`, RIC-649) is only the band that
+  heads a project's group on the desk (`ProjectGroupHeading`), one teal for every project — never a
+  colour per project. Mint-tinted greys were tried and read as too green. A label stays an outline pill
   with a dot in its Linear colour (RIC-608: `TicketSummary.labelColors`, optional for older
   peers, `#rrggbb` only — checked on the server and again by `lib/labels.ts`, it reaches a style).
   Priority (RIC-610, `lib/priority.ts`, `PRIORITIES` in shared, `PriorityIcon`): within each status,

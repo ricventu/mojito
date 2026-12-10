@@ -33,3 +33,13 @@ and the start of the next looked like two equal grey lines.
   inside the group.
 - Backlog and the desk's ended sessions: the same heading and `gap-6` between project groups.
 - `SUBHEADING` goes (no use left).
+
+## Follow-up: a colour (same day)
+
+The human asked for the heading in a colour, one for every project, not grey. All existing hues carry
+a meaning (state, status, action), so teal (hue 195, between emerald and sky) and rose (350) were
+rendered; teal was picked as the calmer one beside the cards' pills. The heading became a band the
+group's width — `bg-group-fill/15` (`/20` dark), name and count in `text-group` — and the hairline
+rule went (the band already spans the width). New tokens `--group`/`--group-fill`; contrast 5.0:1
+light, 8.9:1 dark (the count at full opacity: at 80% it fell to 3.5:1 in light). DESIGN.md names it
+Group Teal and its Don't now forbids a colour *per* project instead of any coloured header.

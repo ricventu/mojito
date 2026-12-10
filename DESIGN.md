@@ -209,6 +209,9 @@ A neutral grey room with one lime accent and a strict, small vocabulary of signa
 - **Ticket status tints**, filled pills: **Review Violet** (`status-in-review`, on a 25% violet fill
   in dark, 15% in light) and **Progress Blue** (`status-in-progress`, same treatment). Todo, Backlog
   and any custom status stay neutral grey.
+- **Group Teal** (`group`, `group-fill`, hue 195): the one hue that means nothing but "a project
+  starts here" — a desk group's heading, a 15% fill in light (20% dark) with the name in `group`
+  (5:1 light, 9:1 dark). One teal for every project, never one colour per project.
 - **Git lanes**: eight far-apart hues (`--graph-0` … `--graph-7` in `index.css`), used only for the
   git graph's branch lines, lighter in the dark theme.
 - **Linear label dots**: a label's own `#rrggbb` from Linear, only as a 8px dot inside an outline
@@ -228,7 +231,8 @@ A neutral grey room with one lime accent and a strict, small vocabulary of signa
 
 ### Named Rules
 **The Signal Rule.** A hue on screen is a reading. Emerald, sky, amber and red belong to a session's
-state, violet and blue to a ticket's status, lime to the human's own action. Never borrow one for
+state, violet and blue to a ticket's status, lime to the human's own action, teal to a project
+group's heading. Never borrow one for
 decoration, and never use a raw palette class for a state: go through the tokens.
 
 **The One Fill Rule.** Amber is the only state colour that fills. Everything else that signals is
@@ -270,8 +274,8 @@ sidebar narrows it): below `@5xl` (64rem) the **list**, one section per project;
 **desk**, a sticky Projects rail, then cross-project status columns Todo → In Progress → In Review,
 the Backlog and ended sessions at the foot. Both are rendered; CSS picks one, so nothing measures
 and nothing jumps.
-Inside a column (and the Backlog, and the ended sessions) each project is a group headed like the
-sidebar's: a 14px semibold name, its count, a hairline to the edge, 24px from the group above; a
+Inside a column (and the Backlog, and the ended sessions) each project is a group headed by a Group
+Teal band the group's width: a 14px semibold name and its count, 24px from the group above; a
 capped group's "Show N more" sits indented under its own cards, never where a heading would.
 
 - The board column caps at 120rem (`max-w-[120rem]`); Settings, Services and Schedules at 64rem
@@ -392,8 +396,9 @@ and a composer sit under it.
 
 ### Don't:
 - **Don't** tint the neutrals towards mint or green; the greys stay achromatic.
-- **Don't** use colour as decoration: no rainbow columns, coloured project headers or tinted
-  sections like a colourful kanban.
+- **Don't** use colour as decoration: no rainbow columns, a colour per project or tinted sections
+  like a colourful kanban (the one Group Teal band that starts a project's group is a signal, not
+  decoration).
 - **Don't** add SaaS marketing gloss: gradients, glassmorphism, blurred backdrops as style, hero-sized
   type.
 - **Don't** use lime for a state, or a state colour for an action.

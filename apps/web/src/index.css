@@ -68,6 +68,9 @@
   --review-fill: oklch(0.606 0.25 292.717);
   --progress: oklch(0.488 0.243 264.376);
   --progress-fill: oklch(0.623 0.214 259.815);
+  /* A project group's heading on the desk: one hue, no state, no status. */
+  --group: oklch(0.48 0.09 195);
+  --group-fill: oklch(0.62 0.11 195);
 
   /* Git graph lanes: eight hues far apart, dark enough to read on white. */
   --graph-0: oklch(0.55 0.2 255);
@@ -116,6 +119,8 @@
   --review-fill: oklch(0.606 0.25 292.717);
   --progress: oklch(0.809 0.105 251.813);
   --progress-fill: oklch(0.623 0.214 259.815);
+  --group: oklch(0.84 0.08 195);
+  --group-fill: oklch(0.62 0.11 195);
 
   /* The same hues, lighter, for the dark background. */
   --graph-0: oklch(0.72 0.15 255);
@@ -162,6 +167,8 @@
   --color-review-fill: var(--review-fill);
   --color-progress: var(--progress);
   --color-progress-fill: var(--progress-fill);
+  --color-group: var(--group);
+  --color-group-fill: var(--group-fill);
 }
 
 @layer base {
