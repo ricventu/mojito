@@ -95,13 +95,21 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
     // Read back: the browser clamps a target past the end.
     wrote.current = box.scrollTop;
   }, []);
+  // While pinned, the browser's own scroll anchoring is off: it would anchor in the section above
+  // (under the sticky bar), move `scrollTop` itself and read as the reader scrolling. Only the view
+  // or the reader moves the box then; after the release, anchoring serves the reading again.
   const scrollAndPin = useCallback(
     (id: string) => {
       pinned.current = id;
+      if (boxRef.current) boxRef.current.style.overflowAnchor = "none";
       scrollTo(id);
     },
     [scrollTo],
   );
+  const unpin = useCallback(() => {
+    pinned.current = null;
+    if (boxRef.current) boxRef.current.style.overflowAnchor = "";
+  }, []);
 
   useLayoutEffect(() => {
     // Once, on mount: a later pick scrolls by itself.
@@ -116,18 +124,20 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
       box.style.setProperty("--changes-h", `${box.clientHeight}px`);
       if (!pinned.current) return;
       if (box.scrollTop === wrote.current) scrollTo(pinned.current);
-      else pinned.current = null;
+      else unpin();
     });
     ro.observe(box);
     if (columnRef.current) ro.observe(columnRef.current);
-    const release = () => void (pinned.current = null);
+    const release = () => {
+      if (pinned.current) unpin();
+    };
     const events = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
     for (const e of events) box.addEventListener(e, release, { passive: true });
     return () => {
       ro.disconnect();
       for (const e of events) box.removeEventListener(e, release);
     };
-  }, [scrollTo]);
+  }, [scrollTo, unpin]);
 
   // Folding a section read from its stuck header takes its patch out from under the reader: put its
   // header back under the sticky line, so the next file follows it instead of a file further on.
