@@ -374,8 +374,12 @@ app's state, left in place.
   5 s, then SIGKILL (`forced`), 1 s more; EPERM is a 409. No Start (nothing knows how to), no Delete.
 - **Git graph** (RIC-505, `git/graph.ts`, `ticketBranch.ts`, `defaultBranch.ts`, `commit.ts`,
   `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket`,
-  `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`. Never a `fetch` or any write: the
-  graph shows what the last Pull saw. Reads run through `readGit` (10 s), Pull/Push keep `runGit`
+  `…/git/commits/:hash` and `…/commits/:hash/diff?path&from` — plus `POST …/git/fetch` → `{ok:
+  true}`, the graph page's Reload: a plain `git fetch --quiet` (30 s), which moves only
+  remote-tracking refs. Without it the graph showed what the last fetch saw, and a merge made on
+  GitLab's web UI left `origin/main` behind under every Reload (Factorybook, 2026-12-10). One fetch
+  per checkout at a time (a second joins it: two race for the ref locks); a failure is a 409 with
+  git's words. Nothing else writes. Reads run through `readGit` (10 s), Pull/Push keep `runGit`
   (120 s). Hash shape (`isValidHash`) and ticket shape (`isValidTicket`, both in `@mojito/shared`)
   are checked before any git call, the hash is resolved with `rev-parse --verify` and only the full
   one goes on. A page is 200 commits (git asked for 201 — the extra only says `hasMore`), files cap
@@ -441,7 +445,7 @@ app's state, left in place.
   client** (spec `2026-11-02-peer-sessions-in-place-design.md`), so the browser only ever talks to
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
-  and view, the git graph/commit/diff, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
+  and view, the git graph/commit/diff and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
   Docker panel's list and actions and its dev servers' list and Stop (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
   rows are forgotten on the peer): off the table is 404, so a client bug
   cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
@@ -516,7 +520,10 @@ app's state, left in place.
   reconnect, and the graph is a snapshot — rows jumping under the reader is worse than one fetch
   behind. `gcTime: 0`: each entry to the page is a fresh read, never a refetch under the reader.
   No focus/reconnect refetch; Reload and a Pull/Push (every outcome, a conflict too —
-  `GitButtons` invalidates `gitKeys.graphs(project)`) refresh it. `pageCommits` drops commits a
+  `GitButtons` invalidates `gitKeys.graphs(project)`) refresh it. Reload fetches first
+  (`fetchRemote`), then re-reads; a failed fetch still re-reads and says why under the header
+  (`lib/git/fetch.ts`: an older peer's catch-all 404 reads "runs an older Mojito"). Opening the
+  page never fetches. `pageCommits` drops commits a
   later `--skip` page repeats when the repo moved between pages. "Is there an in-app entry
   behind" is react-router's `window.history.state.idx` (`useBackOr`, `lib/git/sheetNav.ts`), never
   `location.key`: a `replace` keeps idx but changes the key. Closing the commit sheet from a diff

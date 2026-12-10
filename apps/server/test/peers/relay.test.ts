@@ -6,6 +6,7 @@ describe("matchRelay", () => {
     expect(matchRelay("GET", ["sessions", "mj-a", "image"])).toBe("/api/sessions/mj-a/image");
     expect(matchRelay("POST", ["sessions", "mj-a", "images"])).toBe("/api/sessions/mj-a/images");
     expect(matchRelay("GET", ["projects", "Web", "git", "graph"])).toBe("/api/projects/Web/git/graph");
+    expect(matchRelay("POST", ["projects", "Web", "git", "fetch"])).toBe("/api/projects/Web/git/fetch");
     expect(matchRelay("GET", ["projects", "Web", "git", "commits", "abc123"])).toBe("/api/projects/Web/git/commits/abc123");
     expect(matchRelay("GET", ["projects", "Web", "git", "commits", "abc123", "diff"])).toBe(
       "/api/projects/Web/git/commits/abc123/diff",

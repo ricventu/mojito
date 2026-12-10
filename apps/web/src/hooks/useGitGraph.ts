@@ -2,13 +2,19 @@ import { useCallback } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import type { CommitDetails, CommitDiff, GitGraphPage } from "@mojito/shared";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiJson } from "@/lib/api";
 import { hostApi } from "@/lib/host";
 import { gitKeys } from "@/lib/queryKeys";
 
 /** `host` is a peer's name (null: this instance); a peer's calls go through the relay. */
 const base = (host: string | null, project: string) =>
   hostApi(host, `/api/projects/${encodeURIComponent(project)}/git`);
+
+/**
+ * Reload's `git fetch` on the host: the graph's remote branches are only as fresh as the last
+ * fetch, and a merge made on the remote's web UI moves none of them until one runs.
+ */
+export const fetchRemote = (host: string | null, project: string) => apiJson<{ ok: true }>(`${base(host, project)}/fetch`, "POST");
 
 /**
  * A project's graph, one page of commits at a time; the next page skips what is loaded. A snapshot:

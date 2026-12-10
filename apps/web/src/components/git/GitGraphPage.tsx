@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, RotateCw } from "lucide-react";
+import { ArrowLeft, Loader2, RotateCw, TriangleAlert } from "lucide-react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import type { GraphCommit } from "@mojito/shared";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { Button } from "@/components/ui/button";
-import { useBackOr, useGitGraph } from "@/hooks/useGitGraph";
+import { fetchRemote, useBackOr, useGitGraph } from "@/hooks/useGitGraph";
 import { useHost } from "@/hooks/useHost";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { ApiError } from "@/lib/api";
 import { boardHref } from "@/lib/boardReturn";
 import { hostOf } from "@/lib/host";
+import { fetchFailure } from "@/lib/git/fetch";
 import { highlightedCommits, highlightSummary } from "@/lib/git/highlight";
 import { layoutGraph, type GraphRow } from "@/lib/git/layout";
 import { pageCommits, refsOf } from "@/lib/git/pages";
@@ -109,7 +110,21 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
     }
   }, [first, commits, queryId, ticket]);
 
-  const reload = () => {
+  // Reload fetches first, so the remote branches are where the remote has them; a failed fetch
+  // (offline, a credential) still reloads, from what the last fetch saw, and says why.
+  const [fetching, setFetching] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const reload = async () => {
+    if (fetching) return;
+    setFetching(true);
+    try {
+      await fetchRemote(host, project);
+      setFetchError(null);
+    } catch (e) {
+      setFetchError(fetchFailure(e, host));
+    } finally {
+      setFetching(false);
+    }
     scrolledFor.current = null;
     window.scrollTo({ top: 0 });
     void qc.resetQueries({ queryKey: gitKeys.graph(host, project, ticket) });
@@ -138,10 +153,19 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
           {layout.hiddenLanes > 0 && (
             <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">+{layout.hiddenLanes} lanes</span>
           )}
-          <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Reload" onClick={reload}>
-            <RotateCw size={16} className={cn(graph.isFetching && !graph.isFetchingNextPage && "animate-spin")} />
+          <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Reload" onClick={() => void reload()}>
+            <RotateCw
+              size={16}
+              className={cn((fetching || (graph.isFetching && !graph.isFetchingNextPage)) && "animate-spin")}
+            />
           </Button>
         </header>
+        {fetchError && (
+          <p className="mx-auto flex w-full max-w-5xl items-start gap-1.5 px-4 pb-2 text-xs text-muted-foreground">
+            <TriangleAlert size={14} className="mt-px shrink-0 text-warning" aria-hidden />
+            <span className="min-w-0 wrap-anywhere">Could not fetch, showing the last fetched state: {fetchError}</span>
+          </p>
+        )}
         {summary && (
           <p className="mx-auto w-full max-w-5xl px-4 pb-2 font-mono text-xs wrap-anywhere text-muted-foreground">
             {summary}
@@ -167,7 +191,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
               <p className="max-w-md text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
                 {graph.error?.message ?? "Could not read the graph"}
               </p>
-              <Button variant="secondary" size="sm" onClick={reload}>
+              <Button variant="secondary" size="sm" disabled={fetching} onClick={() => void reload()}>
                 <RotateCw size={16} /> Reload
               </Button>
             </Centered>

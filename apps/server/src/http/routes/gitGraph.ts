@@ -2,32 +2,53 @@ import { existsSync } from "node:fs";
 import { isValidHash, isValidTicket, type CommitDetails, type CommitDiff, type GitGraphPage } from "@mojito/shared";
 import { Hono, type Context } from "hono";
 import { readCommit, readDiff } from "../../git/commit";
-import { GitError, readGit } from "../../git/git";
+import { GitError, gitRunner, readGit } from "../../git/git";
 import { readGraph } from "../../git/graph";
 import { expandHome } from "../../homePath";
 import type { AppDeps } from "../app";
 
-/** The three reads, bound to a checkout. Injectable so the routes are tested without git. */
+/** Reload's fetch: long enough for a slow remote, short enough that Reload is not stuck on one. */
+const fetchGit = gitRunner(30_000);
+
+/** The three reads and Reload's fetch, bound to a checkout. Injectable so the routes are tested without git. */
 export interface GitReader {
+  /** `git fetch` of the default remote: moves only remote-tracking refs, never a branch or the tree. */
+  fetch(cwd: string): Promise<void>;
   graph(cwd: string, opts: { skip: number; ticket: string | null }): Promise<GitGraphPage>;
   commit(cwd: string, hash: string): Promise<CommitDetails | null>;
   diff(cwd: string, hash: string, path: string, from: string | null): Promise<CommitDiff | null>;
 }
 
 export const defaultGitReader: GitReader = {
+  fetch: async (cwd) => {
+    await fetchGit(["fetch", "--quiet"], cwd);
+  },
   graph: (cwd, opts) => readGraph(cwd, opts, readGit),
   commit: (cwd, hash) => readCommit(cwd, hash, readGit),
   diff: (cwd, hash, path, from) => readDiff(cwd, hash, path, from, readGit),
 };
 
 /**
- * The read-only git graph of a project: one page of the graph, a commit's details and one file's
- * diff. Validation (project, path on disk, query and hash shape) comes before any git call; a git
- * failure — not a repo, a timeout — is the checkout's state, so a 409 with git's own words.
+ * The git graph of a project: one page of the graph, a commit's details and one file's diff, all
+ * read-only, plus the fetch Reload runs first — the graph's remote branches are only as fresh as
+ * the last fetch, and a merge made on the remote's web UI reaches no local ref without one.
+ * Validation (project, path on disk, query and hash shape) comes before any git call; a git
+ * failure — not a repo, a timeout, the network — is a 409 with git's own words.
  */
 export function gitGraphRoutes(deps: AppDeps): Hono {
   const reader = deps.gitRead ?? defaultGitReader;
   const exists = deps.exists ?? existsSync;
+  // One fetch per checkout at a time: a second Reload joins the one running (two fetches race for
+  // the same ref locks, and the second would fail on them).
+  const fetching = new Map<string, Promise<void>>();
+  const fetchOnce = (cwd: string): Promise<void> => {
+    let running = fetching.get(cwd);
+    if (!running) {
+      running = reader.fetch(cwd).finally(() => fetching.delete(cwd));
+      fetching.set(cwd, running);
+    }
+    return running;
+  };
 
   /** The project's checkout, or the error answer. */
   const checkout = (c: Context): { cwd: string } | Response => {
@@ -50,6 +71,12 @@ export function gitGraphRoutes(deps: AppDeps): Hono {
   };
 
   return new Hono()
+    .post("/projects/:name/git/fetch", async (c) => {
+      const where = checkout(c);
+      if (where instanceof Response) return where;
+      const done = await guarded(c, () => fetchOnce(where.cwd));
+      return done instanceof Response ? done : c.json({ ok: true });
+    })
     .get("/projects/:name/git/graph", async (c) => {
       const where = checkout(c);
       if (where instanceof Response) return where;

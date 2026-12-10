@@ -25,6 +25,8 @@ const ALLOWED: { method: string; pattern: string[] }[] = [
   { method: "POST", pattern: ["projects", ":project", "commands", ":id", "run"] },
   { method: "POST", pattern: ["sessions", ":id", "images"] },
   { method: "GET", pattern: ["sessions", ":id", "image"] },
+  // Reload's fetch: it moves only the peer's remote-tracking refs.
+  { method: "POST", pattern: ["projects", ":project", "git", "fetch"] },
   { method: "GET", pattern: ["projects", ":project", "git", "graph"] },
   { method: "GET", pattern: ["projects", ":project", "git", "commits", ":hash"] },
   { method: "GET", pattern: ["projects", ":project", "git", "commits", ":hash", "diff"] },
