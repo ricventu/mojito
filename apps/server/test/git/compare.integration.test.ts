@@ -96,6 +96,14 @@ describe("readBranchChanges", () => {
     expect(await changes("main", "feat")).toEqual({ kind: "merged", commit: rev("HEAD") });
   });
 
+  it("finds the merge that brought it in through an intermediate branch", async () => {
+    git(repo, "checkout", "-q", "-b", "develop", fork);
+    git(repo, "merge", "-q", "--no-ff", "-m", "merge feat into develop", "feat");
+    git(repo, "checkout", "-q", "main");
+    git(repo, "merge", "-q", "--no-ff", "-m", "merge develop", "develop");
+    expect(await changes("main", "feat")).toEqual({ kind: "merged", commit: rev("HEAD") });
+  });
+
   it("never takes a later side branch's merge", async () => {
     git(repo, "branch", "fresh", "main");
     git(repo, "checkout", "-q", "-b", "side");

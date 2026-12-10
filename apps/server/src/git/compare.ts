@@ -44,10 +44,15 @@ export async function readBranchChanges(cwd: string, base: string, head: string,
     };
   }
 
-  // The head is inside the base: merged only when the oldest commit the base gained is a merge
-  // whose first parent lacks the head (the merge is what brought it in).
-  const walk = await run(["rev-list", "--reverse", "--first-parent", "--ancestry-path", `${r.head}..${r.base}`], cwd);
-  const m = walk.split("\n")[0]?.trim();
+  // The head is inside the base: the commit that brought it in is the oldest one on the base's
+  // first-parent line that contains the head (a merge through an intermediate branch included).
+  // It is the merge only when it has several parents and its first parent lacks the head.
+  const [line, containing] = await Promise.all([
+    run(["rev-list", "--reverse", "--first-parent", `${r.head}..${r.base}`], cwd),
+    run(["rev-list", "--ancestry-path", `${r.head}..${r.base}`], cwd),
+  ]);
+  const inside = new Set(containing.split("\n").filter(Boolean));
+  const m = line.split("\n").find((c) => inside.has(c));
   if (m) {
     const parents = (await run(["rev-list", "--parents", "-n", "1", m], cwd)).trim().split(" ").slice(1);
     if (parents.length > 1 && !(await isAncestor(cwd, r.head, parents[0]!, run))) return { kind: "merged", commit: m };
