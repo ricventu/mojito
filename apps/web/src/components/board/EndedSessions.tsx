@@ -9,7 +9,8 @@ import { byProject } from "@/lib/board";
 import { qk } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 import { LooseSessionRow } from "./LooseSessionRow";
-import { SECTION_HEADING, SUBHEADING } from "./styles";
+import { ProjectGroupHeading } from "./ProjectGroupHeading";
+import { SECTION_HEADING } from "./styles";
 
 /** How long "Remove all" waits for the confirming second tap. */
 const CONFIRM_MS = 4000;
@@ -89,12 +90,14 @@ export function EndedSessions({
         </Button>
       </header>
       {groupByProject ? (
-        byProject(ended).map((group) => (
-          <section key={group.project ?? ""} aria-label={`Ended in ${group.project ?? "General"}`} className="flex flex-col gap-2">
-            <h4 className={SUBHEADING}>{group.project ?? "General"}</h4>
-            {rows(group.sessions)}
-          </section>
-        ))
+        <div className="flex flex-col gap-6">
+          {byProject(ended).map((group) => (
+            <section key={group.project ?? ""} aria-label={`Ended in ${group.project ?? "General"}`} className="flex flex-col gap-2">
+              <ProjectGroupHeading as="h4" project={group.project ?? "General"} count={group.sessions.length} />
+              {rows(group.sessions)}
+            </section>
+          ))}
+        </div>
       ) : (
         rows(ended)
       )}

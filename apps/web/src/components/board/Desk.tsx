@@ -9,7 +9,8 @@ import { BoardTicketCard } from "./BoardTicketCard";
 import { ProjectRail } from "./ProjectRail";
 import { EndedSessions } from "./EndedSessions";
 import { LooseSessionRow } from "./LooseSessionRow";
-import { SECTION_HEADING, SUBHEADING } from "./styles";
+import { ProjectGroupHeading } from "./ProjectGroupHeading";
+import { SECTION_HEADING } from "./styles";
 
 const EMPTY: Record<string, string> = {
   Todo: "Nothing to do.",
@@ -62,7 +63,7 @@ export function Desk({
 }: Props) {
   // Todo groups opened past the cap, by project; kept while the board is on screen.
   const [uncapped, setUncapped] = useState<ReadonlySet<string>>(new Set());
-  const backlog = sections.filter((s) => s.project !== null && s.backlog.length > 0);
+  const backlog = sections.filter((s): s is BoardSection & { project: string } => s.project !== null && s.backlog.length > 0);
   const backlogCount = backlog.reduce((n, s) => n + s.backlog.length, 0);
   const backlogOpen = backlog.some((s) => s.backlogOpen);
   const card = (ticket: TicketSummary, showStatus: boolean) => (
@@ -123,27 +124,31 @@ export function Desk({
             {column.groups.length === 0 && (
               <p className="px-1 pb-1 text-xs text-muted-foreground">{EMPTY[column.status] ?? "Nothing here."}</p>
             )}
-            {column.groups.map((group) => {
-              const capped = capTodo && CAPPED_COLUMNS.has(column.status) && !uncapped.has(`${column.status}/${group.project}`);
-              const shown = capped ? group.tickets.slice(0, TODO_CAP) : group.tickets;
-              const more = group.tickets.length - shown.length;
-              return (
-                <section key={group.project} aria-label={`${column.status} in ${group.project}`} className="flex flex-col gap-2">
-                  <h3 className={SUBHEADING}>{group.project}</h3>
-                  {/* "Other" gathers several statuses: there the badge still says which. */}
-                  <ul className="flex flex-col gap-2">{shown.map((t) => card(t, column.status === "Other"))}</ul>
-                  {more > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setUncapped((prev) => new Set(prev).add(`${column.status}/${group.project}`))}
-                      className="self-start rounded-sm px-1 text-xs font-medium text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                    >
-                      Show {more} more
-                    </button>
-                  )}
-                </section>
-              );
-            })}
+            {column.groups.length > 0 && (
+              <div className="flex flex-col gap-6">
+                {column.groups.map((group) => {
+                  const capped = capTodo && CAPPED_COLUMNS.has(column.status) && !uncapped.has(`${column.status}/${group.project}`);
+                  const shown = capped ? group.tickets.slice(0, TODO_CAP) : group.tickets;
+                  const more = group.tickets.length - shown.length;
+                  return (
+                    <section key={group.project} aria-label={`${column.status} in ${group.project}`} className="flex flex-col gap-2">
+                      <ProjectGroupHeading project={group.project} count={group.tickets.length} />
+                      {/* "Other" gathers several statuses: there the badge still says which. */}
+                      <ul className="flex flex-col gap-2">{shown.map((t) => card(t, column.status === "Other"))}</ul>
+                      {more > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setUncapped((prev) => new Set(prev).add(`${column.status}/${group.project}`))}
+                          className="self-start rounded-sm px-3 text-xs font-medium text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                        >
+                          Show {more} more
+                        </button>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
           </section>
         ))}
       </div>
@@ -154,10 +159,10 @@ export function Desk({
             <ChevronRight size={16} className="transition-transform group-data-[state=open]/backlog:rotate-90" />
             Backlog <span className="font-normal text-muted-foreground tabular-nums">{backlogCount}</span>
           </CollapsibleTrigger>
-          <CollapsibleContent className="flex flex-col gap-4 pt-3">
+          <CollapsibleContent className="flex flex-col gap-6 pt-3">
             {backlog.map((s) => (
               <section key={s.project} aria-label={`Backlog in ${s.project}`} className="flex flex-col gap-2">
-                <h3 className={SUBHEADING}>{s.project}</h3>
+                <ProjectGroupHeading project={s.project} count={s.backlog.length} />
                 <ul className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2">
                   {s.backlog.map((t) => card(t, false))}
                 </ul>

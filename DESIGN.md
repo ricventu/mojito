@@ -270,6 +270,9 @@ sidebar narrows it): below `@5xl` (64rem) the **list**, one section per project;
 **desk**, a sticky Projects rail, then cross-project status columns Todo → In Progress → In Review,
 the Backlog and ended sessions at the foot. Both are rendered; CSS picks one, so nothing measures
 and nothing jumps.
+Inside a column (and the Backlog, and the ended sessions) each project is a group headed like the
+sidebar's: a 14px semibold name, its count, a hairline to the edge, 24px from the group above; a
+capped group's "Show N more" sits indented under its own cards, never where a heading would.
 
 - The board column caps at 120rem (`max-w-[120rem]`); Settings, Services and Schedules at 64rem
   (`max-w-5xl`).
