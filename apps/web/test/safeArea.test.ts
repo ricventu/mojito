@@ -63,7 +63,7 @@ describe("surfaces that touch an edge pay for it", () => {
     ["src/components/docs/DocsPage.tsx", "var(--sar)"],
     ["src/components/docs/DocsPage.tsx", "var(--sab)"],
     ["src/components/docs/DocsPage.tsx", "var(--sal)"],
-    ["src/components/git/DiffView.tsx", "var(--sab)"],
+    ["src/components/git/ChangesView.tsx", "var(--sab)"],
     ["src/components/terminal/NotesSheet.tsx", "var(--sat)"],
     ["src/components/terminal/NotesSheet.tsx", "var(--sar)"],
     ["src/components/terminal/NotesSheet.tsx", "var(--sab)"],
