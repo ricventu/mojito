@@ -10,6 +10,7 @@ import {
   fileId,
   initialCollapse,
   noChangesText,
+  noRangeText,
 } from "@/lib/git/changes";
 
 describe("initialCollapse", () => {
@@ -106,9 +107,32 @@ describe("changesError", () => {
     expect(changesError(new ApiError(404, "not found", null), null)).toBe("Commit not found");
   });
 
+  it("reads a peer's own project 404 as its words, not an older Mojito", () => {
+    expect(changesError(new ApiError(404, "project not found: shop", null), "mac")).toBe("project not found: shop");
+    expect(changesError(new ApiError(404, "project not found: shop", null), null)).toBe("project not found: shop");
+  });
+
   it("is the message otherwise", () => {
     expect(changesError(new ApiError(409, "fatal: bad object", null), "mac")).toBe("fatal: bad object");
     expect(changesError(new Error("offline"), null)).toBe("offline");
+  });
+});
+
+describe("noRangeText", () => {
+  it("says there is no branch without a highlight", () => {
+    expect(noRangeText(null)).toBe("No branch to compare");
+  });
+
+  it("says there is no base for a branch without one", () => {
+    expect(noRangeText(highlight({ base: "", baseTip: "" }))).toBe("No base branch to compare against");
+  });
+
+  it("says the branch is even when the tips are equal", () => {
+    expect(noRangeText(highlight({ baseTip: "a".repeat(40) }))).toBe("No changes: even with origin/main");
+  });
+
+  it("is null when there is a range to compare", () => {
+    expect(noRangeText(highlight())).toBeNull();
   });
 });
 

@@ -83,11 +83,22 @@ export function changesRange(h: GraphHighlight | null): { base: string; head: st
 }
 
 /**
+ * What the Changes say when `changesRange` finds nothing to compare, or null when it has a range:
+ * no branch highlighted, a branch with no base, or a branch even with its base.
+ */
+export function noRangeText(h: GraphHighlight | null): string | null {
+  if (!h) return "No branch to compare";
+  if (!h.base) return "No base branch to compare against";
+  return h.tip === h.baseTip ? noChangesText("even", h.base) : null;
+}
+
+/**
  * Why the Changes could not load. A peer on an older Mojito has no compare route: the relay's
- * catch-all 404, told from the peer's own "commit not found" by its words.
+ * catch-all 404, told from the peer's own "commit not found" and "project not found: …" by its
+ * words (as `fetchFailure`).
  */
 export function changesError(e: unknown, host: string | null): string {
-  if (e instanceof ApiError && e.status === 404) {
+  if (e instanceof ApiError && e.status === 404 && !e.message.startsWith("project not found")) {
     return host !== null && e.message !== "commit not found" ? `${host} runs an older Mojito` : "Commit not found";
   }
   return e instanceof Error && e.message ? e.message : "Could not load";

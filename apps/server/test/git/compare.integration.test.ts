@@ -75,8 +75,30 @@ describe("readBranchChanges", () => {
     if (r?.kind !== "open") throw new Error("not open");
     expect(r.files).toEqual([{ status: "R", from: "a.txt", path: "b.txt", added: 1, removed: 0 }]);
     const d = await readBranchDiff(repo, rev("main"), rev("ren"), "b.txt", "a.txt", readGit);
-    expect(d?.patch).toContain("+four");
-    expect(d?.patch).not.toContain("deleted file");
+    // A rename's diff is one hunk over the kept lines; a delete + add would be two, `-one` and `+one`.
+    const lines = d?.patch.split("\n") ?? [];
+    expect(lines.filter((l) => l.startsWith("@@"))).toHaveLength(1);
+    expect(lines).toContain(" one");
+    expect(lines).toContain("+four");
+    expect(lines).not.toContain("-one");
+    expect(lines).not.toContain("+one");
+  });
+
+  it("lists root-relative paths and reads their diff from a subdirectory project", async () => {
+    git(repo, "checkout", "-q", "-b", "sub", fork);
+    write("app/src/x.ts", "sub\n");
+    write("top.txt", "top\n");
+    git(repo, "add", "-A");
+    git(repo, "commit", "-qm", "sub");
+    git(repo, "checkout", "-q", "main");
+    const cwd = join(repo, "app");
+    mkdirSync(cwd, { recursive: true });
+    const r = await readBranchChanges(cwd, rev("main"), rev("sub"), readGit);
+    if (r?.kind !== "open") throw new Error("not open");
+    expect(r.files.map((f) => f.path)).toEqual(["app/src/x.ts", "top.txt"]);
+    const d = await readBranchDiff(cwd, rev("main"), rev("sub"), "app/src/x.ts", null, readGit);
+    expect(d?.patch).toContain("+sub");
+    expect(d?.patch).not.toContain("+top");
   });
 
   it("reads a bracketed path literally", async () => {

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { CENTRED_ON_WIDE_CLASS, COMMIT_PANEL_ON_WIDE_CLASS } from "@/components/sheets/styles";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { historyIndex, useBranchChanges, useBranchDiff, useCommit, useDiff } from "@/hooks/useGitGraph";
-import { changesError, changesRange, noChangesText } from "@/lib/git/changes";
+import { changesError, changesRange, noChangesText, noRangeText } from "@/lib/git/changes";
 import { gitHref } from "@/lib/git/url";
 import { closeMove } from "@/lib/git/sheetNav";
 import { browserClipboard, copyText } from "@/lib/terminal/copySelection";
@@ -30,6 +30,8 @@ export type SheetBody =
       highlight: GraphHighlight | null;
       /** The graph's first page is still loading: the highlight is not known yet. */
       loading: boolean;
+      /** Why the graph could not load (it then has no highlight), or null. */
+      error: unknown;
     };
 
 interface Props {
@@ -50,8 +52,9 @@ interface Props {
 /**
  * The open commit (`?commit=`) or branch (`?changes=1`): a summary, then every file's diff in the
  * same scroll; `&file=` is the file last picked from the index (a replace, so the sheet stays one
- * history entry). The url is the state: closing it (✕, overlay, Escape) navigates to the graph, and
- * the graph unmounts it. One container for both bodies, so a merged branch turning into its merge
+ * history entry). The url is the state: closing it (✕, overlay, Escape) goes back one entry — the
+ * graph, or the board when the ticket sheet opened it — and a cold link replaces it with the graph,
+ * which unmounts it. One container for both bodies, so a merged branch turning into its merge
  * commit stays the same open sheet.
  */
 export function CommitSheet({ host, project, ticket, file, from, body, beside }: Props) {
@@ -93,7 +96,7 @@ export function CommitSheet({ host, project, ticket, file, from, body, beside }:
         {body.kind === "commit" ? (
           <CommitBody {...where} hash={body.hash} refs={body.refs} />
         ) : (
-          <BranchBody {...where} highlight={body.highlight} loading={body.loading} />
+          <BranchBody {...where} highlight={body.highlight} loading={body.loading} graphError={body.error} />
         )}
       </SheetContent>
     </Sheet>
@@ -201,7 +204,8 @@ function BranchBody({
   from,
   highlight,
   loading,
-}: BodyProps & { highlight: GraphHighlight | null; loading: boolean }) {
+  graphError,
+}: BodyProps & { highlight: GraphHighlight | null; loading: boolean; graphError: unknown }) {
   const navigate = useNavigate();
   const range = loading ? null : changesRange(highlight);
   const base = range?.base ?? null;
@@ -251,15 +255,10 @@ function BranchBody({
 
   let content: ReactNode;
   if (loading) content = <Spinner />;
-  else if (!highlight || !range) {
-    content = (
-      <Message>
-        {highlight?.base && highlight.tip === highlight.baseTip
-          ? noChangesText("even", highlight.base)
-          : "No branch to compare"}
-      </Message>
-    );
-  } else if (changes.isPending || merge) content = <Spinner />;
+  // A failed graph has no highlight: say why, not "No branch" (below xl the sheet hides the page).
+  else if (graphError) content = <Message>{changesError(graphError, host)}</Message>;
+  else if (!highlight || !range) content = <Message>{noRangeText(highlight) ?? "No branch to compare"}</Message>;
+  else if (changes.isPending || merge) content = <Spinner />;
   else if (changes.data?.kind === "none") content = <Message>{noChangesText(changes.data.reason, highlight.base)}</Message>;
   else content = <Message>{changesError(changes.error, host)}</Message>;
 

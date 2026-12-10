@@ -26,7 +26,7 @@ app's state, left in place.
   `Settings`, `ProjectRow`, `Favorite`), zod request bodies (`LaunchBody`, `ProjectBody`, `SettingsBody`,
   `PromptsBody`, `FavoritesBody`, `StatusBody`, `PriorityBody`, `CommandsSettingBody`), `PRIORITIES`/`isPriority`, `MojitoEvent`, `MODELS`/`EFFORTS`, `DEFAULT_PROMPTS`,
   `SESSION_GONE_CODE` (4404), the git graph types (`GitGraphPage`, `GraphCommit`, `GraphRef`,
-  `GraphHighlight`, `CommitDetails`, `CommitFile`, `CommitDiff`) and `isValidHash`/`isValidTicket`,
+  `GraphHighlight`, `CommitDetails`, `CommitFile`, `CommitDiff`, `BranchChanges`) and `isValidHash`/`isValidTicket`,
   `CommandResult`/`WorktreeCount`, the commands types (`Command`, `CommandsSetting`, `COMMAND_ICONS`,
   `DEFAULT_COMMANDS`, `CLEAN_PROMPT`, `COMMAND_PROMPT_MAX`, `effectiveCommands`, `commandsFor`,
   `sanitizeCommand`, `readCommandsSetting`, `AssistBody`, the sync's `syncedFieldsEqual`, `stampEdits`,
@@ -376,10 +376,10 @@ app's state, left in place.
   `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket`,
   `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`, and the branch's **Changes**:
   `…/git/compare?base&head` → `BranchChanges` (`open`: the diff from the merge base, its `commits`
-  and files with counts; `merged`: the merge commit is the OLDEST commit on the base's first-parent
-  line `head..base` that contains the head, counted only when it is a merge whose FIRST parent does
-  not — which also finds a branch merged through an intermediate branch — else `none`
-  `no-own-commits`; `even`) and `…/compare/diff?base&head&path&from`; `CommitFile.added/removed`
+  and files with counts; `merged`: the merge commit is the **oldest** commit on the base's first-parent
+  line `head..base` that contains the head, counted only when it is a merge whose **first** parent
+  does not — which also finds a branch merged through an intermediate branch — else `none` with
+  reason `no-own-commits`; `even`) and `…/compare/diff?base&head&path&from`; `CommitFile.added/removed`
   come from `--numstat -z` (absent for binary, and from an older peer) — plus `POST …/git/fetch` → `{ok:
   true}`, the graph page's Reload: a plain `git fetch --quiet` (30 s), which moves only
   remote-tracking refs. Without it the graph showed what the last fetch saw, and a merge made on
@@ -534,7 +534,7 @@ app's state, left in place.
   behind" is react-router's `window.history.state.idx` (`useBackOr`, `lib/git/sheetNav.ts`), never
   `location.key`: a `replace` keeps idx but changes the key. `changes=1` (only without a valid
   commit; `file`/`from` survive it) opens the branch's **Changes** in the commit sheet's place: the
-  ticket strip's Changes button (`changesRange`) and the ticket sheet's Changes link (`FileDiff`;
+  strip's Changes button (`changesRange`) and the ticket sheet's Changes link (`FileDiff`;
   with Git it follows the ticket's session host, a peer's when it runs there). A merged branch is
   one **replace** to its `commit=`. `ChangesView` shows every file's diff in one scroll — sections
   load lazily near the viewport (`useDiff`/`useBranchDiff` take an `enabled` flag), start folded by

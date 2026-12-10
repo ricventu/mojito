@@ -62,6 +62,9 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
   // The section last scrolled to, held at the top while diffs above it load and grow, until the
   // reader scrolls: Safari has no scroll anchoring, and a sticky header makes a poor anchor anyway.
   const pinned = useRef<string | null>(null);
+  // The `scrollTop` the view last set. Find-in-page or VoiceOver scroll with no input event: the box
+  // having moved from it means the reader did, and the pin lets go.
+  const wrote = useRef<number | null>(null);
   // A section folded from its stuck header, to bring back under the sticky line once it is short.
   const refold = useRef<string | null>(null);
   const [initial] = useState(() => {
@@ -87,7 +90,10 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
   const scrollTo = useCallback((id: string) => {
     const box = boxRef.current;
     const el = sections.current.get(id);
-    if (box && el) box.scrollTop = stickyTop(el);
+    if (!box || !el) return;
+    box.scrollTop = stickyTop(el);
+    // Read back: the browser clamps a target past the end.
+    wrote.current = box.scrollTop;
   }, []);
   const scrollAndPin = useCallback(
     (id: string) => {
@@ -108,7 +114,9 @@ export function ChangesView({ header, files, moreFiles, useFileDiff, currentFile
     const ro = new ResizeObserver(() => {
       // The index's sticky column is as tall as the box, which only the box knows.
       box.style.setProperty("--changes-h", `${box.clientHeight}px`);
-      if (pinned.current) scrollTo(pinned.current);
+      if (!pinned.current) return;
+      if (box.scrollTop === wrote.current) scrollTo(pinned.current);
+      else pinned.current = null;
     });
     ro.observe(box);
     if (columnRef.current) ro.observe(columnRef.current);
@@ -286,7 +294,12 @@ function FilesMenu({
             }}
           />
         ))}
-        {moreFiles > 0 && <p className="px-2 py-1.5 text-xs text-muted-foreground">…and {moreFiles} more</p>}
+        {moreFiles > 0 && (
+          // A menu holds items only: a disabled one, read in full (no dimming), never picked.
+          <DropdownMenuItem disabled className="text-xs text-muted-foreground data-[disabled]:opacity-100">
+            …and {moreFiles} more
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -322,7 +335,8 @@ const FileSection = memo(function FileSection({
   root: RefObject<HTMLDivElement | null>;
   register: (kind: "section" | "head", id: string, el: HTMLElement | null) => void;
 }) {
-  const ref = useRef<HTMLElement | null>(null);  // Once near the viewport, for good: scrolling back never drops a diff already read.
+  const ref = useRef<HTMLElement | null>(null);
+  // Once near the viewport, for good: scrolling back never drops a diff already read.
   const [near, setNear] = useState(false);
   useEffect(() => {
     const el = ref.current;
@@ -352,7 +366,8 @@ const FileSection = memo(function FileSection({
           ref={headRef}
           type="button"
           aria-expanded={open}
-          aria-controls={bodyId}
+          // The body exists only while open.
+          aria-controls={open ? bodyId : undefined}
           onClick={() => onToggle(id)}
           className="flex min-h-10 w-full items-center gap-2 px-3 py-1.5 text-left outline-none hover:bg-accent/60 focus-visible:bg-accent"
         >

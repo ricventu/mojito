@@ -117,7 +117,7 @@ export function gitGraphRoutes(deps: AppDeps): Hono {
       if (diff instanceof Response) return diff;
       return diff ? c.json(diff) : c.json({ error: "commit not found" }, 404);
     })
-    .get("/projects/:name/git/compare",async (c) => {
+    .get("/projects/:name/git/compare", async (c) => {
       const where = checkout(c);
       if (where instanceof Response) return where;
       const base = c.req.query("base");

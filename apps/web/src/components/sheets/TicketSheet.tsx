@@ -38,6 +38,12 @@ import { INSPECTOR_ON_DESKTOP_CLASS, SHEET_CONTENT_CLASS } from "./styles";
 const errorMessage = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback);
 
 /**
+ * The Git / Changes / Docs links, three to a row: a tighter padding and gap fit them from a 360px
+ * phone; under it (a 320px one) they drop their icons. The label truncates rather than spill out.
+ */
+const TICKET_LINK_CLASS = "min-w-0 gap-1.5 has-[>svg]:px-2 max-[360px]:[&>svg]:hidden";
+
+/**
  * Moves the ticket on Linear, for the header's pill and for Mark Done. `onMove` shows the new
  * status at once, and takes it back (null) if Linear refuses.
  */
@@ -554,22 +560,22 @@ function TicketBody({ ticket, onClose }: Props) {
         <TicketDescription ticket={ticket} />
         {ticket.project && (
           <div className="grid grid-cols-3 gap-2">
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className={TICKET_LINK_CLASS}>
               <Link to={gitHref(ticket.project, { ticket: ticket.identifier, host: sessionHost })} onClick={onClose}>
-                <GitGraph size={16} /> Git
+                <GitGraph size={16} /> <span className="truncate">Git</span>
               </Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className={TICKET_LINK_CLASS}>
               <Link
                 to={gitHref(ticket.project, { ticket: ticket.identifier, changes: true, host: sessionHost })}
                 onClick={onClose}
               >
-                <FileDiff size={16} /> Changes
+                <FileDiff size={16} /> <span className="truncate">Changes</span>
               </Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className={TICKET_LINK_CLASS}>
               <Link to={docsHref(ticket.project, { ticket: ticket.identifier })} onClick={onClose}>
-                <FileText size={16} /> Docs
+                <FileText size={16} /> <span className="truncate">Docs</span>
               </Link>
             </Button>
           </div>

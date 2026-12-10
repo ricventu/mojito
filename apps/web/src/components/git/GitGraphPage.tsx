@@ -266,7 +266,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
           body={
             view.commit
               ? { kind: "commit", hash: view.commit, refs: openRefs }
-              : { kind: "branch", highlight, loading: graph.isPending }
+              : { kind: "branch", highlight, loading: graph.isPending, error: graph.data ? null : graph.error }
           }
           beside={split}
         />
