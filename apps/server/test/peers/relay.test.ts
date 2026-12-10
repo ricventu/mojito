@@ -11,6 +11,8 @@ describe("matchRelay", () => {
     expect(matchRelay("GET", ["projects", "Web", "git", "commits", "abc123", "diff"])).toBe(
       "/api/projects/Web/git/commits/abc123/diff",
     );
+    expect(matchRelay("GET", ["projects", "Web", "git", "compare"])).toBe("/api/projects/Web/git/compare");
+    expect(matchRelay("GET", ["projects", "Web", "git", "compare", "diff"])).toBe("/api/projects/Web/git/compare/diff");
     expect(matchRelay("GET", ["projects", "Web", "docs"])).toBe("/api/projects/Web/docs");
     expect(matchRelay("GET", ["projects", "Web", "docs", "file"])).toBe("/api/projects/Web/docs/file");
     expect(matchRelay("GET", ["commands"])).toBe("/api/commands");

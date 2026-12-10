@@ -16,14 +16,20 @@ const details: CommitDetails = {
   files: [{ status: "A", path: "a.txt" }],
   moreFiles: 0,
 };
+const changes = { marker: "changes" };
+const BASE = "b".repeat(40);
 const diff: CommitDiff = { patch: "@@ -0,0 +1 @@\n+a\n", binary: false, truncated: false };
 
-function withReader(over: Partial<Record<"fetch" | "graph" | "commit" | "diff", (...a: never[]) => Promise<unknown>>> = {}) {
+function withReader(over: Partial<Record<"fetch" | "graph" | "commit" | "diff" | "compare" | "compareDiff", (...a: never[]) => Promise<unknown>>> = {}) {
   const gitRead = {
     fetch: vi.fn(async (_cwd: string) => {}),
     graph: vi.fn(async (_cwd: string, _opts: { skip: number; ticket: string | null }) => page),
     commit: vi.fn(async (_cwd: string, _hash: string): Promise<CommitDetails | null> => details),
     diff: vi.fn(async (_cwd: string, _hash: string, _path: string, _from: string | null): Promise<CommitDiff | null> => diff),
+    compare: vi.fn(async (_cwd: string, _base: string, _head: string): Promise<unknown> => changes),
+    compareDiff: vi.fn(
+      async (_cwd: string, _base: string, _head: string, _path: string, _from: string | null): Promise<CommitDiff | null> => diff,
+    ),
     ...over,
   };
   const ctx = setup({ gitRead: gitRead as never });
@@ -268,5 +274,83 @@ describe("GET /api/projects/:name/git/commits/:hash/diff", () => {
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: "fatal: boom" });
     expect((await ctx.app.request(`${base}/commits/${HASH}/diff?path=a.txt`)).status).toBe(401);
+  });
+});
+
+describe("GET /api/projects/:name/git/compare", () => {
+  it("answers the reader's changes, in the expanded checkout with both hashes", async () => {
+    const ctx = withReader();
+    const res = await ctx.req(`${base}/compare?base=${BASE}&head=${HASH}`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(changes);
+    expect(ctx.gitRead.compare).toHaveBeenCalledWith("/home/me/repo/web", BASE, HASH);
+  });
+
+  it("400s a missing or malformed base or head without calling git", async () => {
+    const ctx = withReader();
+    for (const q of ["", `?head=${HASH}`, `?base=${BASE}`, `?base=zz&head=${HASH}`, `?base=${BASE}&head=--x`]) {
+      const res = await ctx.req(`${base}/compare${q}`);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "invalid commit hash" });
+    }
+    expect(ctx.gitRead.compare).not.toHaveBeenCalled();
+  });
+
+  it("404s when the reader answers null", async () => {
+    const ctx = withReader({ compare: async () => null });
+    const res = await ctx.req(`${base}/compare?base=${BASE}&head=${HASH}`);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "commit not found" });
+  });
+
+  it("answers git's words as a 409 and is behind the token", async () => {
+    const ctx = withReader({
+      compare: async () => {
+        throw new GitError(["diff"], "fatal: boom\n", 128);
+      },
+    });
+    const res = await ctx.req(`${base}/compare?base=${BASE}&head=${HASH}`);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "fatal: boom" });
+    expect((await ctx.app.request(`${base}/compare?base=${BASE}&head=${HASH}`)).status).toBe(401);
+  });
+});
+
+describe("GET /api/projects/:name/git/compare/diff", () => {
+  const q = `base=${BASE}&head=${HASH}`;
+
+  it("answers the reader's diff, with from passed or null", async () => {
+    const ctx = withReader();
+    const res = await ctx.req(`${base}/compare/diff?${q}&path=a.txt&from=old.txt`);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(diff);
+    expect(ctx.gitRead.compareDiff).toHaveBeenCalledWith("/home/me/repo/web", BASE, HASH, "a.txt", "old.txt");
+    await ctx.req(`${base}/compare/diff?${q}&path=a.txt`);
+    expect(ctx.gitRead.compareDiff).toHaveBeenLastCalledWith("/home/me/repo/web", BASE, HASH, "a.txt", null);
+  });
+
+  it("400s a bad hash, a missing path and a NUL, without calling git", async () => {
+    const ctx = withReader();
+    const bad = await ctx.req(`${base}/compare/diff?base=zz&head=${HASH}&path=a.txt`);
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: "invalid commit hash" });
+    expect((await ctx.req(`${base}/compare/diff?${q}`)).status).toBe(400);
+    expect((await ctx.req(`${base}/compare/diff?${q}&path=a%00.txt`)).status).toBe(400);
+    expect((await ctx.req(`${base}/compare/diff?${q}&path=a.txt&from=b%00`)).status).toBe(400);
+    expect(ctx.gitRead.compareDiff).not.toHaveBeenCalled();
+  });
+
+  it("404s on null, 409s a GitError, 401s without the token", async () => {
+    const none = withReader({ compareDiff: async () => null });
+    expect((await none.req(`${base}/compare/diff?${q}&path=a.txt`)).status).toBe(404);
+    const ctx = withReader({
+      compareDiff: async () => {
+        throw new GitError(["diff"], "fatal: boom\n", 128);
+      },
+    });
+    const res = await ctx.req(`${base}/compare/diff?${q}&path=a.txt`);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "fatal: boom" });
+    expect((await ctx.app.request(`${base}/compare/diff?${q}&path=a.txt`)).status).toBe(401);
   });
 });

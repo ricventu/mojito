@@ -30,6 +30,8 @@ const ALLOWED: { method: string; pattern: string[] }[] = [
   { method: "GET", pattern: ["projects", ":project", "git", "graph"] },
   { method: "GET", pattern: ["projects", ":project", "git", "commits", ":hash"] },
   { method: "GET", pattern: ["projects", ":project", "git", "commits", ":hash", "diff"] },
+  { method: "GET", pattern: ["projects", ":project", "git", "compare"] },
+  { method: "GET", pattern: ["projects", ":project", "git", "compare", "diff"] },
   { method: "GET", pattern: ["projects", ":project", "docs"] },
   { method: "GET", pattern: ["projects", ":project", "docs", "file"] },
   // The Docker panel (RIC-637). The first destructive entries (a Delete, volumes included when

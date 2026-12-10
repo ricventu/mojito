@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
-import { isValidHash, isValidTicket, type CommitDetails, type CommitDiff, type GitGraphPage } from "@mojito/shared";
+import { isValidHash, isValidTicket, type BranchChanges, type CommitDetails, type CommitDiff, type GitGraphPage } from "@mojito/shared";
 import { Hono, type Context } from "hono";
+import { readBranchChanges, readBranchDiff } from "../../git/compare";
 import { readCommit, readDiff } from "../../git/commit";
 import { GitError, gitRunner, readGit } from "../../git/git";
 import { readGraph } from "../../git/graph";
@@ -17,6 +18,9 @@ export interface GitReader {
   graph(cwd: string, opts: { skip: number; ticket: string | null }): Promise<GitGraphPage>;
   commit(cwd: string, hash: string): Promise<CommitDetails | null>;
   diff(cwd: string, hash: string, path: string, from: string | null): Promise<CommitDiff | null>;
+  /** A branch's changes against its base: `head` since the merge base with `base`. Null: a hash git does not know. */
+  compare(cwd: string, base: string, head: string): Promise<BranchChanges | null>;
+  compareDiff(cwd: string, base: string, head: string, path: string, from: string | null): Promise<CommitDiff | null>;
 }
 
 export const defaultGitReader: GitReader = {
@@ -26,6 +30,8 @@ export const defaultGitReader: GitReader = {
   graph: (cwd, opts) => readGraph(cwd, opts, readGit),
   commit: (cwd, hash) => readCommit(cwd, hash, readGit),
   diff: (cwd, hash, path, from) => readDiff(cwd, hash, path, from, readGit),
+  compare: (cwd, base, head) => readBranchChanges(cwd, base, head, readGit),
+  compareDiff: (cwd, base, head, path, from) => readBranchDiff(cwd, base, head, path, from, readGit),
 };
 
 /**
@@ -108,6 +114,30 @@ export function gitGraphRoutes(deps: AppDeps): Hono {
       // A NUL cannot be in a path, and node refuses it in an argument (a TypeError, not a git failure).
       if (path.includes("\0") || from?.includes("\0")) return c.json({ error: "path contains a NUL byte" }, 400);
       const diff = await guarded(c, () => reader.diff(where.cwd, hash, path, from));
+      if (diff instanceof Response) return diff;
+      return diff ? c.json(diff) : c.json({ error: "commit not found" }, 404);
+    })
+    .get("/projects/:name/git/compare",async (c) => {
+      const where = checkout(c);
+      if (where instanceof Response) return where;
+      const base = c.req.query("base");
+      const head = c.req.query("head");
+      if (!base || !head || !isValidHash(base) || !isValidHash(head)) return c.json({ error: "invalid commit hash" }, 400);
+      const changes = await guarded(c, () => reader.compare(where.cwd, base, head));
+      if (changes instanceof Response) return changes;
+      return changes ? c.json(changes) : c.json({ error: "commit not found" }, 404);
+    })
+    .get("/projects/:name/git/compare/diff", async (c) => {
+      const where = checkout(c);
+      if (where instanceof Response) return where;
+      const base = c.req.query("base");
+      const head = c.req.query("head");
+      if (!base || !head || !isValidHash(base) || !isValidHash(head)) return c.json({ error: "invalid commit hash" }, 400);
+      const path = c.req.query("path");
+      if (!path) return c.json({ error: "path is required" }, 400);
+      const from = c.req.query("from") || null;
+      if (path.includes("\0") || from?.includes("\0")) return c.json({ error: "path contains a NUL byte" }, 400);
+      const diff = await guarded(c, () => reader.compareDiff(where.cwd, base, head, path, from));
       if (diff instanceof Response) return diff;
       return diff ? c.json(diff) : c.json({ error: "commit not found" }, 404);
     });
