@@ -13,7 +13,7 @@ import { boardHref } from "@/lib/boardReturn";
 import { hostOf } from "@/lib/host";
 import { changesRange } from "@/lib/git/changes";
 import { fetchFailure } from "@/lib/git/fetch";
-import { highlightedCommits, highlightSummary } from "@/lib/git/highlight";
+import { highlightedCommits, highlightSummary, menuCurrent, pickChanges } from "@/lib/git/highlight";
 import { layoutGraph, type GraphRow } from "@/lib/git/layout";
 import { pageCommits, refsOf } from "@/lib/git/pages";
 import { relativeTime } from "@/lib/git/time";
@@ -141,12 +141,12 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
 
   // A pick is a new entry (Back returns to the previous one) and a fresh view: whatever was open
   // showed the previous branch. Null is the checkout.
+  const current = menuCurrent({ ticket, branch }, highlight);
   const pickBranch = (name: string | null) => {
+    if (!pickChanges(current, name)) return;
     window.scrollTo({ top: 0 });
     void navigate(gitHref(project, { host, branch: name }));
   };
-  // With a ticket the menu checks the ticket's branch; with neither, the checkout.
-  const current = branch ?? (ticket ? (highlight?.branch ?? null) : null);
 
   return (
     // It starts after a docked session sidebar (AppShell), which pays the left inset there.

@@ -14,11 +14,13 @@ import { cn } from "@/lib/utils";
 
 /** The checkout item's value: no branch name can be empty. */
 const CHECKOUT = "";
+/** A value no item has (no branch name holds a NUL), for a menu with nothing checked. */
+const NONE = "\0";
 
 /**
  * The strip's branch name as a menu of every branch: the checkout first (it clears the pick), then
- * the local branches, then those on `origin`. `current` null checks the checkout; `onPick(null)`
- * picks it.
+ * the local branches, then those on `origin`. `current` null checks the checkout, undefined nothing;
+ * `onPick(null)` picks the checkout.
  */
 export function BranchMenu({
   label,
@@ -29,7 +31,7 @@ export function BranchMenu({
 }: {
   label: string;
   branches: GraphBranch[];
-  current: string | null;
+  current: string | null | undefined;
   onPick: (branch: string | null) => void;
   className?: string;
 }) {
@@ -48,7 +50,7 @@ export function BranchMenu({
         align="start"
         className="max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] max-w-[min(32rem,calc(100vw-1rem))] overflow-y-auto"
       >
-        <DropdownMenuRadioGroup value={current ?? CHECKOUT} onValueChange={(v) => onPick(v === CHECKOUT ? null : v)}>
+        <DropdownMenuRadioGroup value={current === undefined ? NONE : (current ?? CHECKOUT)} onValueChange={(v) => onPick(v === CHECKOUT ? null : v)}>
           <DropdownMenuRadioItem value={CHECKOUT}>
             <span className="truncate">
               {checkedOut ? (

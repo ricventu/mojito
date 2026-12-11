@@ -1,6 +1,6 @@
 import type { GraphHighlight } from "@mojito/shared";
 import { describe, expect, it } from "vitest";
-import { highlightChain, highlightedCommits, highlightSummary } from "@/lib/git/highlight";
+import { highlightChain, highlightedCommits, highlightSummary, menuCurrent, pickChanges } from "@/lib/git/highlight";
 
 const c = (hash: string, ...parents: string[]) => ({ hash, parents });
 
@@ -113,5 +113,30 @@ describe("highlightSummary", () => {
     const counts = { branch: "ric-505-git", detail: " · 3 ahead · 12 behind origin/main" };
     expect(highlightSummary(h(), none)).toEqual(counts);
     expect(highlightSummary(h(), ticket)).toEqual(counts);
+  });
+});
+
+describe("menuCurrent", () => {
+  it("is the pick, else the ticket's branch, else the checkout (null)", () => {
+    expect(menuCurrent({ ticket: null, branch: "origin/x" }, h({ branch: "origin/x" }))).toBe("origin/x");
+    expect(menuCurrent({ ticket: "RIC-505", branch: null }, h())).toBe("ric-505-git");
+    expect(menuCurrent({ ticket: null, branch: null }, h({ branch: "main" }))).toBeNull();
+  });
+
+  it("checks nothing for a ticket with no branch: the page is not the checkout's", () => {
+    expect(menuCurrent({ ticket: "RIC-505", branch: null }, null)).toBeUndefined();
+  });
+});
+
+describe("pickChanges", () => {
+  it("is false for the item already checked, so a tap on it pushes nothing", () => {
+    expect(pickChanges("origin/x", "origin/x")).toBe(false);
+    expect(pickChanges(null, null)).toBe(false);
+  });
+
+  it("is true for any other item, the checkout from a branchless ticket too", () => {
+    expect(pickChanges("origin/x", "main")).toBe(true);
+    expect(pickChanges("origin/x", null)).toBe(true);
+    expect(pickChanges(undefined, null)).toBe(true);
   });
 });

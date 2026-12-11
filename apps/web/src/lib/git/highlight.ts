@@ -59,3 +59,19 @@ export function highlightSummary(
   if (h.merged && named && !twins(h.branch, h.base)) return { branch: h.branch, detail: ` · merged into ${h.base}` };
   return { branch: h.branch, detail: ` · ${h.ahead} ahead · ${h.behind} behind ${h.base}` };
 }
+
+/**
+ * The branch menu's checked item: the pick, else the ticket's branch, else the checkout (null).
+ * A ticket with no branch checks nothing (undefined): the page is not the checkout's.
+ */
+export function menuCurrent(
+  pick: { ticket: string | null; branch: string | null },
+  h: GraphHighlight | null,
+): string | null | undefined {
+  if (pick.branch !== null) return pick.branch;
+  if (pick.ticket !== null) return h?.branch ?? undefined;
+  return null;
+}
+
+/** Whether a menu pick changes the view: a tap on the item already checked pushes nothing. */
+export const pickChanges = (current: string | null | undefined, name: string | null): boolean => name !== current;
