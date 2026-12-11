@@ -39,6 +39,8 @@ interface Props {
   host: string | null;
   project: string;
   ticket: string | null;
+  /** A branch picked by name (`?branch=`); never together with a ticket. */
+  branch: string | null;
   file: string | null;
   from: string | null;
   body: SheetBody;
@@ -57,7 +59,7 @@ interface Props {
  * which unmounts it. One container for both bodies, so a merged branch turning into its merge
  * commit stays the same open sheet.
  */
-export function CommitSheet({ host, project, ticket, file, from, body, beside }: Props) {
+export function CommitSheet({ host, project, ticket, branch, file, from, body, beside }: Props) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -68,10 +70,10 @@ export function CommitSheet({ host, project, ticket, file, from, body, beside }:
     closedAt.current = location.key;
     const move = closeMove(historyIndex());
     if (move.kind === "back") void navigate(-move.steps);
-    else void navigate(gitHref(project, { host, ticket }), { replace: true });
+    else void navigate(gitHref(project, { host, ticket, branch }), { replace: true });
   };
 
-  const where = { host, project, ticket, file, from };
+  const where = { host, project, ticket, branch, file, from };
   return (
     <Sheet open modal={!beside} onOpenChange={(open) => !open && close()}>
       <SheetContent
@@ -107,6 +109,8 @@ interface BodyProps {
   host: string | null;
   project: string;
   ticket: string | null;
+  /** A branch picked by name (`?branch=`); never together with a ticket. */
+  branch: string | null;
   file: string | null;
   from: string | null;
 }
@@ -136,7 +140,7 @@ function Message({ children }: { children: string }) {
   return <p className="text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">{children}</p>;
 }
 
-function CommitBody({ host, project, ticket, file, from, hash, refs }: BodyProps & { hash: string; refs: GraphRef[] }) {
+function CommitBody({ host, project, ticket, branch, file, from, hash, refs }: BodyProps & { hash: string; refs: GraphRef[] }) {
   const navigate = useNavigate();
   const commit = useCommit(host, project, hash);
   const full = commit.data?.hash ?? (hash.length === 40 ? hash : null);
@@ -148,7 +152,7 @@ function CommitBody({ host, project, ticket, file, from, hash, refs }: BodyProps
     [host, project, hash],
   );
   const pick = (f: CommitFile) =>
-    void navigate(gitHref(project, { host, ticket, commit: hash, file: f.path, from: f.from ?? null }), { replace: true });
+    void navigate(gitHref(project, { host, ticket, branch, commit: hash, file: f.path, from: f.from ?? null }), { replace: true });
 
   const copy = async () => {
     if (!full) return;
@@ -200,6 +204,7 @@ function BranchBody({
   host,
   project,
   ticket,
+  branch,
   file,
   from,
   highlight,
@@ -217,8 +222,8 @@ function BranchBody({
   useEffect(() => {
     if (!merge || redirected.current) return;
     redirected.current = true;
-    void navigate(gitHref(project, { host, ticket, commit: merge }), { replace: true });
-  }, [merge, navigate, project, host, ticket]);
+    void navigate(gitHref(project, { host, ticket, branch, commit: merge }), { replace: true });
+  }, [merge, navigate, project, host, ticket, branch]);
 
   // As the commit body's: stable, so the memoised sections hold across a pick.
   const useFileDiff = useCallback(
@@ -226,7 +231,7 @@ function BranchBody({
     [host, project, base, head],
   );
   const pick = (f: CommitFile) =>
-    void navigate(gitHref(project, { host, ticket, changes: true, file: f.path, from: f.from ?? null }), {
+    void navigate(gitHref(project, { host, ticket, branch, changes: true, file: f.path, from: f.from ?? null }), {
       replace: true,
     });
 

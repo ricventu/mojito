@@ -26,7 +26,7 @@ app's state, left in place.
   `Settings`, `ProjectRow`, `Favorite`), zod request bodies (`LaunchBody`, `ProjectBody`, `SettingsBody`,
   `PromptsBody`, `FavoritesBody`, `StatusBody`, `PriorityBody`, `CommandsSettingBody`), `PRIORITIES`/`isPriority`, `MojitoEvent`, `MODELS`/`EFFORTS`, `DEFAULT_PROMPTS`,
   `SESSION_GONE_CODE` (4404), the git graph types (`GitGraphPage`, `GraphCommit`, `GraphRef`,
-  `GraphHighlight`, `CommitDetails`, `CommitFile`, `CommitDiff`, `BranchChanges`) and `isValidHash`/`isValidTicket`,
+  `GraphHighlight`, `GraphBranch`, `CommitDetails`, `CommitFile`, `CommitDiff`, `BranchChanges`) and `isValidHash`/`isValidTicket`/`isValidBranchName`,
   `CommandResult`/`WorktreeCount`, the commands types (`Command`, `CommandsSetting`, `COMMAND_ICONS`,
   `DEFAULT_COMMANDS`, `CLEAN_PROMPT`, `COMMAND_PROMPT_MAX`, `effectiveCommands`, `commandsFor`,
   `sanitizeCommand`, `readCommandsSetting`, `AssistBody`, the sync's `syncedFieldsEqual`, `stampEdits`,
@@ -373,7 +373,7 @@ app's state, left in place.
   other executable, so the shell or claude that shares a group with its server lives — SIGTERM,
   5 s, then SIGKILL (`forced`), 1 s more; EPERM is a 409. No Start (nothing knows how to), no Delete.
 - **Git graph** (RIC-505, `git/graph.ts`, `ticketBranch.ts`, `defaultBranch.ts`, `commit.ts`,
-  `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket`,
+  `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket&branch`,
   `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`, and the branch's **Changes**:
   `…/git/compare?base&head` → `BranchChanges` (`open`: the diff from the merge base, its `commits`
   and files with counts; `merged`: the merge commit is the **oldest** commit on the base's first-parent
@@ -394,7 +394,11 @@ app's state, left in place.
   `GitError.exitCode` is null on a timeout, so a commit is "not found" (404) only on exit 1 — a
   timeout or "not a repo" must not read as a missing commit. `findTicketBranch` (the ticket id as a
   whole token of a branch name; local beats `origin/`, then worktree, then newest) is pure and
-  reusable — a merge gate can ask it the same question. Diff pathspecs are `:(top,literal)<path>`:
+  reusable — a merge gate can ask it the same question. `branch` (the strip's menu, spec
+  `2026-12-11-pick-branch-design.md`) is a name checked by shape only (`isValidBranchName`; with
+  `ticket` a 400) and matched against the listed refs (`findNamedBranch`: exact, never a tag, local
+  over `origin/`), never handed to git; the first page also lists every local then `origin/` branch
+  (`branches`, `listBranches`: newest first, `worktree`, `checkedOut`). Diff pathspecs are `:(top,literal)<path>`:
   name-status paths are repo-root-relative and a project may be a subdirectory of its repo, and a
   name must not be a glob.
 - **Docs** (RIC-506, `docs/`, `http/routes/docs.ts`): read-only — `GET /api/projects/:name/docs?ticket`
@@ -519,8 +523,13 @@ app's state, left in place.
   "Started"/"is already open" naming a peer, then its terminal; a 409 with `sessionId` offers
   Open; an older peer's catch-all 404 reads "runs an older Mojito", `commandRunError`).
 - **Git graph page** (RIC-505, `/git/:project`, `components/git`, `lib/git`, `hooks/useGitGraph.ts`):
-  `ticket`/`changes`/`commit`/`file`/`from` are the only view state (`lib/git/url.ts` is the one codec —
-  `gitHref` for entry points, `parseGitSearch` drops what makes no sense). Entry points: project
+  `ticket`/`branch`/`changes`/`commit`/`file`/`from` are the only view state (`lib/git/url.ts` is the one codec —
+  `gitHref` for entry points, `parseGitSearch` drops what makes no sense; a ticket wins over a branch).
+  The strip's branch name is a menu (`BranchMenu`) of every branch the first page lists: the checkout
+  (clears the pick), Local, On origin; a pick **pushes** `?branch=` and drops the rest, so any branch,
+  ticket or not, has its chain and Changes. A pick the answer does not carry (gone, or an older peer
+  that ignored `branch=` and answered its checkout) is no highlight at all, "No branch <name>"; an
+  older peer sends no `branches`, so it shows no menu. Entry points: project
   header, ticket sheet (ticket highlighted), terminal header (`icon-sm`, absent for General).
   `gitKeys` lives **outside `qk`** on purpose: `useEvents` invalidates every `qk` value on each
   reconnect, and the graph is a snapshot — rows jumping under the reader is worse than one fetch
@@ -546,9 +555,9 @@ app's state, left in place.
   From `xl` the commit sheet is a non-modal panel beside the graph (`beside`,
   `COMMIT_PANEL_ON_WIDE_CLASS`, `--commit-panel` wide; the page pads its right by as much): a tap
   on another row (`data-commit-row`) switches the commit with a **replace**, so closing still lands
-  on the graph; anything else outside closes it. First load scrolls to the tip only with a ticket (the project view opens at the top). The
-  checkout strip (no ticket) never says "merged" — a branch 0 ahead of its upstream is only
-  behind; no base → no chain, nothing dimmed.
+  on the graph; anything else outside closes it. First load scrolls to the tip only with a ticket or a pick (the project view opens at the top). Only
+  a named branch (a ticket's, a pick) says "merged", never the checkout's strip nor the base's twin
+  (local `main` against `origin/main`) — a branch 0 ahead of its base there is only behind; no base → no chain, nothing dimmed.
 - **Docs page** (RIC-506, `/docs/:project?ticket&path`, `components/docs`, `lib/docs`,
   `hooks/useDocs.ts`): `lib/docs/url.ts` is the codec (`docsHref` drops a leading `./`); opening a
   document pushes, so Back steps document → list → origin. Entry points: project header, ticket

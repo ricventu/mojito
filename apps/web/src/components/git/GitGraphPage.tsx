@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, FileDiff, Loader2, RotateCw, TriangleAlert } from "lucide-react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import type { GraphCommit } from "@mojito/shared";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { relativeTime } from "@/lib/git/time";
 import { gitHref, parseGitSearch } from "@/lib/git/url";
 import { gitKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
+import { BranchMenu } from "./BranchMenu";
 import { CommitSheet } from "./CommitSheet";
 import { GraphLanes } from "./GraphLanes";
 import { RefChip } from "./RefChip";
@@ -76,10 +77,11 @@ function HostGate({ project }: { project: string }) {
 function GraphView({ host, project }: { host: string | null; project: string }) {
   const [params] = useSearchParams();
   const view = parseGitSearch(params);
-  const { ticket } = view;
+  const { ticket, branch } = view;
   const back = useBackOr();
+  const navigate = useNavigate();
   const qc = useQueryClient();
-  const graph = useGitGraph(host, project, ticket, null);
+  const graph = useGitGraph(host, project, ticket, branch);
   const narrow = useMediaQuery("(max-width: 479px)");
   // From `xl` the open commit (or branch) is a panel beside the graph, which keeps the rest of the width.
   const split = useMediaQuery("(min-width: 1280px)");
@@ -93,25 +95,29 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
   const commits = useMemo(() => (pages ? pageCommits(pages) : []), [pages]);
   const layout = useMemo(() => layoutGraph(commits, { maxLanes }), [commits, maxLanes]);
   const cols = Math.max(1, Math.min(layout.laneCount, maxLanes));
-  const highlight = first?.highlight ?? null;
+  // A pick the answer does not carry (an older peer ignores `branch=` and answers its checkout) is no
+  // highlight at all: neither its chain nor its Changes may pass for the branch asked for.
+  const answered = first?.highlight ?? null;
+  const highlight = branch !== null && answered?.branch !== branch ? null : answered;
+  const branches = first?.branches ?? [];
   const chain = useMemo(() => highlightedCommits(commits, highlight), [commits, highlight]);
-  const summary = first ? highlightSummary(highlight, { ticket, branch: null }) : null;
+  const summary = first ? highlightSummary(highlight, { ticket, branch }) : null;
   const range = changesRange(highlight);
   const openRefs = useMemo(() => (view.commit ? refsOf(commits, view.commit) : []), [commits, view.commit]);
 
-  // On first load, bring a ticket's tip into view when it is not among the first rows. The plain
-  // project view opens at the top: the checkout's branch can sit far below the newest commits.
+  // On first load, bring a ticket's or a picked branch's tip into view when it is not among the first
+  // rows. The plain project view opens at the top: the checkout's branch can sit far below the newest commits.
   const scrolledFor = useRef<string | null>(null);
-  const queryId = `${host ?? ""}\0${project}\0${ticket ?? ""}`;
+  const queryId = `${host ?? ""}\0${project}\0${ticket ?? ""}\0${branch ?? ""}`;
   useEffect(() => {
     if (!first || scrolledFor.current === queryId) return;
     scrolledFor.current = queryId;
     const tip = first.highlight?.tip;
-    if (!ticket || !tip) return;
+    if ((!ticket && !branch) || !tip) return;
     if (commits.findIndex((c) => c.hash === tip) > SCROLL_PAST) {
       document.getElementById(`git-${tip}`)?.scrollIntoView({ block: "center" });
     }
-  }, [first, commits, queryId, ticket]);
+  }, [first, commits, queryId, ticket, branch]);
 
   // Reload fetches first, so the remote branches are where the remote has them; a failed fetch
   // (offline, a credential) still reloads, from what the last fetch saw, and says why.
@@ -130,8 +136,17 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
     }
     scrolledFor.current = null;
     window.scrollTo({ top: 0 });
-    void qc.resetQueries({ queryKey: gitKeys.graph(host, project, ticket, null) });
+    void qc.resetQueries({ queryKey: gitKeys.graph(host, project, ticket, branch) });
   };
+
+  // A pick is a new entry (Back returns to the previous one) and a fresh view: whatever was open
+  // showed the previous branch. Null is the checkout.
+  const pickBranch = (name: string | null) => {
+    window.scrollTo({ top: 0 });
+    void navigate(gitHref(project, { host, branch: name }));
+  };
+  // With a ticket the menu checks the ticket's branch; with neither, the checkout.
+  const current = branch ?? (ticket ? (highlight?.branch ?? null) : null);
 
   return (
     // It starts after a docked session sidebar (AppShell), which pays the left inset there.
@@ -169,13 +184,35 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
             <span className="min-w-0 wrap-anywhere">Could not fetch, showing the last fetched state: {fetchError}</span>
           </p>
         )}
-        {summary && (
+        {(summary || branches.length > 0) && (
           <div className="mx-auto flex w-full max-w-5xl flex-col items-start gap-1.5 px-4 pb-2">
-            <p className="font-mono text-xs wrap-anywhere text-muted-foreground">{summary.branch !== null ? summary.branch + summary.detail : summary.detail}</p>
+            {branches.length > 0 ? (
+              // The branch name is the menu; without a branch shown, what is missing comes first.
+              <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-1 font-mono text-xs text-muted-foreground">
+                {summary?.branch == null && summary?.detail && <span className="wrap-anywhere">{summary.detail}</span>}
+                <BranchMenu
+                  // Leading, it lines its text up with the line's start; after a message, it keeps its padding.
+                  className={summary?.branch == null && summary?.detail ? undefined : "-ml-2"}
+                  label={summary?.branch ?? "Pick a branch"}
+                  branches={branches}
+                  current={current}
+                  onPick={pickBranch}
+                />
+                {summary?.branch != null && summary.detail && (
+                  <span className="wrap-anywhere">{summary.detail.trimStart()}</span>
+                )}
+              </div>
+            ) : (
+              summary && (
+                <p className="font-mono text-xs wrap-anywhere text-muted-foreground">
+                  {(summary.branch ?? "") + summary.detail}
+                </p>
+              )
+            )}
             {range && (
               <Button variant="outline" size="xs" asChild>
                 <Link
-                  to={gitHref(project, { host, ticket, changes: true })}
+                  to={gitHref(project, { host, ticket, branch, changes: true })}
                   // Beside an open sheet it takes the sheet's place, as a commit row does (`CommitSheet`).
                   replace={beside}
                   data-commit-row=""
@@ -226,7 +263,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
                     cols={cols}
                     height={rowHeight}
                     narrow={narrow}
-                    href={gitHref(project, { host, ticket, commit: c.hash })}
+                    href={gitHref(project, { host, ticket, branch, commit: c.hash })}
                     current={c.hash === view.commit}
                     // Beside an open commit, another one takes its place: closing still lands on the graph.
                     replace={beside}
@@ -261,6 +298,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
           host={host}
           project={project}
           ticket={ticket}
+          branch={branch}
           file={view.file}
           from={view.from}
           body={
