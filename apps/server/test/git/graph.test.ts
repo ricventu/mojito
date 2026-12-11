@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attachRefs, markWorktrees, parseCounts, parseLog, parseRefs, parseWorktrees, type RefEntry } from "../../src/git/graph";
+import { attachRefs, listBranches, markWorktrees, parseCounts, parseLog, parseRefs, parseWorktrees, type RefEntry } from "../../src/git/graph";
 
 const RS = "\x1e";
 const NUL = "\x00";
@@ -46,6 +46,29 @@ describe("parseRefs", () => {
 });
 
 const entry = (name: string, kind: "local" | "remote" | "tag", hash = "aaa", date = 0): RefEntry => ({ hash, ref: { name, kind }, date });
+
+describe("listBranches", () => {
+  it("lists locals then origin/ remotes, newest first then by name, with no tags", () => {
+    const old: RefEntry = { hash: "aaa", ref: { name: "old", kind: "local", worktree: true }, date: 100 };
+    const entries = [
+      entry("origin/zz", "remote", "aaa", 300),
+      entry("v1", "tag", "aaa", 400),
+      old,
+      entry("origin/main", "remote", "aaa", 300),
+      entry("main", "local", "aaa", 300),
+    ];
+    expect(listBranches(entries, "main")).toEqual([
+      { name: "main", kind: "local", checkedOut: true },
+      { name: "old", kind: "local", worktree: true },
+      { name: "origin/main", kind: "remote" },
+      { name: "origin/zz", kind: "remote" },
+    ]);
+  });
+
+  it("marks nothing checked out for a detached head", () => {
+    expect(listBranches([entry("main", "local")], null)).toEqual([{ name: "main", kind: "local" }]);
+  });
+});
 
 describe("markWorktrees", () => {
   it("marks local branches checked out in a live worktree, never a remote or a prunable one", () => {

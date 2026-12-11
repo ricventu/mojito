@@ -23,7 +23,7 @@ const diff: CommitDiff = { patch: "@@ -0,0 +1 @@\n+a\n", binary: false, truncate
 function withReader(over: Partial<Record<"fetch" | "graph" | "commit" | "diff" | "compare" | "compareDiff", (...a: never[]) => Promise<unknown>>> = {}) {
   const gitRead = {
     fetch: vi.fn(async (_cwd: string) => {}),
-    graph: vi.fn(async (_cwd: string, _opts: { skip: number; ticket: string | null }) => page),
+    graph: vi.fn(async (_cwd: string, _opts: { skip: number; ticket: string | null; branch: string | null }) => page),
     commit: vi.fn(async (_cwd: string, _hash: string): Promise<CommitDetails | null> => details),
     diff: vi.fn(async (_cwd: string, _hash: string, _path: string, _from: string | null): Promise<CommitDiff | null> => diff),
     compare: vi.fn(async (_cwd: string, _base: string, _head: string): Promise<unknown> => changes),
@@ -97,13 +97,32 @@ describe("GET /api/projects/:name/git/graph", () => {
     const res = await ctx.req(`${base}/graph?skip=200&ticket=RIC-5`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(page);
-    expect(ctx.gitRead.graph).toHaveBeenCalledWith("/home/me/repo/web", { skip: 200, ticket: "RIC-5" });
+    expect(ctx.gitRead.graph).toHaveBeenCalledWith("/home/me/repo/web", { skip: 200, ticket: "RIC-5", branch: null });
   });
 
   it("defaults skip to 0 and ticket to null", async () => {
     const ctx = withReader();
     await ctx.req(`${base}/graph`);
-    expect(ctx.gitRead.graph).toHaveBeenCalledWith("/home/me/repo/web", { skip: 0, ticket: null });
+    expect(ctx.gitRead.graph).toHaveBeenCalledWith("/home/me/repo/web", { skip: 0, ticket: null, branch: null });
+  });
+
+  it("passes a branch picked by name", async () => {
+    const ctx = withReader();
+    const res = await ctx.req(`${base}/graph?branch=origin%2Ffeature-x`);
+    expect(res.status).toBe(200);
+    expect(ctx.gitRead.graph).toHaveBeenCalledWith("/home/me/repo/web", { skip: 0, ticket: null, branch: "origin/feature-x" });
+  });
+
+  it.each([
+    ["branch=-x", "invalid branch"],
+    ["branch=", "invalid branch"],
+    ["ticket=RIC-5&branch=main", "ticket and branch are exclusive"],
+  ])("refuses %s without calling git", async (q, error) => {
+    const ctx = withReader();
+    const res = await ctx.req(`${base}/graph?${q}`);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error });
+    expect(ctx.gitRead.graph).not.toHaveBeenCalled();
   });
 
   it.each(["skip=-1", "skip=x", "skip=", "skip=1.5", "ticket=../x", "ticket="])("refuses %s without calling git", async (q) => {

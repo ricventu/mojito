@@ -34,3 +34,14 @@ export function findTicketBranch(entries: RefEntry[], ticket: string): { name: s
   const best = matches[0];
   return best ? { name: best.ref.name, hash: best.hash } : null;
 }
+
+/**
+ * The branch the git page's menu picked: the non-tag ref with exactly that name (`main`,
+ * `origin/feature-x`); a local one wins over a remote one spelled the same. The name only ever
+ * meets this list, never git.
+ */
+export function findNamedBranch(entries: RefEntry[], name: string): { name: string; hash: string } | null {
+  const named = entries.filter((e) => e.ref.kind !== "tag" && e.ref.name === name);
+  const best = named.find((e) => e.ref.kind === "local") ?? named[0];
+  return best ? { name: best.ref.name, hash: best.hash } : null;
+}

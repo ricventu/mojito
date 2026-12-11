@@ -71,7 +71,7 @@ beforeEach(() => {
 
 describe("readGraph", () => {
   it("lists the commits and measures the checked-out branch against origin/main", async () => {
-    const page = await readGraph(repo, { skip: 0, ticket: null }, readGit);
+    const page = await readGraph(repo, { skip: 0, ticket: null, branch: null }, readGit);
     expect(page.head).toBe(git(repo, "rev-parse", "HEAD"));
     expect(page.highlight).toMatchObject({ branch: "main", base: "origin/main", ahead: 3, behind: 0, merged: false });
     expect(page.highlight?.tip).toBe(page.head);
@@ -88,21 +88,40 @@ describe("readGraph", () => {
   });
 
   it("highlights the ticket's branch when a ticket is given", async () => {
-    const page = await readGraph(repo, { skip: 0, ticket: "RIC-7" }, readGit);
+    const page = await readGraph(repo, { skip: 0, ticket: "RIC-7", branch: null }, readGit);
     expect(page.highlight).toMatchObject({ branch: "ricventu/ric-7-thing", base: "origin/main", ahead: 2, behind: 0, merged: false });
   });
 
   it("has no highlight for a ticket with no branch, and still lists the commits", async () => {
-    const page = await readGraph(repo, { skip: 0, ticket: "RIC-8" }, readGit);
+    const page = await readGraph(repo, { skip: 0, ticket: "RIC-8", branch: null }, readGit);
     expect(page.highlight).toBeNull();
     expect(page.commits.length).toBeGreaterThan(0);
   });
 
   it("skips commits and has no highlight past the first page", async () => {
-    const first = await readGraph(repo, { skip: 0, ticket: null }, readGit);
-    const next = await readGraph(repo, { skip: 2, ticket: null }, readGit);
+    const first = await readGraph(repo, { skip: 0, ticket: null, branch: null }, readGit);
+    const next = await readGraph(repo, { skip: 2, ticket: null, branch: null }, readGit);
     expect(next.highlight).toBeNull();
     expect(next.commits[0]?.hash).toBe(first.commits[2]?.hash);
+    expect(first.branches?.length).toBeGreaterThan(0);
+    expect(next.branches).toBeUndefined();
+  });
+
+  it("highlights a branch picked by name", async () => {
+    const page = await readGraph(repo, { skip: 0, ticket: null, branch: "side" }, readGit);
+    expect(page.highlight).toMatchObject({ branch: "side", base: "origin/main" });
+    expect(page.highlight?.tip).toBe(git(repo, "rev-parse", "side"));
+  });
+
+  it("has no highlight for a branch the repo lacks, and still lists the branches", async () => {
+    const page = await readGraph(repo, { skip: 0, ticket: null, branch: "nope" }, readGit);
+    expect(page.highlight).toBeNull();
+    expect(page.branches).toContainEqual({ name: "main", kind: "local", worktree: true, checkedOut: true });
+  });
+
+  it("does not highlight a tag picked as a branch", async () => {
+    const page = await readGraph(repo, { skip: 0, ticket: null, branch: "v1" }, readGit);
+    expect(page.highlight).toBeNull();
   });
 
   it("pages at 200 commits", async () => {
@@ -110,10 +129,10 @@ describe("readGraph", () => {
     mkdirSync(big);
     git(big, "init", "-q", "-b", "main");
     manyCommits(big, 205);
-    const first = await readGraph(big, { skip: 0, ticket: null }, readGit);
+    const first = await readGraph(big, { skip: 0, ticket: null, branch: null }, readGit);
     expect(first.commits).toHaveLength(200);
     expect(first.hasMore).toBe(true);
-    const rest = await readGraph(big, { skip: 200, ticket: null }, readGit);
+    const rest = await readGraph(big, { skip: 200, ticket: null, branch: null }, readGit);
     expect(rest.commits).toHaveLength(5);
     expect(rest.hasMore).toBe(false);
   });
@@ -122,13 +141,19 @@ describe("readGraph", () => {
     const empty = join(root, "empty");
     mkdirSync(empty);
     git(empty, "init", "-q");
-    expect(await readGraph(empty, { skip: 0, ticket: null }, readGit)).toEqual({ head: null, highlight: null, commits: [], hasMore: false });
+    expect(await readGraph(empty, { skip: 0, ticket: null, branch: null }, readGit)).toEqual({
+      head: null,
+      highlight: null,
+      commits: [],
+      hasMore: false,
+      branches: [],
+    });
   });
 
   it("rejects with a GitError outside a repo", async () => {
     const plain = join(root, "plain");
     mkdirSync(plain);
-    await expect(readGraph(plain, { skip: 0, ticket: null }, readGit)).rejects.toBeInstanceOf(GitError);
+    await expect(readGraph(plain, { skip: 0, ticket: null, branch: null }, readGit)).rejects.toBeInstanceOf(GitError);
   });
 
   it("lists commits with no highlight for a detached head and no remote", async () => {
@@ -136,7 +161,7 @@ describe("readGraph", () => {
     git(root, "clone", "-q", "origin.git", "lone");
     git(lone, "remote", "remove", "origin");
     git(lone, "checkout", "-q", "--detach");
-    const page = await readGraph(lone, { skip: 0, ticket: null }, readGit);
+    const page = await readGraph(lone, { skip: 0, ticket: null, branch: null }, readGit);
     expect(page.commits.length).toBeGreaterThan(0);
     expect(page.highlight).toBeNull();
     expect(page.head).toBe(git(lone, "rev-parse", "HEAD"));

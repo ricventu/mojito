@@ -1,7 +1,7 @@
-import type { GitGraphPage, GraphCommit, GraphHighlight, GraphRef } from "@mojito/shared";
+import type { GitGraphPage, GraphBranch, GraphCommit, GraphHighlight, GraphRef } from "@mojito/shared";
 import { defaultBase } from "./defaultBranch";
 import type { GitRun } from "./git";
-import { findTicketBranch } from "./ticketBranch";
+import { findNamedBranch, findTicketBranch } from "./ticketBranch";
 
 // The pure half of the git graph: parsers for what git prints, over the strings the git calls
 // return. The calls themselves live below them, over an injected `GitRun` (the split sync.ts uses).
@@ -92,6 +92,25 @@ export function attachRefs(commits: Omit<GraphCommit, "refs">[], entries: RefEnt
   }));
 }
 
+/**
+ * The branches the git page's menu offers: every local one, then every `origin/` one, each group
+ * newest committer date first, then by name. `checkedOut` names the checkout's branch (null when
+ * detached). Tags never count.
+ */
+export function listBranches(entries: RefEntry[], checkedOut: string | null): GraphBranch[] {
+  const pick = (kind: "local" | "remote") =>
+    entries
+      .filter((e) => e.ref.kind === kind)
+      .sort((a, b) => b.date - a.date || (a.ref.name < b.ref.name ? -1 : a.ref.name > b.ref.name ? 1 : 0))
+      .map((e): GraphBranch => ({
+        name: e.ref.name,
+        kind,
+        ...(e.ref.worktree ? { worktree: true as const } : {}),
+        ...(kind === "local" && e.ref.name === checkedOut ? { checkedOut: true as const } : {}),
+      }));
+  return [...pick("local"), ...pick("remote")];
+}
+
 /** `rev-list --left-right --count <base>...<tip>`: left is what the base has that the tip lacks. */
 export function parseCounts(out: string): { behind: number; ahead: number } {
   const [behind = "0", ahead = "0"] = out.trim().split(/\s+/);
@@ -113,7 +132,11 @@ const orNull = async (run: GitRun, args: string[], cwd: string): Promise<string 
  * show. `rev-list` is not guarded: `parseCounts` reads empty output as 0/0, which would pass a
  * failure off as a branch that is level with its base.
  */
-export async function readGraph(cwd: string, opts: { skip: number; ticket: string | null }, run: GitRun): Promise<GitGraphPage> {
+export async function readGraph(
+  cwd: string,
+  opts: { skip: number; ticket: string | null; branch: string | null },
+  run: GitRun,
+): Promise<GitGraphPage> {
   const refsOut = await run(["for-each-ref", `--format=${REF_FORMAT}`, "refs/heads", "refs/remotes/origin", "refs/tags"], cwd);
   const [head, symbolicHead, worktreesOut] = await Promise.all([
     orNull(run, ["rev-parse", "--verify", "-q", "HEAD"], cwd),
@@ -122,7 +145,9 @@ export async function readGraph(cwd: string, opts: { skip: number; ticket: strin
   ]);
   let entries = parseRefs(refsOut);
   if (worktreesOut) entries = markWorktrees(entries, parseWorktrees(worktreesOut));
-  if (entries.length === 0 && !head) return { head: null, highlight: null, commits: [], hasMore: false };
+  // The branch list rides on the first page only, like the highlight.
+  const branches = opts.skip === 0 ? { branches: listBranches(entries, symbolicHead) } : {};
+  if (entries.length === 0 && !head) return { head: null, highlight: null, commits: [], hasMore: false, ...branches };
 
   const logOut = await run(
     ["log", "--topo-order", `--format=${LOG_FORMAT}`, `--skip=${opts.skip}`, "-n", String(PAGE_SIZE + 1), "--branches", "--remotes=origin", "--tags", ...(head ? ["HEAD"] : []), "--"],
@@ -131,19 +156,26 @@ export async function readGraph(cwd: string, opts: { skip: number; ticket: strin
   const all = parseLog(logOut);
   const commits = attachRefs(all.slice(0, PAGE_SIZE), entries);
 
-  const highlight = opts.skip === 0 ? await readHighlight(cwd, entries, opts.ticket, head, symbolicHead, run) : null;
-  return { head, highlight, commits, hasMore: all.length > PAGE_SIZE };
+  const highlight = opts.skip === 0 ? await readHighlight(cwd, entries, opts, head, symbolicHead, run) : null;
+  return { head, highlight, commits, hasMore: all.length > PAGE_SIZE, ...branches };
 }
 
+/** The highlighted branch: the one picked by name, else the ticket's, else the checkout's. */
 async function readHighlight(
   cwd: string,
   entries: RefEntry[],
-  ticket: string | null,
+  pick: { ticket: string | null; branch: string | null },
   head: string | null,
   symbolicHead: string | null,
   run: GitRun,
 ): Promise<GraphHighlight | null> {
-  const branch = ticket ? findTicketBranch(entries, ticket) : symbolicHead && head ? { name: symbolicHead, hash: head } : null;
+  const branch = pick.branch
+    ? findNamedBranch(entries, pick.branch)
+    : pick.ticket
+      ? findTicketBranch(entries, pick.ticket)
+      : symbolicHead && head
+        ? { name: symbolicHead, hash: head }
+        : null;
   if (!branch) return null;
   const originHead = await orNull(run, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], cwd);
   const base = defaultBase(entries, originHead, branch.name);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RefEntry } from "../../src/git/graph";
-import { findTicketBranch } from "../../src/git/ticketBranch";
+import { findNamedBranch, findTicketBranch } from "../../src/git/ticketBranch";
 
 const ref = (name: string, kind: "local" | "remote" | "tag", { hash = "aaa", date = 0, worktree = false } = {}): RefEntry => ({
   hash,
@@ -65,5 +65,23 @@ describe("findTicketBranch pick", () => {
   it("falls back to the name, so the answer is stable", () => {
     const entries = [ref("ric-505-b", "local", { date: 5 }), ref("ric-505-a", "local", { date: 5 })];
     expect(findTicketBranch(entries, "RIC-505")?.name).toBe("ric-505-a");
+  });
+});
+
+describe("findNamedBranch", () => {
+  it("finds a branch by its exact name, a remote one too", () => {
+    const entries = [ref("main", "local", { hash: "m" }), ref("origin/feature-x", "remote", { hash: "r" })];
+    expect(findNamedBranch(entries, "origin/feature-x")).toEqual({ name: "origin/feature-x", hash: "r" });
+  });
+
+  it("prefers a local branch over a remote one of the same name", () => {
+    const entries = [ref("origin/x", "remote", { hash: "r" }), ref("origin/x", "local", { hash: "l" })];
+    expect(findNamedBranch(entries, "origin/x")).toEqual({ name: "origin/x", hash: "l" });
+  });
+
+  it("never takes a tag, and never a prefix", () => {
+    const entries = [ref("v1", "tag", { hash: "t" }), ref("feature", "local")];
+    expect(findNamedBranch(entries, "v1")).toBeNull();
+    expect(findNamedBranch(entries, "feat")).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { isValidHash, isValidTicket, type BranchChanges, type CommitDetails, type CommitDiff, type GitGraphPage } from "@mojito/shared";
+import { isValidBranchName, isValidHash, isValidTicket, type BranchChanges, type CommitDetails, type CommitDiff, type GitGraphPage } from "@mojito/shared";
 import { Hono, type Context } from "hono";
 import { readBranchChanges, readBranchDiff } from "../../git/compare";
 import { readCommit, readDiff } from "../../git/commit";
@@ -15,7 +15,8 @@ const fetchGit = gitRunner(30_000);
 export interface GitReader {
   /** `git fetch` of the default remote: moves only remote-tracking refs, never a branch or the tree. */
   fetch(cwd: string): Promise<void>;
-  graph(cwd: string, opts: { skip: number; ticket: string | null }): Promise<GitGraphPage>;
+  /** `branch` (a name, matched against the listed refs) and `ticket` pick the highlight; never both. */
+  graph(cwd: string, opts: { skip: number; ticket: string | null; branch: string | null }): Promise<GitGraphPage>;
   commit(cwd: string, hash: string): Promise<CommitDetails | null>;
   diff(cwd: string, hash: string, path: string, from: string | null): Promise<CommitDiff | null>;
   /** A branch's changes against its base: `head` since the merge base with `base`. Null: a hash git does not know. */
@@ -90,8 +91,11 @@ export function gitGraphRoutes(deps: AppDeps): Hono {
       if (rawSkip !== undefined && !/^\d+$/.test(rawSkip)) return c.json({ error: "skip must be a non-negative integer" }, 400);
       const ticket = c.req.query("ticket") ?? null;
       if (ticket !== null && !isValidTicket(ticket)) return c.json({ error: "invalid ticket" }, 400);
+      const branch = c.req.query("branch") ?? null;
+      if (branch !== null && !isValidBranchName(branch)) return c.json({ error: "invalid branch" }, 400);
+      if (ticket !== null && branch !== null) return c.json({ error: "ticket and branch are exclusive" }, 400);
       const skip = rawSkip === undefined ? 0 : Number(rawSkip);
-      const page = await guarded(c, () => reader.graph(where.cwd, { skip, ticket }));
+      const page = await guarded(c, () => reader.graph(where.cwd, { skip, ticket, branch }));
       return page instanceof Response ? page : c.json(page);
     })
     .get("/projects/:name/git/commits/:hash", async (c) => {
