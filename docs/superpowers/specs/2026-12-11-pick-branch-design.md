@@ -1,6 +1,6 @@
 # Pick any branch on the git graph
 
-Date: 2026-12-11. Status: draft. Reviewed by a builder check (six points, settled below).
+Date: 2026-12-11. Status: approved 2026-12-11. Reviewed by a builder check (six points, settled below).
 
 ## Intent
 
@@ -62,7 +62,7 @@ branch is today.
   - else `ticket` → `findTicketBranch`, as today;
   - else the checkout, as today.
   Then `defaultBase` and the counts as today.
-- The first page also carries `branches: GraphBranch[]` (`{name, kind: "local" | "remote", worktree?}`,
+- The first page also carries `branches: GraphBranch[]` (`{name, kind: "local" | "remote", worktree?, checkedOut?}`,
   new in shared, optional in `GitGraphPage` — an older peer sends none): every local branch, then every
   `origin/` branch, each group by most recent committer date. Read from the ref entries already loaded
   (`worktree` comes from `markWorktrees`, which already runs), no extra git call. Absent on later pages.
