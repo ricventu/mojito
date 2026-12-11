@@ -79,7 +79,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
   const { ticket } = view;
   const back = useBackOr();
   const qc = useQueryClient();
-  const graph = useGitGraph(host, project, ticket);
+  const graph = useGitGraph(host, project, ticket, null);
   const narrow = useMediaQuery("(max-width: 479px)");
   // From `xl` the open commit (or branch) is a panel beside the graph, which keeps the rest of the width.
   const split = useMediaQuery("(min-width: 1280px)");
@@ -95,7 +95,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
   const cols = Math.max(1, Math.min(layout.laneCount, maxLanes));
   const highlight = first?.highlight ?? null;
   const chain = useMemo(() => highlightedCommits(commits, highlight), [commits, highlight]);
-  const summary = first ? highlightSummary(highlight, ticket) : null;
+  const summary = first ? highlightSummary(highlight, { ticket, branch: null }) : null;
   const range = changesRange(highlight);
   const openRefs = useMemo(() => (view.commit ? refsOf(commits, view.commit) : []), [commits, view.commit]);
 
@@ -130,7 +130,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
     }
     scrolledFor.current = null;
     window.scrollTo({ top: 0 });
-    void qc.resetQueries({ queryKey: gitKeys.graph(host, project, ticket) });
+    void qc.resetQueries({ queryKey: gitKeys.graph(host, project, ticket, null) });
   };
 
   return (
@@ -171,7 +171,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
         )}
         {summary && (
           <div className="mx-auto flex w-full max-w-5xl flex-col items-start gap-1.5 px-4 pb-2">
-            <p className="font-mono text-xs wrap-anywhere text-muted-foreground">{summary}</p>
+            <p className="font-mono text-xs wrap-anywhere text-muted-foreground">{summary.branch !== null ? summary.branch + summary.detail : summary.detail}</p>
             {range && (
               <Button variant="outline" size="xs" asChild>
                 <Link

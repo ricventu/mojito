@@ -25,8 +25,8 @@ export const commandsMutationKey = ["commands"] as const;
  */
 export const gitKeys = {
   graphs: (host: string | null, project: string) => ["git", host ?? "", project, "graph"] as const,
-  graph: (host: string | null, project: string, ticket: string | null) =>
-    ["git", host ?? "", project, "graph", ticket] as const,
+  graph: (host: string | null, project: string, ticket: string | null, branch: string | null) =>
+    ["git", host ?? "", project, "graph", ticket, branch] as const,
   commit: (host: string | null, project: string, hash: string) =>
     ["git", host ?? "", project, "commit", hash] as const,
   diff: (host: string | null, project: string, hash: string, file: string, from: string | null) =>

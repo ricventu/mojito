@@ -58,40 +58,60 @@ describe("highlightedCommits", () => {
 });
 
 describe("highlightSummary", () => {
-  it("says there is no branch for a ticket", () => {
-    expect(highlightSummary(null, "RIC-505")).toBe("No branch for RIC-505");
+  const none = { ticket: null, branch: null };
+  const ticket = { ticket: "RIC-505", branch: null };
+  const picked = (branch: string) => ({ ticket: null, branch });
+
+  it("is null with no highlight and no pick", () => {
+    expect(highlightSummary(null, none)).toBeNull();
   });
 
-  it("is null with no highlight and no ticket", () => {
-    expect(highlightSummary(null, null)).toBeNull();
+  it("says there is no branch for a ticket", () => {
+    expect(highlightSummary(null, ticket)).toEqual({ branch: null, detail: "No branch for RIC-505" });
+  });
+
+  it("says there is no branch by that name", () => {
+    expect(highlightSummary(null, picked("gone"))).toEqual({ branch: null, detail: "No branch gone" });
+  });
+
+  it("never passes an older peer's checkout off as the pick", () => {
+    expect(highlightSummary(h(), picked("other"))).toEqual({ branch: null, detail: "No branch other" });
   });
 
   it("is the branch alone without a base", () => {
-    expect(highlightSummary(h({ base: "", baseTip: "" }), null)).toBe("ric-505-git");
+    expect(highlightSummary(h({ base: "", baseTip: "" }), none)).toEqual({ branch: "ric-505-git", detail: "" });
   });
 
   it("says even with the base when the tip is the base's tip", () => {
-    expect(highlightSummary(h({ tip: "b", ahead: 0, merged: true }), null)).toBe("ric-505-git · even with origin/main");
+    expect(highlightSummary(h({ tip: "b", ahead: 0, merged: true }), none)).toEqual({
+      branch: "ric-505-git",
+      detail: " · even with origin/main",
+    });
   });
 
-  it("says merged", () => {
-    expect(highlightSummary(h({ ahead: 0, merged: true }), "RIC-505")).toBe("ric-505-git · merged into origin/main");
-  });
-
-  it("counts ahead and behind", () => {
-    expect(highlightSummary(h(), null)).toBe("ric-505-git · 3 ahead · 12 behind origin/main");
-    expect(highlightSummary(h(), "RIC-505")).toBe("ric-505-git · 3 ahead · 12 behind origin/main");
+  it("says merged for a ticket and for a pick", () => {
+    const merged = { branch: "ric-505-git", detail: " · merged into origin/main" };
+    expect(highlightSummary(h({ ahead: 0, merged: true }), ticket)).toEqual(merged);
+    expect(highlightSummary(h({ ahead: 0, merged: true }), picked("ric-505-git"))).toEqual(merged);
   });
 
   it("never says merged for the checkout: a branch only behind its upstream", () => {
-    expect(highlightSummary(h({ branch: "main", ahead: 0, behind: 3, merged: true }), null)).toBe(
-      "main · 0 ahead · 3 behind origin/main",
-    );
+    expect(highlightSummary(h({ ahead: 0, merged: true }), none)).toEqual({
+      branch: "ric-505-git",
+      detail: " · 0 ahead · 12 behind origin/main",
+    });
   });
 
-  it("says even with for the checkout at its upstream's tip", () => {
-    expect(highlightSummary(h({ branch: "main", tip: "b", ahead: 0, behind: 0, merged: true }), null)).toBe(
-      "main · even with origin/main",
-    );
+  it("never says merged for the base's twin", () => {
+    expect(highlightSummary(h({ branch: "main", ahead: 0, behind: 2, merged: true }), picked("main"))).toEqual({
+      branch: "main",
+      detail: " · 0 ahead · 2 behind origin/main",
+    });
+  });
+
+  it("counts ahead and behind", () => {
+    const counts = { branch: "ric-505-git", detail: " · 3 ahead · 12 behind origin/main" };
+    expect(highlightSummary(h(), none)).toEqual(counts);
+    expect(highlightSummary(h(), ticket)).toEqual(counts);
   });
 });

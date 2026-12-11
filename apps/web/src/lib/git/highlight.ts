@@ -36,15 +36,26 @@ export function highlightedCommits(
   return h && h.base ? highlightChain(commits, h.tip, h.baseTip) : new Set();
 }
 
+/** Local `main` and `origin/main`: the same branch once a leading `origin/` is dropped. */
+const twins = (a: string, b: string) => a.replace(/^origin\//, "") === b.replace(/^origin\//, "");
+
 /**
- * The strip under the header, or null for none. "Even with" is decided by comparing tips: the
- * server's `merged` (ahead = 0) cannot tell a fresh branch from a merged one. The checkout view
- * (no ticket) never says "merged": a local branch 0 ahead of its upstream is only behind it.
+ * The strip under the header, or null for none: `branch` is the name the branch menu shows (null
+ * when no branch is shown) and `detail` the rest of the line. "Even with" is decided by comparing
+ * tips: the server's `merged` (ahead = 0) cannot tell a fresh branch from a merged one. Only a named
+ * branch (a ticket's or a pick) says "merged", and never the base's twin: the checkout and a local
+ * `main` 0 ahead of their base are only behind it. A pick the answer does not carry (a name the repo
+ * lacks, or an older peer that ignored `branch=` and answered its checkout) reads "No branch".
  */
-export function highlightSummary(h: GraphHighlight | null, ticket: string | null): string | null {
-  if (!h) return ticket ? `No branch for ${ticket}` : null;
-  if (!h.base) return h.branch;
-  if (h.tip === h.baseTip) return `${h.branch} · even with ${h.base}`;
-  if (h.merged && ticket !== null) return `${h.branch} · merged into ${h.base}`;
-  return `${h.branch} · ${h.ahead} ahead · ${h.behind} behind ${h.base}`;
+export function highlightSummary(
+  h: GraphHighlight | null,
+  pick: { ticket: string | null; branch: string | null },
+): { branch: string | null; detail: string } | null {
+  if (pick.branch !== null && h?.branch !== pick.branch) return { branch: null, detail: `No branch ${pick.branch}` };
+  if (!h) return pick.ticket ? { branch: null, detail: `No branch for ${pick.ticket}` } : null;
+  if (!h.base) return { branch: h.branch, detail: "" };
+  if (h.tip === h.baseTip) return { branch: h.branch, detail: ` · even with ${h.base}` };
+  const named = pick.ticket !== null || pick.branch !== null;
+  if (h.merged && named && !twins(h.branch, h.base)) return { branch: h.branch, detail: ` · merged into ${h.base}` };
+  return { branch: h.branch, detail: ` · ${h.ahead} ahead · ${h.behind} behind ${h.base}` };
 }

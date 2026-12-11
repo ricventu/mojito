@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { gitHref, parseGitSearch } from "@/lib/git/url";
 
 const parse = (qs: string) => parseGitSearch(new URLSearchParams(qs));
-const NONE = { host: null, ticket: null, changes: false, commit: null, file: null, from: null };
+const NONE = { host: null, ticket: null, branch: null, changes: false, commit: null, file: null, from: null };
 
 describe("gitHref", () => {
   it("builds the project path with no view", () => {
@@ -32,7 +32,7 @@ describe("gitHref", () => {
 
 describe("parseGitSearch", () => {
   it("round-trips a full view", () => {
-    const view = { host: "mac", ticket: "RIC-5", changes: false, commit: "abc1234", file: "a b/é.txt", from: "old name.txt" };
+    const view = { host: "mac", ticket: "RIC-5", branch: null, changes: false, commit: "abc1234", file: "a b/é.txt", from: "old name.txt" };
     const href = gitHref("my proj", view);
     expect(parseGitSearch(new URL(href, "http://x").searchParams)).toEqual(view);
   });
@@ -68,6 +68,25 @@ describe("parseGitSearch", () => {
     expect(parse("ticket=RIC-505").ticket).toBe("RIC-505");
     expect(parse("ticket=nope").ticket).toBeNull();
     expect(parse("ticket=RIC-5;rm").ticket).toBeNull();
+  });
+
+  it("keeps a branch only in its shape", () => {
+    expect(parse("branch=origin/feature-x").branch).toBe("origin/feature-x");
+    expect(parse("branch=-x").branch).toBeNull();
+    expect(parse("branch=").branch).toBeNull();
+  });
+
+  it("keeps the ticket when a url carries both, so the server never gets both", () => {
+    expect(parse("ticket=RIC-5&branch=main")).toEqual({ ...NONE, ticket: "RIC-5" });
+  });
+
+  it("writes a branch after the ticket's place, encoded", () => {
+    expect(gitHref("Mojito", { host: "mac", branch: "origin/x" })).toBe("/git/Mojito?host=mac&branch=origin%2Fx");
+  });
+
+  it("round-trips a branch", () => {
+    const view = { ...NONE, host: "mac", branch: "ricventu/spike", changes: true, file: "a.ts" };
+    expect(parseGitSearch(new URL(gitHref("p", view), "http://x").searchParams)).toEqual(view);
   });
 });
 

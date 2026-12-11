@@ -18,17 +18,19 @@ export const fetchRemote = (host: string | null, project: string) => apiJson<{ o
 
 /**
  * A project's graph, one page of commits at a time; the next page skips what is loaded. A snapshot:
- * never refetched behind the reader's back. A reload or another ticket is another query, so a late
+ * never refetched behind the reader's back. A reload or another ticket or branch is another query, so a late
  * page of the old one cannot land in the new one. `gcTime: 0` drops it once nothing reads it, so
  * each entry to the page is a fresh read rather than the pages cached on the last visit.
  */
-export function useGitGraph(host: string | null, project: string, ticket: string | null) {
+export function useGitGraph(host: string | null, project: string, ticket: string | null, branch: string | null) {
   return useInfiniteQuery({
-    queryKey: gitKeys.graph(host, project, ticket),
-    queryFn: ({ pageParam }) =>
-      apiFetch<GitGraphPage>(
-        `${base(host, project)}/graph?skip=${pageParam}${ticket ? `&ticket=${encodeURIComponent(ticket)}` : ""}`,
-      ),
+    queryKey: gitKeys.graph(host, project, ticket, branch),
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ skip: String(pageParam) });
+      if (ticket) params.set("ticket", ticket);
+      if (branch) params.set("branch", branch);
+      return apiFetch<GitGraphPage>(`${base(host, project)}/graph?${params}`);
+    },
     initialPageParam: 0,
     // Raw page lengths, not the deduplicated rows (`pageCommits`): that is what `--skip` counts.
     getNextPageParam: (last, pages) =>
