@@ -5,7 +5,7 @@ import { RunCommandSheet } from "@/components/sheets/RunCommandSheet";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useSettings } from "@/hooks/useSettings";
-import { capActive, splitLoose, TODO_CAP, type BoardSection } from "@/lib/board";
+import { capActive, looseKey, splitLoose, TODO_CAP, type BoardSection } from "@/lib/board";
 import { boardClean, menuCommands } from "@/lib/commands";
 import { BoardTicketCard } from "./BoardTicketCard";
 import { CommandButton } from "./CommandButton";
@@ -88,7 +88,8 @@ export function ProjectSection({ section, sessions, capTodo, selectedTicket, onO
       {live.length > 0 && (
         <ul aria-label={`Sessions in ${name}`} className="flex flex-col gap-2">
           {live.map((s) => (
-            <LooseSessionRow key={s.id} session={s} />
+            // In General, a session of a project not mapped here (a peer's) names its project.
+            <LooseSessionRow key={looseKey(s)} session={s} showProject={project === null && s.project !== null} />
           ))}
         </ul>
       )}

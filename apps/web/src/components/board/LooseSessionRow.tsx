@@ -1,12 +1,14 @@
 import { RotateCcw, SquareTerminal, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router";
-import type { SessionMeta } from "@mojito/shared";
 import { StateBadge } from "@/components/StateBadge";
 import { Button } from "@/components/ui/button";
+import { usePeers } from "@/hooks/usePeers";
 import { useRemoveSession } from "@/hooks/useRemoveSession";
 import { useResume } from "@/hooks/useResume";
-import { startedLabel } from "@/lib/board";
+import { startedLabel, type BoardSession } from "@/lib/board";
 import { canResume, endLook } from "@/lib/endReason";
+import { sessionHref } from "@/lib/host";
+import { HERE } from "@/lib/peers";
 import { sessionName } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 
@@ -15,21 +17,24 @@ import { cn } from "@/lib/utils";
  * ticket has left the board — tapping it opens its terminal. An ended one offers Resume (claude
  * started again on its conversation, then its terminal) and Remove, with an Undo while its toast
  * lasts (`useRemoveSession`): Remove sits one tap from Resume. A live one has nothing to
- * press: there is no Kill, claude is quit in its terminal.
+ * press: there is no Kill, claude is quit in its terminal. A peer's session (`host`, always live)
+ * opens in this client; with peers every row's pill names its host, `here` for this instance.
  */
 export function LooseSessionRow({
   session,
   compact = false,
   showProject = false,
 }: {
-  session: SessionMeta;
+  session: BoardSession;
   compact?: boolean;
   /** Its project before the time: in a list across projects (the desk's strip). */
   showProject?: boolean;
 }) {
   const navigate = useNavigate();
+  const peered = (usePeers().data?.peers.length ?? 0) > 0;
+  const href = sessionHref(session.host ?? null, session.id);
   const remove = useRemoveSession();
-  const resume = useResume(session.id, () => navigate(`/session/${encodeURIComponent(session.id)}`));
+  const resume = useResume(session.id, () => navigate(href));
   const waiting = session.state === "needs-input";
   const ended = session.state === "ended";
   const label = session.kind === "ticket" && session.ticket ? session.ticket : sessionName(session);
@@ -40,7 +45,7 @@ export function LooseSessionRow({
     <li className={cn("flex items-stretch rounded-lg border bg-card", waiting && "border-attention/60")}>
       <button
         type="button"
-        onClick={() => navigate(`/session/${encodeURIComponent(session.id)}`)}
+        onClick={() => navigate(href)}
         className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <SquareTerminal size={16} className="shrink-0 text-muted-foreground" />
@@ -59,7 +64,7 @@ export function LooseSessionRow({
             <span className="text-xs text-warning">{session.alert}</span>
           )}
         </span>
-        {badge && <StateBadge state={session.state} endReason={session.endReason} />}
+        {badge && <StateBadge state={session.state} endReason={session.endReason} host={peered ? (session.host ?? HERE) : null} />}
       </button>
       {ended ? (
         <>

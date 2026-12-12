@@ -478,7 +478,11 @@ app's state, left in place.
   `visibilitychange`; events patch the query cache.
 - Board (`lib/board.ts` → `components/board`): one section per project, In Review → In
   Progress → Todo, Backlog collapsed; free sessions and sessions whose ticket is no longer on
-  the board stay visible as loose rows (a live tmux never disappears from the UI). Tickets are
+  the board stay visible as loose rows (a live tmux never disappears from the UI) — online
+  peers' live ones too (`groupBoard`'s `peers`; `BoardSession.host`, keys by `looseKey`: ids are
+  unique per instance only), newest first across hosts, a project not mapped here in General with
+  its project named on the row; with peers each row's pill names its host (`· mac`, `· here`), and
+  a peer's row opens in this client (`sessionHref`). Tickets are
   read from Linear page by page (`listOpenIssues` follows `pageInfo`, at most 20 pages of 100): a
   board cut at the first 100 once dropped tickets silently. Tasks (`TaskStrip`) wear neutral
   pills (a spinner, a check; red only for Failed: emerald and sky are a session's); the created
@@ -658,7 +662,8 @@ app's state, left in place.
   installed web app another origin is out of scope, so the platform may open the browser; not
   ours to fix). No instance menu. Without peers there are no bands, the list is this
   instance's projects. `SidebarToggle` carries an amber dot when a peer has a session
-  waiting. The board stays local, but its waiting pill counts every host (`waitingEverywhere`,
+  waiting. The board's tickets stay local; its loose rows show every online peer's live sessions
+  (see Board), the rail's waiting dot counts them, and its waiting pill counts every host (`waitingEverywhere`,
   `useWaiting`: this instance's and online peers' needs-input sessions, the longest waiting first,
   which the pill opens), and so do the tab title (`(N) <self> · Mojito`) and `AppShell`'s polite
   live region, which announces each session that starts waiting ("RIC-12 on mac needs you"), never
@@ -701,7 +706,7 @@ app's state, left in place.
   row for host+id, the relay's 4404 shows "Session ended", and a 4404 on a cold load (nothing
   seen: a stale link) goes to the board (`exitAction`); an offline peer keeps the page
   ("<peer> · offline", the terminal reconnects). The terminal header names the host, as a muted second line under the title. Image upload/viewer,
-  `.md` paths and the header's Git and Docs all go through `hostApi` and carry `host`; no Pull/Push or other project action appears for a peer. The board stays local: its
+  `.md` paths and the header's Git and Docs all go through `hostApi` and carry `host`; no Pull/Push or other project action appears for a peer. The board is this instance's: its
   toolbar `<h1>` and the tab title (`appTitle`, `<self> · Mojito`) name this instance (`self` of
   `/api/peers`, "Mojito" until it answers), so after a band's ↗ it is plain whose board it is.
 - **Desktop first, phone complete.** The board column is `max-w-[120rem]` (the toolbar too), an

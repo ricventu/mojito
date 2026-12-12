@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
-import { byProject } from "@/lib/board";
+import { byProject, looseKey } from "@/lib/board";
 import { qk } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 import { LooseSessionRow } from "./LooseSessionRow";
@@ -61,7 +61,7 @@ export function EndedSessions({
   const rows = (sessions: SessionMeta[]) => (
     <ul className="flex flex-col gap-2">
       {sessions.map((s) => (
-        <LooseSessionRow key={s.id} session={s} compact={compact} />
+        <LooseSessionRow key={looseKey(s)} session={s} compact={compact} />
       ))}
     </ul>
   );

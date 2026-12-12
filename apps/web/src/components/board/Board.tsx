@@ -80,12 +80,13 @@ export function Board() {
     [sessionList, peers.data],
   );
   const sections = useMemo(
-    () => filterBoard(groupBoard(projects.data ?? [], ticketList, sessionList), filters, liveSessions),
-    [projects.data, ticketList, sessionList, filters, liveSessions],
+    () => filterBoard(groupBoard(projects.data ?? [], ticketList, sessionList, peers.data?.peers ?? []), filters, liveSessions),
+    [projects.data, ticketList, sessionList, peers.data, filters, liveSessions],
   );
   // The desk: status columns over the filtered board, the rail over the whole one (a stable map).
   const columns = useMemo(() => deskColumns(sections, filters.statuses), [sections, filters.statuses]);
-  const rail = useMemo(() => railRows(projects.data ?? [], ticketList, sessionList), [projects.data, ticketList, sessionList]);
+  // Its waiting dot counts peers' sessions too, as the waiting pill does.
+  const rail = useMemo(() => railRows(projects.data ?? [], ticketList, liveSessions), [projects.data, ticketList, liveSessions]);
   const loose = useMemo(() => deskLoose(sections), [sections]);
   const toggleProject = (project: string) =>
     setFilters({

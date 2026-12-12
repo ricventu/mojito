@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react";
 import type { SessionMeta, TicketSummary } from "@mojito/shared";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { CAPPED_COLUMNS, TODO_CAP, type BoardSection, type DeskColumn, type RailRow } from "@/lib/board";
+import { CAPPED_COLUMNS, looseKey, TODO_CAP, type BoardSection, type BoardSession, type DeskColumn, type RailRow } from "@/lib/board";
 import { cn } from "@/lib/utils";
 import { BoardTicketCard } from "./BoardTicketCard";
 import { ProjectRail } from "./ProjectRail";
@@ -27,7 +27,7 @@ interface Props {
   columns: DeskColumn[];
   rail: RailRow[];
   /** Loose sessions (`deskLoose`): live ones over the columns, ended ones at the foot. */
-  loose: { live: SessionMeta[]; ended: SessionMeta[] };
+  loose: { live: BoardSession[]; ended: BoardSession[] };
   sessions: SessionMeta[];
   capTodo: boolean;
   selectedProjects: readonly string[];
@@ -100,7 +100,7 @@ export function Desk({
           </h2>
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-2">
             {loose.live.map((s) => (
-              <LooseSessionRow key={s.id} session={s} compact showProject />
+              <LooseSessionRow key={looseKey(s)} session={s} compact showProject />
             ))}
           </ul>
         </section>
