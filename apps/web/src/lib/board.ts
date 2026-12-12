@@ -1,4 +1,4 @@
-import type { BoardTickets, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
+import type { BoardTickets, PeerSnapshot, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
 import type { BoardFilters } from "@/lib/filters";
 import { priorityInfo, priorityRank, ticketPriority } from "@/lib/priority";
 
@@ -9,6 +9,12 @@ export const DONE_STATUS = "Done";
 
 /** Done is the human's call, offered once the session has handed the ticket over for review. */
 export const canMarkDone = (status: string): boolean => status === "In Review";
+
+/** A session on the board: `host` is the peer it runs on, absent for this instance. */
+export type BoardSession = SessionMeta & { host?: string };
+
+/** A row's React key: ids are unique per instance only (`mj-<slug>-git` exists on every one). */
+export const looseKey = (s: BoardSession): string => `${s.host ?? ""}/${s.id}`;
 
 export interface BoardSection {
   /** `null` is the General section: loose sessions with no (or no longer a mapped) project. */
@@ -21,9 +27,9 @@ export interface BoardSection {
    * Sessions with no ticket card to hang off, newest first: free sessions, and ticket sessions
    * whose ticket is not on the board (Done, Canceled, moved to another project, unmapped).
    * A live tmux must never vanish from the board just because Linear
-   * stopped listing its ticket.
+   * stopped listing its ticket. Online peers' live sessions are among them, by `host`.
    */
-  loose: SessionMeta[];
+  loose: BoardSession[];
 }
 
 function statusRank(statusName: string): number {
@@ -60,17 +66,24 @@ function byStatusThenPriority(a: TicketSummary, b: TicketSummary): number {
  * gets its first ticket, a Pull or a command. General is dropped when empty. Tickets are placed by their own project name;
  * a loose session whose project is no longer mapped lands in General rather than vanishing.
  * "On the board" means shown: a ticket whose project is not mapped gets no card, so its
- * session is loose too.
+ * session is loose too. Online peers' live sessions join this instance's, tagged with their
+ * `host`, by the same rules — a peer session of a project not mapped here lands in General —
+ * newest first across hosts, never grouped by host. (A peer's ended ones never reach a snapshot.)
  */
 export function groupBoard(
   projects: ProjectRow[],
   tickets: TicketSummary[],
   sessions: SessionMeta[],
+  peers: PeerSnapshot[] = [],
 ): BoardSection[] {
   const names = projects.map((p) => p.name).sort(byProjectName);
   const known = new Set(names);
   const carded = new Set(tickets.filter((t) => t.project !== null && known.has(t.project)).map((t) => t.identifier));
-  const looseSessions = sessions
+  const everywhere: BoardSession[] = [
+    ...sessions,
+    ...peers.filter((p) => p.online).flatMap((p) => p.sessions.map((s) => ({ ...s, host: p.name }))),
+  ];
+  const looseSessions = everywhere
     .filter((s) => s.kind !== "ticket" || s.ticket === null || !carded.has(s.ticket))
     .sort((a, b) => b.createdAt - a.createdAt);
 
@@ -101,7 +114,7 @@ export function groupBoard(
  * keeps the tickets with a live session among `sessions` — this instance's and the peers' (RIC-617:
  * a ticket running on another machine is active too) — and the live loose sessions. `q` matches
  * ticket identifier, title and labels, and loose sessions by what their row shows — ticket, name
- * (`/rename`'s or claude's), project — and by id or kind. A section left
+ * (`/rename`'s or claude's), project, host — and by id or kind. A section left
  * empty is dropped once a status, label, search or `live` filter narrows the board (it holds no
  * match); with none, an empty project stays, as in `groupBoard`, and so does one a project
  * filter selects.
@@ -118,9 +131,9 @@ export function filterBoard(sections: BoardSection[], f: BoardFilters, sessions:
     (!hasLabel || t.labels.some((l) => f.labels.includes(l))) &&
     (!f.live || liveTickets.has(t.identifier)) &&
     (q === "" || has(t.identifier) || has(t.title) || t.labels.some(has));
-  const sessionMatches = (s: SessionMeta) =>
+  const sessionMatches = (s: BoardSession) =>
     (!f.live || s.state !== "ended") &&
-    (q === "" || [s.ticket ?? "", s.title ?? "", s.project ?? "General", s.id, s.kind].some(has));
+    (q === "" || [s.ticket ?? "", s.title ?? "", s.project ?? "General", s.host ?? "", s.id, s.kind].some(has));
   const backlogShown = !hasStatus || f.statuses.includes("Backlog");
   const narrowed = hasStatus || hasPriority || hasLabel || f.live || q !== "";
 
@@ -217,7 +230,7 @@ export function railRows(projects: ProjectRow[], tickets: TicketSummary[], sessi
  * projects (General last), newest first within each, never reordered by state: the strip over the
  * columns. `ended` newest first, for the foot.
  */
-export function deskLoose(sections: BoardSection[]): { live: SessionMeta[]; ended: SessionMeta[] } {
+export function deskLoose(sections: BoardSection[]): { live: BoardSession[]; ended: BoardSession[] } {
   const loose = sections.flatMap((s) => s.loose);
   const newest = (a: SessionMeta, b: SessionMeta) => b.createdAt - a.createdAt;
   return {
@@ -226,17 +239,17 @@ export function deskLoose(sections: BoardSection[]): { live: SessionMeta[]; ende
   };
 }
 
-export interface SessionGroup {
+export interface SessionGroup<T extends SessionMeta = SessionMeta> {
   /** `null` is General: a session with no project. */
   project: string | null;
-  sessions: SessionMeta[];
+  sessions: T[];
 }
 
 /**
  * Sessions under their project, as the desk's columns group tickets: projects in board order,
  * General last, each group keeping the order it was given (a Sessions group's own).
  */
-export function byProject(sessions: SessionMeta[]): SessionGroup[] {
+export function byProject<T extends SessionMeta>(sessions: T[]): SessionGroup<T>[] {
   const names = [...new Set(sessions.map((s) => s.project).filter((p): p is string => p !== null))].sort(byProjectName);
   return [...names, null]
     .map((project) => ({ project, sessions: sessions.filter((s) => s.project === project) }))
@@ -319,7 +332,7 @@ export function clock(ms: number): string {
  * A section's loose sessions split for the list: the live ones on top, the ended ones in a group
  * of their own below (with "Remove all"), each keeping `groupBoard`'s newest-first order.
  */
-export function splitLoose(loose: SessionMeta[]): { live: SessionMeta[]; ended: SessionMeta[] } {
+export function splitLoose<T extends SessionMeta>(loose: T[]): { live: T[]; ended: T[] } {
   return {
     live: loose.filter((s) => s.state !== "ended"),
     ended: loose.filter((s) => s.state === "ended"),

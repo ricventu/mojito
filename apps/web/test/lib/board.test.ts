@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BoardTickets, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
+import type { BoardTickets, PeerSnapshot, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
 import {
   byProject,
   canMarkDone,
@@ -11,6 +11,7 @@ import {
   refreshBanner,
   splitQuiet,
   linearBanner,
+  looseKey,
   needsInput,
   railRows,
   sessionForTicket,
@@ -582,6 +583,49 @@ describe("railRows", () => {
   });
 });
 
+function peer(name: string, sessions: SessionMeta[], online = true): PeerSnapshot {
+  return { name, url: `http://${name}`, online, sessions, projects: [], ticketTitles: {} };
+}
+
+describe("groupBoard with peers", () => {
+  it("merges an online peer's sessions into the loose rows, newest first across hosts, tagged with the host", () => {
+    const [section] = groupBoard([project("Alpha")], [], [session("mj-alpha-aaaaaa", { createdAt: 1 })], [
+      peer("mac", [session("mj-alpha-bbbbbb", { createdAt: 5 })]),
+    ]);
+    expect(section.loose.map((s) => [s.host ?? null, s.id])).toEqual([
+      ["mac", "mj-alpha-bbbbbb"],
+      [null, "mj-alpha-aaaaaa"],
+    ]);
+  });
+
+  it("keeps both rows when two hosts share an id, with distinct keys", () => {
+    const [section] = groupBoard([project("Alpha")], [], [session("mj-alpha-git")], [peer("mac", [session("mj-alpha-git")])]);
+    expect(section.loose.map(looseKey).sort()).toEqual(["/mj-alpha-git", "mac/mj-alpha-git"]);
+  });
+
+  it("leaves a peer's ticket session on its card while the ticket is on the board", () => {
+    const s = session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1", state: "running" });
+    expect(groupBoard([project("Alpha")], [ticket("RIC-1", "Todo")], [], [peer("mac", [s])])[0].loose).toEqual([]);
+  });
+
+  it("puts a peer session of a project not mapped here in General", () => {
+    const sections = groupBoard([project("Alpha")], [], [], [peer("mac", [session("mj-gamma-aaaaaa", { project: "Gamma" })])]);
+    expect(sections.map((s) => [s.project, s.loose.map((l) => l.id)])).toEqual([
+      ["Alpha", []],
+      [null, ["mj-gamma-aaaaaa"]],
+    ]);
+  });
+
+  it("ignores an offline peer's sessions", () => {
+    expect(groupBoard([project("Alpha")], [], [], [peer("mac", [session("mj-alpha-aaaaaa")], false)])[0].loose).toEqual([]);
+  });
+
+  it("keeps a peer row's host through deskLoose", () => {
+    const sections = groupBoard([project("Alpha")], [], [], [peer("mac", [session("mj-alpha-aaaaaa")])]);
+    expect(deskLoose(sections).live.map((s) => s.host)).toEqual(["mac"]);
+  });
+});
+
 describe("deskLoose", () => {
   it("splits the board's loose sessions: live by project then newest, ended newest first", () => {
     const sessions = [
@@ -707,6 +751,11 @@ describe("search over loose sessions", () => {
     expect(filterBoard(sections([named]), q("login"), [])[0].loose).toEqual([named]);
     expect(filterBoard(sections([named]), q("alph"), [])[0].loose).toEqual([named]);
     expect(filterBoard(sections([named]), q("nothing"), [])).toEqual([]);
+  });
+
+  it("matches a peer's row by its host name", () => {
+    const remote = { ...session("mj-alpha-aaaaaa"), host: "mac" };
+    expect(filterBoard(sections([remote, session("mj-alpha-bbbbbb")]), q("mac"), [])[0].loose).toEqual([remote]);
   });
 });
 
