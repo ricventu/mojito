@@ -863,7 +863,7 @@ app's state, left in place.
   joins back the rows claude word-wrapped at the pane width — tmux never sets xterm's wrap flag —
   and leaves its diff view as drawn).
   The bar's order is `lib/terminal/accessoryKeys.ts` (`ACCESSORY_SLOTS`), the human's order of use,
-  fixed — never learned from taps (RIC-644): Compose, →, Esc, ^C, Tab, ⇧⏎, ⏎, ↑, ↓, then ←, Copy, ⇧Tab, Attach.
+  fixed — never learned from taps (RIC-644): Compose, →, Tab, Esc, ^C, ⇧⏎, ⏎, ↑, ↓, then ←, Copy, ⇧Tab, Attach.
   Files (`lib/terminal/attachments.ts`): a paste with files and no text (capture phase on
   the holder, ahead of xterm), a drop, the accessory bar's picker (exact image types, so iOS
   hands HEIC over as JPEG), or a paste/drop on the composer's field (a phone's only Paste;

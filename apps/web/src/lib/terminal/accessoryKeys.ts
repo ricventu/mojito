@@ -1,6 +1,6 @@
 /**
  * The touch bar's slots, left to right, in the human's order of use (RIC-644, reordered
- * 2026-12-12): the composer, →, Esc, ^C, Tab, ⇧⏎, ⏎, ↑, ↓, then the rest past the swipe (a
+ * 2026-12-12): the composer, →, Tab, Esc, ^C, ⇧⏎, ⏎, ↑, ↓, then the rest past the swipe (a
  * phone shows about ten).
  * Fixed on purpose: an order learned from taps would move keys under the thumb.
  *
@@ -18,9 +18,9 @@ const key = (label: string, bytes: string): AccessorySlot => ({ kind: "key", lab
 export const ACCESSORY_SLOTS: readonly AccessorySlot[] = [
   { kind: "compose" },
   key("→", "\x1b[C"),
+  key("Tab", "\t"),
   key("Esc", "\x1b"),
   key("^C", "\x03"),
-  key("Tab", "\t"),
   key("⇧⏎", "\n"),
   key("⏎", "\r"),
   key("↑", "\x1b[A"),

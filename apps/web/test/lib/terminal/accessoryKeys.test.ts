@@ -6,9 +6,9 @@ describe("ACCESSORY_SLOTS", () => {
     expect(ACCESSORY_SLOTS.map((s) => (s.kind === "key" ? s.label : s.kind))).toEqual([
       "compose",
       "→",
+      "Tab",
       "Esc",
       "^C",
-      "Tab",
       "⇧⏎",
       "⏎",
       "↑",
