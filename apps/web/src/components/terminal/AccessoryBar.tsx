@@ -20,8 +20,8 @@ interface Props {
 
 /**
  * The touch key row under the terminal, in `ACCESSORY_SLOTS`' order: composer first (the one
- * slot that never needs a swipe — the row scrolls), the keys the human reaches for most, copy,
- * then Tab, ⇧Tab and the file picker. Shown only on a coarse pointer; a desktop has a keyboard,
+ * slot that never needs a swipe — the row scrolls), the keys the human reaches for most, then
+ * ←/→, copy, ⇧Tab and the file picker. Shown only on a coarse pointer; a desktop has a keyboard,
  * and pastes or drops its files on the terminal instead.
  *
  * Keys go through `term.input`, which fires `onData` exactly as a typed key does, so they

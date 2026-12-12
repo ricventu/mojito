@@ -5,16 +5,16 @@ describe("ACCESSORY_SLOTS", () => {
   it("follows the human's order of use (RIC-644)", () => {
     expect(ACCESSORY_SLOTS.map((s) => (s.kind === "key" ? s.label : s.kind))).toEqual([
       "compose",
-      "⇧⏎",
-      "⏎",
       "Esc",
       "^C",
-      "←",
-      "→",
+      "Tab",
+      "⇧⏎",
+      "⏎",
       "↑",
       "↓",
+      "←",
+      "→",
       "copy",
-      "Tab",
       "⇧Tab",
       "attach",
     ]);

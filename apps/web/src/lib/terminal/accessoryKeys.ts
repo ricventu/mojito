@@ -1,6 +1,7 @@
 /**
- * The touch bar's slots, left to right, in the human's order of use (RIC-644): the composer,
- * then the keys reached for most, copy, and the rest past the swipe (a phone shows about ten).
+ * The touch bar's slots, left to right, in the human's order of use (RIC-644, reordered
+ * 2026-12-12): the composer, Esc, ^C, Tab, ⇧⏎, ⏎, ↑, ↓, then the rest past the swipe (a phone
+ * shows about ten).
  * Fixed on purpose: an order learned from taps would move keys under the thumb.
  *
  * Keys are names, not icons — no lucide glyph spells "Esc". The bytes are what xterm would send
@@ -16,16 +17,16 @@ const key = (label: string, bytes: string): AccessorySlot => ({ kind: "key", lab
 
 export const ACCESSORY_SLOTS: readonly AccessorySlot[] = [
   { kind: "compose" },
-  key("⇧⏎", "\n"),
-  key("⏎", "\r"),
   key("Esc", "\x1b"),
   key("^C", "\x03"),
-  key("←", "\x1b[D"),
-  key("→", "\x1b[C"),
+  key("Tab", "\t"),
+  key("⇧⏎", "\n"),
+  key("⏎", "\r"),
   key("↑", "\x1b[A"),
   key("↓", "\x1b[B"),
+  key("←", "\x1b[D"),
+  key("→", "\x1b[C"),
   { kind: "copy" },
-  key("Tab", "\t"),
   key("⇧Tab", "\x1b[Z"),
   { kind: "attach" },
 ];
