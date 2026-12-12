@@ -620,6 +620,11 @@ describe("groupBoard with peers", () => {
     expect(groupBoard([project("Alpha")], [], [], [peer("mac", [session("mj-alpha-aaaaaa")], false)])[0].loose).toEqual([]);
   });
 
+  it("never lists a peer's ended session: its Remove and Resume would act on this instance's same id", () => {
+    const ended = session("mj-alpha-git", { state: "ended" });
+    expect(groupBoard([project("Alpha")], [], [], [peer("mac", [ended])])[0].loose).toEqual([]);
+  });
+
   it("keeps a peer row's host through deskLoose", () => {
     const sections = groupBoard([project("Alpha")], [], [], [peer("mac", [session("mj-alpha-aaaaaa")])]);
     expect(deskLoose(sections).live.map((s) => s.host)).toEqual(["mac"]);

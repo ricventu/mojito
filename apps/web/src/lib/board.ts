@@ -81,7 +81,11 @@ export function groupBoard(
   const carded = new Set(tickets.filter((t) => t.project !== null && known.has(t.project)).map((t) => t.identifier));
   const everywhere: BoardSession[] = [
     ...sessions,
-    ...peers.filter((p) => p.online).flatMap((p) => p.sessions.map((s) => ({ ...s, host: p.name }))),
+    // Live ones only (a snapshot never holds an ended one, and must not start to): an ended row's
+    // Remove and Resume act on this instance, where `mj-<slug>-git` may be another session.
+    ...peers
+      .filter((p) => p.online)
+      .flatMap((p) => p.sessions.filter((s) => s.state !== "ended").map((s) => ({ ...s, host: p.name }))),
   ];
   const looseSessions = everywhere
     .filter((s) => s.kind !== "ticket" || s.ticket === null || !carded.has(s.ticket))
