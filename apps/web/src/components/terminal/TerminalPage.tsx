@@ -1,9 +1,10 @@
 import { type ReactNode, useState } from "react";
 import type { Terminal } from "@xterm/xterm";
-import { ArrowLeft, EllipsisVertical, FileText, GitGraph, NotebookPen, Plus, RotateCcw, SquareTerminal, Ticket, Trash2 } from "lucide-react";
+import { ArrowLeft, EllipsisVertical, FileText, GitGraph, NotebookPen, RotateCcw, SquareTerminal, TicketPlus, Trash2 } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
+import { NewActions } from "@/components/NewActions";
 import { StateBadge } from "@/components/StateBadge";
 import { useKeyboardUp, useNewSession, useNewTicket } from "@/components/AppShell";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
@@ -308,26 +309,7 @@ export function TerminalPage() {
             )}
             {/* A ticket is created on this instance; the sheet keeps the project only if it maps it. A
                 session starts on this session's host and project, both still changeable in its sheet. */}
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="shrink-0 max-sm:hidden"
-              aria-label="New ticket"
-              title="New ticket"
-              onClick={() => newTicket(session?.project)}
-            >
-              <Plus size={16} />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className="shrink-0 max-sm:hidden"
-              aria-label="New session"
-              title="New session"
-              onClick={() => newSession(session?.project, hostName)}
-            >
-              <SquareTerminal size={16} />
-            </Button>
+            <NewActions project={session?.project} host={hostName} className="max-sm:hidden" />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon-sm" className="shrink-0 sm:hidden" aria-label="More">
@@ -336,7 +318,7 @@ export function TerminalPage() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => newTicket(session?.project)}>
-                  <Ticket size={16} />
+                  <TicketPlus size={16} />
                   New ticket
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => newSession(session?.project, hostName)}>

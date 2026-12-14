@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { CalendarClock, Container, Pin, X } from "lucide-react";
+import { CalendarClock, Container, Pin, Plus, SquareTerminal, X } from "lucide-react";
 import { Link } from "react-router";
+import { useNewSession, useNewTicket } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { usePeers } from "@/hooks/usePeers";
@@ -34,6 +35,8 @@ function Panel({ sidebar, current, replace, inSheet }: Props & { inSheet: boolea
   const projects = useProjects();
   const peers = usePeers();
   const token = useSyncExternalStore(subscribeToken, getToken);
+  const newTicket = useNewTicket();
+  const newSession = useNewSession();
 
   const groups = useMemo(() => sidebarGroups(projects.data ?? [], sessions.data ?? []), [projects.data, sessions.data]);
   const ticketList = tickets.data?.tickets ?? [];
@@ -94,6 +97,30 @@ function Panel({ sidebar, current, replace, inSheet }: Props & { inSheet: boolea
             <X size={16} />
           </Button>
         )}
+      </div>
+      {/* The board's pair, on every page the sidebar is on. The overlay steps aside for the sheet. */}
+      <div className="flex gap-2 border-b px-3 py-2">
+        <Button
+          size="sm"
+          className="flex-1"
+          onClick={() => {
+            pick();
+            newTicket();
+          }}
+        >
+          <Plus size={14} /> Ticket
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex-1"
+          onClick={() => {
+            pick();
+            newSession();
+          }}
+        >
+          <SquareTerminal size={14} /> Session
+        </Button>
       </div>
       <nav aria-label="Live sessions" className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {answer ? (

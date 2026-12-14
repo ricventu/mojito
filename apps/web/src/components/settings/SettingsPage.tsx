@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link, useLocation } from "react-router";
+import { NewActions } from "@/components/NewActions";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { Button } from "@/components/ui/button";
 import { useProjects } from "@/hooks/useProjects";
@@ -55,6 +56,7 @@ export function SettingsPage() {
             </Link>
           </Button>
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Settings</h1>
+          <NewActions />
         </header>
         {/* From `@4xl` an index of the cards sits beside them, sticky; a phone just scrolls. */}
         <div className="flex flex-col gap-4 @4xl:grid @4xl:grid-cols-[11rem_minmax(0,1fr)] @4xl:gap-8">

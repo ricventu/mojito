@@ -621,8 +621,10 @@ app's state, left in place.
   once for every page by the layout route `AppShell` (a pinned one stays put from page to page;
   pages reach it through `useAppSidebar`/`SidebarToggle`, and each starts after it with
   `[var(--dock-width)]`, guarded by `safeArea.test.ts`). `AppShell` also holds the New ticket
-  sheet (`useNewTicket`): the board and the terminal header's + (below `sm` its ⋮ menu) open the
-  same one — the sidebar has no + of its own, it repeated them — preselecting the on-screen session's project, a peer session's too. Its
+  sheet (`useNewTicket`): the board, the sidebar's "+ Ticket / Session" row under its header (every
+  page, by the human's request: both actions always in sight) and every page header's `NewActions`
+  (terminal — below `sm` its ⋮ menu, RIC-642 —, git graph, docs, Services, Schedules, Settings) open
+  the same one, a page preselecting its project (the terminal's the on-screen session's, a peer session's too). Its
   Project list is this instance's and every online peer's (`freeLaunchProjects`, as New session's;
   RIC-643), with no host to pick: the task runs here either way. And the New session sheet (`useNewSession`): the board's and the
   terminal header's `SquareTerminal` button beside its + (below `sm` both sit in one ⋮ menu with

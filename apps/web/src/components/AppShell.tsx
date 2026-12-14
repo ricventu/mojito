@@ -40,10 +40,10 @@ function useShell(): Shell {
 /** The session sidebar's state, for a page's toggle button. */
 export const useAppSidebar = (): SidebarState => useShell().sidebar;
 
-/** Opens the New ticket sheet: the board, the sidebar and the terminal header share one. */
+/** Opens the New ticket sheet: the board, the sidebar and every page header share one. */
 export const useNewTicket = (): Shell["newTicket"] => useShell().newTicket;
 
-/** Opens the New session sheet: the board and the terminal header share one. */
+/** Opens the New session sheet: the board, the sidebar and every page header share one. */
 export const useNewSession = (): Shell["newSession"] => useShell().newSession;
 
 /** Opens the keyboard shortcuts list (`?`). */

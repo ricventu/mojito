@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, FileDiff, Loader2, RotateCw, TriangleAlert } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import type { GraphCommit } from "@mojito/shared";
+import { NewActions } from "@/components/NewActions";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { Button } from "@/components/ui/button";
 import { fetchRemote, useBackOr, useGitGraph } from "@/hooks/useGitGraph";
@@ -177,6 +178,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
               className={cn((fetching || (graph.isFetching && !graph.isFetchingNextPage)) && "animate-spin")}
             />
           </Button>
+          <NewActions project={project} host={host} />
         </header>
         {fetchError && (
           <p className="mx-auto flex w-full max-w-5xl items-start gap-1.5 px-4 pb-2 text-xs text-muted-foreground">

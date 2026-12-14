@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, Plus, RotateCw } from "lucide-react";
 import type { ScheduleView } from "@mojito/shared";
+import { NewActions } from "@/components/NewActions";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { Button } from "@/components/ui/button";
 import { useBackOr } from "@/hooks/useGitGraph";
@@ -67,6 +68,7 @@ export function SchedulesPage() {
           <Button variant="outline" size="sm" className="shrink-0" aria-label="New schedule" onClick={() => setOpen({ kind: "new" })}>
             <Plus size={16} /> <span className="max-[480px]:sr-only">New schedule</span>
           </Button>
+          <NewActions />
         </header>
       </div>
       <div className="mx-auto w-full max-w-5xl min-w-0 flex-1">

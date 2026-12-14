@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, RotateCw } from "lucide-react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import type { DocEntry } from "@mojito/shared";
+import { NewActions } from "@/components/NewActions";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { Button } from "@/components/ui/button";
 import { useDocFile, useDocList } from "@/hooks/useDocs";
@@ -107,6 +108,7 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
           <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Reload" onClick={reload}>
             <RotateCw size={16} className={cn(fetching && "animate-spin")} />
           </Button>
+          <NewActions project={project} host={host} />
         </header>
         {label?.dir && <Dir className="mx-auto w-full max-w-7xl px-4 pb-2">{label.dir}</Dir>}
       </div>

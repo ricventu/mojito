@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, RotateCw } from "lucide-react";
+import { NewActions } from "@/components/NewActions";
 import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { Button } from "@/components/ui/button";
 import { useBackOr } from "@/hooks/useGitGraph";
@@ -53,6 +54,7 @@ export function DockerPage() {
           >
             <RotateCw size={16} className={cn(reloading && "animate-spin")} />
           </Button>
+          <NewActions />
         </header>
       </div>
       <div className="mx-auto w-full max-w-5xl min-w-0 flex-1">
