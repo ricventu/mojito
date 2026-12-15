@@ -27,4 +27,17 @@ describe("closingText", () => {
   });
 
   it.each(["", "  \n ", "```\n```"])("is null for %j", (text) => expect(closingText(text)).toBeNull());
+
+  it("drops table rules, psql's too", () => {
+    expect(closingText("id | name\n----+------\n 1 | Ada\n\nKeep her?")).toBe("id name 1 Ada Keep her?");
+    expect(closingText("| a | b |\n|:---|---:|\n| 1 | 2 |")).toBe("a b 1 2");
+  });
+
+  // It runs inside the Stop hook, on the server's one thread: a rule that backtracked over the dashes
+  // took four times longer every four of them, and froze every terminal.
+  it("takes no time over a long line of dashes with words after it", () => {
+    const started = performance.now();
+    expect(closingText(`${"-".repeat(5000)} Summary\nAll done?`)).toMatch(/Summary All done\?$/);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
 });

@@ -10,7 +10,9 @@ function plain(markdown: string): string {
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
     .replace(/^[ \t]*(?:>[ \t]?)+/gm, "")
-    .replace(/^[ \t]*\|?(?:[ \t]*:?-{3,}:?[ \t]*\|?)+[ \t]*$/gm, "")
+    // A table's rule, Markdown's or psql's: one class over the whole line, never a repeat inside a
+    // repeat, which backtracked for hours over a long line of dashes and froze the server.
+    .replace(/^[ \t]*[-|:+][-|:+ \t]*$/gm, (line) => (line.includes("---") ? "" : line))
     .replace(/^[ \t]*[-*+][ \t]+/gm, "")
     .replace(/`+([^`]*)`+/g, "$1")
     .replace(/\*\*([^*]+)\*\*/g, "$1")
