@@ -1,7 +1,21 @@
 # Mojito
 
-Mojito manages Linear tickets per project and runs them as Claude Code sessions in tmux,
-shown in the browser (phone first) through xterm. A pnpm workspace:
+Mojito is a self-hosted home for Claude Code sessions. It launches them from Linear tickets
+(or without one) into tmux, shows what each is doing and which one is waiting for you, and opens
+them as live terminals in the browser, on desktop and phone.
+
+- **Sessions** — every live one on the home page, with its state and the last thing Claude said;
+  an ended one can be resumed. They run in tmux, so they survive a restart of Mojito.
+- **Tickets** — the Linear tickets of the projects you map, by status, with filters and
+  favourites; new ones are written by an agent from a short description.
+- **Commands and schedules** — saved prompts that open a session in a project, on a tap or at a
+  set time.
+- **Per project** — a read-only git graph with each branch's changes, a viewer for its markdown
+  docs, and Pull / Push.
+- **Services** — the machine's Docker containers and the php/node dev servers left running.
+- **Several machines** — instances that know each other show each other's sessions in one client.
+
+A pnpm workspace:
 
 - `apps/server` — Node 22, Hono, SQLite (`better-sqlite3`), tmux, `node-pty`; serves the API,
   the websockets and the built client from one process.
@@ -21,7 +35,12 @@ win). Nothing it reads there reaches the sessions' environment.
 - `MOJITO_HOST` — bind address (default `127.0.0.1`). The box has a public address: keep it
   on loopback and reach it through Tailscale Serve.
 - `MOJITO_STATE_DIR` — state (default `~/.local/state/mojito`: the SQLite `mojito.db`, hook
-  settings, uploaded images).
+  settings, uploaded images and PDFs).
+- `MOJITO_NAME` — this instance's name (default: the hostname up to its first dot). With peers,
+  set it to the machine's tailnet name.
+- `MOJITO_PEERS` — comma-separated URLs of the other Mojito instances, for example
+  `https://mac.<tailnet>.ts.net`. Each instance lists the others, and all of them share the same
+  `MOJITO_TOKEN`.
 
 A port already in use makes the server exit with an error rather than stay up without
 listening.
@@ -30,12 +49,13 @@ listening.
 
 ```bash
 pnpm install
-pnpm dev                       # server (tsx watch, :3100) + Vite (:5173, proxies /api and /ws)
+pnpm dev                       # server (tsx watch, :3700) + Vite (:5173, proxies /api and /ws)
 pnpm test && pnpm typecheck
 ```
 
-`pnpm dev` pins the server to 3100 and `~/.local/state/mojito-dev`, so it never collides
-with the service on 8700 nor opens its database (live `mj-*` sessions are adopted into the dev
+`pnpm dev` pins the server to 3700 (`MOJITO_DEV_PORT` overrides it) and
+`~/.local/state/mojito-dev`, so it never collides with the service on 8700 nor opens its
+database (live `mj-*` sessions are adopted into the dev
 database, which is harmless).
 
 ## Deploy (Linux box)
