@@ -30,8 +30,8 @@ export function commandRunError(name: string, err: unknown, host: string | null)
   return `${name} failed: ${err instanceof Error ? err.message : "unknown error"}`;
 }
 
-/** A project's quick commands (RIC-581) as its Commands menu lists them: Clean first, the only one saying how much it has to do. */
-export function menuCommands(effective: Command[], project: string): Command[] {
+/** A project's quick commands (RIC-581): Clean, which has a button of its own, apart from those behind a menu. */
+export function splitCommands(effective: Command[], project: string): { clean: Command | null; others: Command[] } {
   const offered = commandsFor(effective, project);
-  return [...offered.filter((c) => c.id === "clean"), ...offered.filter((c) => c.id !== "clean")];
+  return { clean: offered.find((c) => c.id === "clean") ?? null, others: offered.filter((c) => c.id !== "clean") };
 }

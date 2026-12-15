@@ -12,6 +12,9 @@ export const qk = {
 /** A project's linked worktree count, Clean's badge. */
 export const worktreeKey = (project: string) => [...qk.worktrees, project] as const;
 
+/** A project's Pull or Push: its buttons are on Home several times, and all read what runs by this key. */
+export const gitSyncKey = (project: string) => ["git-sync", project] as const;
+
 /** Every favourites write, queued in one mutation scope so the PUTs run one at a time. */
 export const favoritesMutationKey = ["favorites"] as const;
 

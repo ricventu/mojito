@@ -1,17 +1,19 @@
-import { useMemo } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
-import type { ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
+import type { Command, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
 import { BoardTicketCard } from "@/components/board/BoardTicketCard";
 import { FilterBar } from "@/components/board/FilterBar";
 import { ProjectGroupHeading } from "@/components/board/ProjectGroupHeading";
 import { TaskStrip } from "@/components/board/TaskStrip";
+import { RunCommandSheet } from "@/components/sheets/RunCommandSheet";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { CAPPED_COLUMNS, capsTodo, deskColumns, filterBoard, groupBoard, listColumns } from "@/lib/board";
 import { isFiltered, NO_FILTERS, type BoardFilters } from "@/lib/filters";
 import { LoadError } from "./notices";
+import { HeadingActions } from "./ProjectActions";
 import { ProjectLine } from "./ProjectLine";
 import { TicketGroup } from "./TicketGroup";
 
@@ -70,6 +72,10 @@ export function Tickets({
   // With one project picked its name is lit above: repeating it over every group says nothing.
   const heading = filters.projects.length !== 1;
   const capTodo = capsTodo(filters);
+  // Held here, not by the group it was opened from: a poll moving the group's last ticket would close it.
+  const [running, setRunning] = useState<{ project: string; command: Command } | null>(null);
+  const run = (project: string, command: Command) => setRunning({ project, command });
+  const actions = (project: string) => <HeadingActions project={project} onRun={run} />;
   const card = (showStatus: boolean) => (ticket: TicketSummary) => (
     <BoardTicketCard
       key={ticket.identifier}
@@ -99,6 +105,7 @@ export function Tickets({
               tickets={g.tickets}
               capped={capTodo && CAPPED_COLUMNS.has(column.status)}
               heading={heading}
+              actions={actions(g.project)}
               // "Other" gathers several statuses: there the card still says which.
               card={card(column.status === "Other")}
             />
@@ -138,6 +145,7 @@ export function Tickets({
             tickets={tickets}
             selected={filters.projects}
             onSelect={(picked) => setFilters({ ...filters, projects: picked })}
+            onRun={run}
           />
           {sections.length === 0 && isFiltered(filters) ? (
             <div className="flex flex-col items-start gap-2">
@@ -166,9 +174,10 @@ export function Tickets({
               </div>
             </>
           )}
-          <Backlog sections={sections} heading={heading} card={card(false)} />
+          <Backlog sections={sections} heading={heading} actions={actions} card={card(false)} />
         </>
       )}
+      {running && <RunCommandSheet {...running} onClose={() => setRunning(null)} />}
     </section>
   );
 }
@@ -176,11 +185,13 @@ export function Tickets({
 function Backlog({
   sections,
   heading,
+  actions,
   card,
 }: {
   sections: ReturnType<typeof groupBoard>;
   heading: boolean;
-  card: (ticket: TicketSummary) => React.ReactNode;
+  actions: (project: string) => ReactNode;
+  card: (ticket: TicketSummary) => ReactNode;
 }) {
   const own = sections.filter((s) => s.backlog.length > 0);
   if (own.length === 0) return null;
@@ -195,7 +206,7 @@ function Backlog({
       <CollapsibleContent className="flex flex-col gap-6 pt-2">
         {own.map((s) => (
           <section key={s.project} aria-label={`Backlog in ${s.project}`} className="flex flex-col gap-2">
-            {heading && <ProjectGroupHeading project={s.project} count={s.backlog.length} />}
+            {heading && <ProjectGroupHeading project={s.project} count={s.backlog.length} actions={actions(s.project)} />}
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(16rem,100%),1fr))] gap-2">{s.backlog.map(card)}</ul>
           </section>
         ))}

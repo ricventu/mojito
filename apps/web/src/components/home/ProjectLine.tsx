@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, ChevronDown, FileText, GitGraph, Loader2, Plus } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { Link } from "react-router";
-import type { ProjectRow, TicketSummary } from "@mojito/shared";
-import { Button } from "@/components/ui/button";
+import type { Command, ProjectRow, TicketSummary } from "@mojito/shared";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,12 +9,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useGitSync } from "@/hooks/useGitSync";
-import { docsHref } from "@/lib/docs/url";
-import { gitHref } from "@/lib/git/url";
 import { pickProject, projectLine } from "@/lib/projectLine";
 import { cn } from "@/lib/utils";
-import { CommandsMenu } from "./CommandsMenu";
+import { ProjectActions } from "./ProjectActions";
 
 interface Props {
   projects: ProjectRow[];
@@ -23,6 +19,7 @@ interface Props {
   tickets: TicketSummary[];
   selected: readonly string[];
   onSelect: (projects: string[]) => void;
+  onRun: (project: string, command: Command) => void;
 }
 
 const NAME =
@@ -44,10 +41,10 @@ function Name({ pressed, onClick, children }: { pressed: boolean; onClick: () =>
 /**
  * The projects over the tickets, one line of names: the ones with something open, each with its
  * count, the others behind a menu. A name shows that project alone. With exactly one picked, what
- * can be done to it stands on the line, in words. On a phone the names scroll sideways and the
- * actions take a line of their own.
+ * can be done to it stands on the line, in words: its groups have no heading then, which holds them
+ * otherwise. On a phone the names scroll sideways and the actions take a line of their own.
  */
-export function ProjectLine({ projects, tickets, selected, onSelect }: Props) {
+export function ProjectLine({ projects, tickets, selected, onSelect, onRun }: Props) {
   const { open, quiet } = projectLine(projects, tickets, selected);
   const only = selected.length === 1 && projects.some((p) => p.name === selected[0]) ? selected[0] : null;
   return (
@@ -85,41 +82,14 @@ export function ProjectLine({ projects, tickets, selected, onSelect }: Props) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {only !== null && <ProjectActions key={only} project={only} />}
-    </div>
-  );
-}
-
-const GIT_OPS = [
-  { op: "pull", label: "Pull", Icon: ArrowDownToLine },
-  { op: "push", label: "Push", Icon: ArrowUpFromLine },
-] as const;
-
-/** The picked project's actions. On a phone they are words alone: with icons the last ran past the edge. */
-function ProjectActions({ project }: { project: string }) {
-  const git = useGitSync(project);
-  return (
-    <div
-      role="group"
-      aria-label={`Actions for ${project}`}
-      className="flex min-w-0 items-center gap-1 max-sm:-mx-4 max-sm:flex-[1_0_100%] max-sm:overflow-x-auto max-sm:px-1.5 sm:ml-auto"
-    >
-      <Button asChild variant="ghost" size="sm" className="shrink-0">
-        <Link to={gitHref(project)}>
-          <GitGraph size={14} className="max-sm:hidden" /> Git graph
-        </Link>
-      </Button>
-      <Button asChild variant="ghost" size="sm" className="shrink-0">
-        <Link to={docsHref(project)}>
-          <FileText size={14} className="max-sm:hidden" /> Docs
-        </Link>
-      </Button>
-      {GIT_OPS.map(({ op, label, Icon }) => (
-        <Button key={op} variant="ghost" size="sm" className="shrink-0" disabled={git.isPending} onClick={() => git.mutate(op)}>
-          {git.isPending && git.variables === op ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} className="max-sm:hidden" />} {label}
-        </Button>
-      ))}
-      <CommandsMenu project={project} />
+      {only !== null && (
+        <ProjectActions
+          key={only}
+          project={only}
+          onRun={onRun}
+          className="min-w-0 max-sm:-mx-4 max-sm:flex-[1_0_100%] max-sm:overflow-x-auto max-sm:px-1.5 sm:ml-auto"
+        />
+      )}
     </div>
   );
 }

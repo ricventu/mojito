@@ -1,7 +1,7 @@
 import { effectiveCommands, EMPTY_COMMANDS, type Command } from "@mojito/shared";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/lib/api";
-import { commandMessage, commandRunError, commandRunPath, menuCommands, worktreeLabel } from "../../src/lib/commands";
+import { commandMessage, commandRunError, commandRunPath, splitCommands, worktreeLabel } from "../../src/lib/commands";
 
 describe("worktreeLabel", () => {
   it("says how many are left to clean, nothing at 0 or before the count is known", () => {
@@ -54,19 +54,22 @@ const custom = (id: string, name: string, project: string | null): Command => ({
   worktree: false,
 });
 
-describe("menuCommands", () => {
+describe("splitCommands", () => {
   const effective = effectiveCommands({
     items: [custom("cmd-aaaaaa", "Deps", null), custom("cmd-bbbbbb", "Web only", "Web"), custom("cmd-cccccc", "Api only", "Api")],
     removed: [],
   });
 
-  it("holds the project's commands, Clean first", () => {
-    expect(menuCommands(effective, "Web").map((c) => c.name)).toEqual(["Clean", "Deps", "Web only"]);
-    const late = [...effective].sort((x, y) => Number(x.id === "clean") - Number(y.id === "clean"));
-    expect(menuCommands(late, "Web")[0].id).toBe("clean");
+  it("holds the project's commands, Clean apart", () => {
+    const { clean, others } = splitCommands(effective, "Web");
+    expect(clean?.id).toBe("clean");
+    expect(others.map((c) => c.name)).toEqual(["Deps", "Web only"]);
   });
 
-  it("has no Clean once it is removed", () => {
-    expect(menuCommands(effectiveCommands({ items: [], removed: ["clean"] }), "Web")).toEqual([]);
+  it("has no Clean once it is removed, or skipped on the project", () => {
+    expect(splitCommands(effectiveCommands({ items: [], removed: ["clean"] }), "Web")).toEqual({ clean: null, others: [] });
+    const skipped = effective.map((c) => (c.id === "clean" ? { ...c, excluded: ["Web"] } : c));
+    expect(splitCommands(skipped, "Web").clean).toBeNull();
+    expect(splitCommands(skipped, "Api").clean?.id).toBe("clean");
   });
 });

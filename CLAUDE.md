@@ -549,15 +549,21 @@ app's state, left in place.
   picks), then "N with nothing open", a menu of the rest ending in Add project. A name shows only that
   project (`pickProject`), again on it or All projects clears; it writes the same url filter as the sheet,
   where several can be picked (all lit); a picked one is always on the line, mapped or not — hidden, it
-  could not be cleared. With exactly one picked its actions appear, by name: Git graph, Docs, Pull, Push,
-  Commands; New ticket and New session then start on it. On a phone the actions are words alone (with
-  icons the last ran past the edge).
+  could not be cleared. With exactly one picked, New ticket and New session start on it.
+- **A project's actions** (`ProjectActions`, spec `2026-12-15-project-heading-actions-design.md`) stand by name on
+  every project heading over tickets, the Backlog's too (shown only for a picked project, they were out of
+  reach from All projects): Git graph, Pull, Push, Clean, then More — Docs, the other commands, Manage
+  commands. A heading under `@lg` of its own width has them all in one "Actions" menu (`HeadingActions`). With
+  one project picked there are no headings and they stand on the project line, on a phone as words alone (with
+  icons the last ran past the edge). The same buttons are on the page several times, so what runs is read
+  from the mutation cache (`gitSyncKey`): a Pull disables every copy.
   Pull / Push (`useGitSync`, `lib/gitSync.ts`) — a toast, or on a conflict the git session's terminal.
-  `CommandsMenu` (`lib/commands.ts`: `menuCommands`, Clean first) says beside Clean how many linked
+  Clean (`hooks/useProjectCommands.ts`, `splitCommands`) says beside its name how many linked
   worktrees there are (`worktreeLabel`; nothing at 0), `worktreeKey(project)` under `qk.worktrees` (re-read
   on reconnect) with a 30 s `refetchInterval` — worktrees come and go with sessions, which emit nothing
-  about them — and ends in Manage commands. A command opens its
-  **run sheet** (RIC-622, `sheets/RunCommandSheet.tsx`, held outside the menu):
+  about them. A command opens its
+  **run sheet** (RIC-622, `sheets/RunCommandSheet.tsx`, held by `Tickets`: a poll moving a
+  group's last ticket must not close it):
   its prompt (read-only, clamped), Run on (`freeLaunchHosts` for the project, with peers: every
   host listed, one that cannot run it disabled with why), Model / Effort, "Work in a worktree" —
   all starting from the command, for this run only, never saved. Run is `hooks/useRunCommand.ts`
