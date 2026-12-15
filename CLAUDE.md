@@ -682,7 +682,9 @@ app's state, left in place.
   1024px, a fixed 18rem column — elsewhere it repeated Home's list. Every live session by project
   (`byProject` of `liveEverywhere`: a project named once whichever machine runs it, General last), newest
   first, only immutable keys, so rows never jump when a state changes: dot, name (a ticket: id, its title
-  under it), machine (with peers), state word. New ticket and New session at its foot, on the open
+  under it) in full, never cut, machine (with peers). Working and Your turn are the dot alone
+  (`dotSaysState`, by the human's request: the words took the name's room); Needs you, Starting and
+  Shell keep their word, on the machine's line so that a state never re-wraps the name. New ticket and New session at its foot, on the open
   session's project and host. Hide closes it and the header gains Sessions and the two New actions; the
   choice is this browser's (`localStorage` `mojito-sidebar-pinned`, the old pin's key: `"0"` hidden,
   anything else — absent included — shown), read in the `useState` initialiser so the first render is the

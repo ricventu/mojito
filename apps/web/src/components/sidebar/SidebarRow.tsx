@@ -3,7 +3,7 @@ import { StateBadge } from "@/components/StateBadge";
 import type { BoardSession } from "@/lib/board";
 import { sessionHref } from "@/lib/host";
 import { stateLook } from "@/lib/sessionState";
-import { sessionName } from "@/lib/sidebar";
+import { dotSaysState, sessionName } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -29,6 +29,7 @@ const CURRENT_ROW =
  */
 export function SidebarRow({ session, title, machine, current }: Props) {
   const isTicket = session.kind === "ticket" && session.ticket !== null;
+  const quiet = dotSaysState(session);
   return (
     <li className={cn("relative rounded-md", current && CURRENT_ROW)}>
       <Link
@@ -38,19 +39,21 @@ export function SidebarRow({ session, title, machine, current }: Props) {
         className="flex min-w-0 items-baseline gap-2.5 rounded-md px-2 py-1.5 outline-none hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
         <span aria-hidden className={cn("size-2 shrink-0 rounded-full", stateLook(session).dot)} />
+        {/* Names in full, on as many lines as they take: cut, a project's sessions read alike. */}
         <span className="flex min-w-0 flex-1 flex-col">
-          {/* The state shares the name's line only: a ticket's title has the row's whole width. */}
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span
-              title={isTicket ? title || undefined : sessionName(session)}
-              className={cn("min-w-0 flex-1 truncate text-sm font-medium", isTicket && "font-mono")}
-            >
-              {isTicket ? session.ticket : sessionName(session)}
-            </span>
-            <StateBadge session={session} className="shrink-0" />
+          <span className={cn("text-sm font-medium break-words", isTicket && "font-mono")}>
+            {isTicket ? session.ticket : sessionName(session)}
           </span>
-          {title && <span className="truncate text-xs text-muted-foreground">{title}</span>}
-          {machine && <span className="truncate text-xs text-muted-foreground">{machine}</span>}
+          {title && <span className="text-xs break-words text-muted-foreground">{title}</span>}
+          {quiet && <span className="sr-only">{stateLook(session).word}</span>}
+          {/* The word sits here, not beside the name: a state must not re-wrap the name. */}
+          {(machine || !quiet) && (
+            <span className="flex min-w-0 items-baseline gap-2">
+              {machine && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{machine}</span>}
+              {/* The pill's padding is taken back, so the row keeps its height. */}
+              {!quiet && <StateBadge session={session} className="-my-0.5 shrink-0" />}
+            </span>
+          )}
         </span>
       </Link>
     </li>

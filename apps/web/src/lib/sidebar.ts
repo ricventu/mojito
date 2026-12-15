@@ -32,3 +32,12 @@ export function sessionLabel(
 export function sessionName(s: SessionMeta): string {
   return s.title ?? (s.kind === "shell" ? "Shell" : "Claude");
 }
+
+/**
+ * Whether the sidebar's dot is enough for a session's state: Working (green) and Your turn (the
+ * foreground), which nearly every row is in. As words they only took the name's room. The rest keep
+ * theirs: Needs you must stand out, Starting passes, a shell has no state at all.
+ */
+export function dotSaysState(s: Pick<SessionMeta, "state" | "kind">): boolean {
+  return s.kind !== "shell" && (s.state === "running" || s.state === "idle");
+}
