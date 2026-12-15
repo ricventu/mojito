@@ -3,14 +3,11 @@ import { ChevronRight } from "lucide-react";
 import type { SessionMeta, TicketSummary } from "@mojito/shared";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { CAPPED_COLUMNS, looseKey, TODO_CAP, type BoardSection, type BoardSession, type DeskColumn, type RailRow } from "@/lib/board";
+import { CAPPED_COLUMNS, TODO_CAP, type BoardSection, type DeskColumn, type RailRow } from "@/lib/board";
 import { cn } from "@/lib/utils";
 import { BoardTicketCard } from "./BoardTicketCard";
 import { ProjectRail } from "./ProjectRail";
-import { EndedSessions } from "./EndedSessions";
-import { LooseSessionRow } from "./LooseSessionRow";
 import { ProjectGroupHeading } from "./ProjectGroupHeading";
-import { SECTION_HEADING } from "./styles";
 
 const EMPTY: Record<string, string> = {
   Todo: "Nothing to do.",
@@ -26,8 +23,6 @@ interface Props {
   sections: BoardSection[];
   columns: DeskColumn[];
   rail: RailRow[];
-  /** Loose sessions (`deskLoose`): live ones over the columns, ended ones at the foot. */
-  loose: { live: BoardSession[]; ended: BoardSession[] };
   sessions: SessionMeta[];
   capTodo: boolean;
   selectedProjects: readonly string[];
@@ -50,7 +45,6 @@ export function Desk({
   sections,
   columns,
   rail,
-  loose,
   sessions,
   capTodo,
   selectedProjects,
@@ -63,7 +57,7 @@ export function Desk({
 }: Props) {
   // Todo groups opened past the cap, by project; kept while the board is on screen.
   const [uncapped, setUncapped] = useState<ReadonlySet<string>>(new Set());
-  const backlog = sections.filter((s): s is BoardSection & { project: string } => s.project !== null && s.backlog.length > 0);
+  const backlog = sections.filter((s) => s.backlog.length > 0);
   const backlogCount = backlog.reduce((n, s) => n + s.backlog.length, 0);
   const backlogOpen = backlog.some((s) => s.backlogOpen);
   const card = (ticket: TicketSummary, showStatus: boolean) => (
@@ -93,19 +87,6 @@ export function Desk({
       </div>
 
       <div className="flex min-w-0 flex-col gap-8">
-      {loose.live.length > 0 && (
-        <section aria-labelledby="desk-sessions" className="flex flex-col gap-2">
-          <h2 id="desk-sessions" className={SECTION_HEADING}>
-            Sessions <span className="font-normal text-muted-foreground tabular-nums">{loose.live.length}</span>
-          </h2>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-2">
-            {loose.live.map((s) => (
-              <LooseSessionRow key={looseKey(s)} session={s} compact showProject />
-            ))}
-          </ul>
-        </section>
-      )}
-
       {/* An empty column keeps its place (the columns read as one workflow) at half the width. */}
       <div
         className="grid items-start gap-3"
@@ -172,11 +153,6 @@ export function Desk({
         </Collapsible>
       )}
 
-      {loose.ended.length > 0 && (
-        <div className="max-w-xl">
-          <EndedSessions ended={loose.ended} label="Ended sessions" compact groupByProject />
-        </div>
-      )}
       </div>
     </div>
   );

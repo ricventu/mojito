@@ -13,7 +13,6 @@ import { useTickets } from "@/hooks/useTickets";
 import {
   capsTodo,
   deskColumns,
-  deskLoose,
   filterBoard,
   groupBoard,
   linearBanner,
@@ -25,6 +24,8 @@ import { isFiltered, NO_FILTERS } from "@/lib/filters";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Desk } from "./Desk";
+import { SessionList } from "@/components/home/SessionList";
+import { endedLoose, liveEverywhere } from "@/lib/homeSessions";
 import { FilterBar } from "./FilterBar";
 import { ProjectSection } from "./ProjectSection";
 import { TaskStrip } from "./TaskStrip";
@@ -80,14 +81,22 @@ export function Board() {
     [sessionList, peers.data],
   );
   const sections = useMemo(
-    () => filterBoard(groupBoard(projects.data ?? [], ticketList, sessionList, peers.data?.peers ?? []), filters, liveSessions),
-    [projects.data, ticketList, sessionList, peers.data, filters, liveSessions],
+    () => filterBoard(groupBoard(projects.data ?? [], ticketList), filters, liveSessions),
+    [projects.data, ticketList, filters, liveSessions],
   );
   // The desk: status columns over the filtered board, the rail over the whole one (a stable map).
   const columns = useMemo(() => deskColumns(sections, filters.statuses), [sections, filters.statuses]);
   // Its waiting dot counts peers' sessions too, as the waiting pill does.
   const rail = useMemo(() => railRows(projects.data ?? [], ticketList, liveSessions), [projects.data, ticketList, liveSessions]);
-  const loose = useMemo(() => deskLoose(sections), [sections]);
+  // Sessions are never filtered: they are what is going on, whatever the tickets are narrowed to.
+  const peerList = useMemo(() => peers.data?.peers ?? [], [peers.data]);
+  const running = useMemo(() => liveEverywhere(sessionList, peerList), [sessionList, peerList]);
+  // Not before the tickets have answered: until then every ended ticket session looks cardless.
+  const placed = !tickets.isPending && !projects.isPending;
+  const ended = useMemo(
+    () => (placed ? endedLoose(sessionList, ticketList, projects.data ?? []) : []),
+    [placed, sessionList, ticketList, projects.data],
+  );
   const toggleProject = (project: string) =>
     setFilters({
       ...filters,
@@ -136,6 +145,7 @@ export function Board() {
         {banner && <Banner text={banner} />}
         {stale?.error && <Banner text={refreshBanner(errorText(stale.error, "error"), stale.dataUpdatedAt)} onRetry={retry} />}
         {tasksError && <Banner text={`Background tasks unavailable: ${errorText(tasksError, "error")}.`} onRetry={retry} />}
+        {sessions.data && <SessionList sessions={running} ended={ended} tickets={ticketList} peers={peerList} />}
         <TaskStrip
           tasks={tasks.data ?? []}
           tickets={ticketList}
@@ -218,7 +228,6 @@ export function Board() {
               sections={sections}
               columns={columns}
               rail={rail}
-              loose={loose}
               sessions={sessionList}
               capTodo={capsTodo(filters)}
               selectedProjects={filters.projects}

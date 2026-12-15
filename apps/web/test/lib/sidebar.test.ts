@@ -66,7 +66,7 @@ describe("sidebarGroups", () => {
     const projects = names.map(project);
     const sessions = [...names, null].map((p, i) => session(`mj-${i}`, { project: p }));
     expect(sidebarGroups(projects, sessions).map((g) => g.project)).toEqual(
-      groupBoard(projects, [], sessions).map((s) => s.project),
+      [...groupBoard(projects, []).map((s) => s.project), null],
     );
   });
 

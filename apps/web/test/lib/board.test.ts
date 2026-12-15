@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BoardTickets, PeerSnapshot, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
+import type { BoardTickets, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
 import {
   byProject,
   canMarkDone,
@@ -11,12 +11,9 @@ import {
   refreshBanner,
   splitQuiet,
   linearBanner,
-  looseKey,
   needsInput,
   railRows,
   sessionForTicket,
-  deskLoose,
-  splitLoose,
   startedLabel,
   taskTicket,
 } from "@/lib/board";
@@ -69,7 +66,6 @@ describe("groupBoard", () => {
         ticket("RIC-12", "In Review"),
         ticket("RIC-2", "In Review"),
       ],
-      [],
     );
     expect(section.active.map((t) => t.identifier)).toEqual(["RIC-2", "RIC-12", "RIC-4", "RIC-9", "RIC-10", "RIC-3"]);
   });
@@ -90,7 +86,6 @@ describe("groupBoard", () => {
         p("RIC-2", "Backlog", 3),
         p("RIC-3", "Backlog", 1),
       ],
-      [],
     );
     expect(section.active.map((t) => t.identifier)).toEqual(["RIC-5", "RIC-13", "RIC-9", "RIC-20", "RIC-12", "RIC-10", "RIC-11"]);
     expect(section.backlog.map((t) => t.identifier)).toEqual(["RIC-3", "RIC-2", "RIC-1"]);
@@ -100,7 +95,6 @@ describe("groupBoard", () => {
     const [section] = groupBoard(
       [project("Alpha")],
       [ticket("RIC-1", "Backlog"), ticket("RIC-2", "Todo"), ticket("RIC-10", "Backlog"), ticket("RIC-3", "Backlog")],
-      [],
     );
     expect(section.active.map((t) => t.identifier)).toEqual(["RIC-2"]);
     expect(section.backlog.map((t) => t.identifier)).toEqual(["RIC-1", "RIC-3", "RIC-10"]);
@@ -110,108 +104,21 @@ describe("groupBoard", () => {
     const sections = groupBoard(
       [project("Zeta"), project("Alpha")],
       [ticket("RIC-1", "Todo", "Zeta"), ticket("RIC-2", "Todo", "Alpha")],
-      [],
     );
     expect(sections.map((s) => s.project)).toEqual(["Alpha", "Zeta"]);
     expect(sections[0].active.map((t) => t.identifier)).toEqual(["RIC-2"]);
     expect(sections[1].active.map((t) => t.identifier)).toEqual(["RIC-1"]);
   });
 
-  it("keeps a project with no tickets when it has a free session, newest first", () => {
-    const [section] = groupBoard(
-      [project("Alpha")],
-      [],
-      [
-        session("mj-alpha-aaaaaa", { createdAt: 1 }),
-        session("mj-alpha-bbbbbb", { createdAt: 5, kind: "shell" }),
-      ],
-    );
-    expect(section.active).toEqual([]);
-    expect(section.loose.map((s) => s.id)).toEqual(["mj-alpha-bbbbbb", "mj-alpha-aaaaaa"]);
-  });
-
-  it("hangs a ticket session off its card, not off the loose rows, while the ticket is on the board", () => {
-    const [section] = groupBoard(
-      [project("Alpha")],
-      [ticket("RIC-1", "Todo")],
-      [session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1", createdAt: 9 })],
-    );
-    expect(section.loose).toEqual([]);
-  });
-
-  // A ticket that left the open list (Done, Canceled, moved, past the first 100) must not take
-  // its session off the board with it: a live tmux stays reachable, an ended row removable.
-  it("lists a ticket session whose ticket is not on the board as a loose row of its project, any state", () => {
-    const [section] = groupBoard(
-      [project("Alpha")],
-      [ticket("RIC-2", "Todo")],
-      [
-        session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1", state: "running", createdAt: 9 }),
-        session("mj-RIC-3", { kind: "ticket", ticket: "RIC-3", state: "ended", createdAt: 7 }),
-        session("mj-alpha-aaaaaa", { createdAt: 8 }),
-      ],
-    );
-    expect(section.project).toBe("Alpha");
-    expect(section.loose.map((s) => s.id)).toEqual(["mj-RIC-1", "mj-alpha-aaaaaa", "mj-RIC-3"]);
-  });
-
-  it("puts an orphaned ticket session with no known project in General", () => {
-    const sections = groupBoard(
-      [project("Alpha")],
-      [],
-      [
-        session("mj-RIC-5", { kind: "ticket", ticket: "RIC-5", project: null }),
-        session("mj-RIC-6", { kind: "ticket", ticket: "RIC-6", project: "Gone" }),
-      ],
-    );
-    expect(sections.map((s) => s.project)).toEqual(["Alpha", null]);
-    expect(sections[1].loose.map((s) => s.id).sort()).toEqual(["mj-RIC-5", "mj-RIC-6"]);
-  });
-
-  // The ticket is listed but its project has no section, so it has no card either.
-  it("treats a ticket listed under an unmapped project as not on the board", () => {
-    const sections = groupBoard(
-      [project("Alpha")],
-      [ticket("RIC-7", "Todo", "Gone")],
-      [session("mj-RIC-7", { kind: "ticket", ticket: "RIC-7", project: "Gone" })],
-    );
-    expect(sections.map((s) => s.project)).toEqual(["Alpha", null]);
-    expect(sections[1].loose.map((s) => s.id)).toEqual(["mj-RIC-7"]);
-  });
-
-  it("puts project-less free sessions in a trailing General section", () => {
-    const sections = groupBoard(
-      [project("Alpha")],
-      [ticket("RIC-1", "Todo")],
-      [session("mj-general-aaaaaa", { project: null })],
-    );
-    expect(sections.map((s) => s.project)).toEqual(["Alpha", null]);
-    expect(sections[1].loose).toHaveLength(1);
-  });
-
-  it("gives a free session whose project left the map a place in General", () => {
-    const sections = groupBoard([project("Alpha")], [], [session("mj-gone-aaaaaa", { project: "Gone" })]);
-    expect(sections.map((s) => s.project)).toEqual(["Alpha", null]);
-  });
-
-  it("omits General without loose sessions", () => {
-    const sections = groupBoard(
-      [project("Alpha"), project("Beta")],
-      [ticket("RIC-1", "Todo", "Beta")],
-      [session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1", project: "Beta" })],
-    );
+  // RIC-592: a new project has no tickets yet.
+  it("keeps a mapped project with no ticket", () => {
+    const sections = groupBoard([project("Alpha"), project("Beta")], [ticket("RIC-1", "Todo", "Beta")]);
     expect(sections.map((s) => s.project)).toEqual(["Alpha", "Beta"]);
-  });
-
-  // RIC-592: a new project has no tickets yet, and its header is where its first ticket is made.
-  it("keeps a mapped project with no ticket and no session", () => {
-    const sections = groupBoard([project("Alpha"), project("Beta")], [ticket("RIC-1", "Todo", "Beta")], []);
-    expect(sections.map((s) => s.project)).toEqual(["Alpha", "Beta"]);
-    expect(sections[0]).toEqual({ project: "Alpha", active: [], backlog: [], backlogOpen: false, loose: [] });
+    expect(sections[0]).toEqual({ project: "Alpha", active: [], backlog: [], backlogOpen: false });
   });
 
   it("keeps a project that only has Backlog tickets", () => {
-    const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Backlog")], []);
+    const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Backlog")]);
     expect(sections).toHaveLength(1);
   });
 });
@@ -276,29 +183,27 @@ describe("filterBoard", () => {
     const sections = groupBoard(
       [project("Alpha")],
       [ticket("RIC-1", "Todo"), ticket("RIC-2", "Backlog")],
-      [session("mj-free-aaaaaa", { project: null })],
     );
     expect(filterBoard(sections, NO_FILTERS, [])).toEqual(sections);
   });
 
-  it("a project filter keeps only those sections and drops General", () => {
+  it("a project filter keeps only those sections", () => {
     const sections = groupBoard(
       [project("Alpha"), project("Beta")],
       [ticket("RIC-1", "Todo", "Alpha"), ticket("RIC-2", "Todo", "Beta")],
-      [session("mj-free-aaaaaa", { project: null })],
     );
-    expect(sections.map((s) => s.project)).toEqual(["Alpha", "Beta", null]);
+    expect(sections.map((s) => s.project)).toEqual(["Alpha", "Beta"]);
     expect(filterBoard(sections, filters({ projects: ["Beta"] }), []).map((s) => s.project)).toEqual(["Beta"]);
   });
 
   it("keeps an empty project with no filters, and when a project filter selects it", () => {
-    const sections = groupBoard([project("Alpha"), project("Beta")], [ticket("RIC-1", "Todo", "Beta")], []);
+    const sections = groupBoard([project("Alpha"), project("Beta")], [ticket("RIC-1", "Todo", "Beta")]);
     expect(filterBoard(sections, NO_FILTERS, []).map((s) => s.project)).toEqual(["Alpha", "Beta"]);
     expect(filterBoard(sections, filters({ projects: ["Alpha"] }), []).map((s) => s.project)).toEqual(["Alpha"]);
   });
 
   it("drops an empty project once a status, search or live filter narrows the board", () => {
-    const sections = groupBoard([project("Alpha"), project("Beta")], [ticket("RIC-1", "Todo", "Beta")], []);
+    const sections = groupBoard([project("Alpha"), project("Beta")], [ticket("RIC-1", "Todo", "Beta")]);
     const live = [session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1", project: "Beta" })];
     expect(filterBoard(sections, filters({ statuses: ["Todo"] }), []).map((s) => s.project)).toEqual(["Beta"]);
     expect(filterBoard(sections, filters({ q: "ric-1" }), []).map((s) => s.project)).toEqual(["Beta"]);
@@ -306,7 +211,7 @@ describe("filterBoard", () => {
   });
 
   it("a selected unknown project matches nothing", () => {
-    const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo")], []);
+    const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo")]);
     expect(filterBoard(sections, filters({ projects: ["Gone"] }), [])).toEqual([]);
   });
 
@@ -314,25 +219,13 @@ describe("filterBoard", () => {
     const sections = groupBoard(
       [project("Alpha")],
       [ticket("RIC-1", "In Review"), ticket("RIC-2", "Todo"), ticket("RIC-3", "In Progress")],
-      [],
     );
     const [section] = filterBoard(sections, filters({ statuses: ["Todo", "In Review"] }), []);
     expect(ids(section.active)).toEqual(["RIC-1", "RIC-2"]);
   });
 
-  it("a status filter hides other statuses and loose sessions", () => {
-    const sections = groupBoard(
-      [project("Alpha")],
-      [ticket("RIC-1", "Todo"), ticket("RIC-2", "QA")],
-      [session("mj-free-aaaaaa")],
-    );
-    const [section] = filterBoard(sections, filters({ statuses: ["Todo"] }), []);
-    expect(ids(section.active)).toEqual(["RIC-1"]);
-    expect(section.loose).toEqual([]);
-  });
-
   it("the Backlog group shows only with no status or Backlog selected", () => {
-    const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "Backlog")], []);
+    const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "Backlog")]);
     const [todo] = filterBoard(sections, filters({ statuses: ["Todo"] }), []);
     expect(todo.backlog).toEqual([]);
     expect(todo.backlogOpen).toBe(false);
@@ -347,7 +240,6 @@ describe("filterBoard", () => {
     const sections = groupBoard(
       [project("Alpha")],
       [ticket("RIC-2", "Todo"), ticket("RIC-3", "Todo"), bug],
-      [],
     );
     const active = (q: string) => ids(filterBoard(sections, filters({ q }), [])[0].active);
     expect(active("ric-2")).toEqual(["RIC-2"]);
@@ -362,23 +254,20 @@ describe("filterBoard", () => {
       const sections = groupBoard(
         [project("Alpha")],
         [labelled("RIC-1", "Todo", ["Bug"]), labelled("RIC-2", "Todo", ["Feature"]), labelled("RIC-3", "Todo", ["bug"]), ticket("RIC-4", "Todo")],
-        [],
-      );
+    );
       expect(ids(filterBoard(sections, filters({ labels: ["Bug"] }), [])[0].active)).toEqual(["RIC-1"]);
       expect(ids(filterBoard(sections, filters({ labels: ["Bug", "Feature"] }), [])[0].active)).toEqual(["RIC-1", "RIC-2"]);
     });
 
-    it("hides loose sessions, opens Backlog and drops a section left empty", () => {
+    it("opens Backlog and drops a section left empty", () => {
       const sections = groupBoard(
         [project("Alpha"), project("Beta")],
         [labelled("RIC-1", "Backlog", ["Bug"]), ticket("RIC-2", "Todo", "Beta")],
-        [session("mj-free-aaaaaa")],
-      );
+    );
       const out = filterBoard(sections, filters({ labels: ["Bug"] }), []);
       expect(out.map((s) => s.project)).toEqual(["Alpha"]);
       expect(ids(out[0].backlog)).toEqual(["RIC-1"]);
       expect(out[0].backlogOpen).toBe(true);
-      expect(out[0].loose).toEqual([]);
     });
   });
 
@@ -389,24 +278,21 @@ describe("filterBoard", () => {
       const sections = groupBoard(
         [project("Alpha")],
         [prio("RIC-1", "Todo", 2), prio("RIC-2", "Todo", 1), prio("RIC-3", "Todo", 0), prio("RIC-4", "Todo")],
-        [],
-      );
+    );
       expect(ids(filterBoard(sections, filters({ priorities: ["high"] }), [])[0].active)).toEqual(["RIC-1"]);
       expect(ids(filterBoard(sections, filters({ priorities: ["urgent", "high"] }), [])[0].active)).toEqual(["RIC-2", "RIC-1"]);
       expect(ids(filterBoard(sections, filters({ priorities: ["none"] }), [])[0].active)).toEqual(["RIC-3", "RIC-4"]);
     });
 
-    it("hides loose sessions, opens Backlog and drops a section left empty", () => {
+    it("opens Backlog and drops a section left empty", () => {
       const sections = groupBoard(
         [project("Alpha"), project("Beta")],
         [prio("RIC-1", "Backlog", 1), ticket("RIC-2", "Todo", "Beta")],
-        [session("mj-free-aaaaaa")],
-      );
+    );
       const out = filterBoard(sections, filters({ priorities: ["urgent"] }), []);
       expect(out.map((s) => s.project)).toEqual(["Alpha"]);
       expect(ids(out[0].backlog)).toEqual(["RIC-1"]);
       expect(out[0].backlogOpen).toBe(true);
-      expect(out[0].loose).toEqual([]);
     });
   });
 
@@ -418,28 +304,20 @@ describe("filterBoard", () => {
         session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1", state: "running" }),
         session("mj-RIC-2", { kind: "ticket", ticket: "RIC-2", state: "ended" }),
       ];
-      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "Todo"), ticket("RIC-3", "Todo")], sessions);
+      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "Todo"), ticket("RIC-3", "Todo")]);
       expect(ids(filterBoard(sections, live, sessions)[0].active)).toEqual(["RIC-1"]);
     });
 
     it("keeps a ticket whose live session is on a peer (RIC-617)", () => {
-      // The board is grouped from this instance's sessions; `live` is also handed the peers'.
-      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "Todo")], []);
+      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "Todo")]);
       const onPeer = [session("mj-RIC-2", { kind: "ticket", ticket: "RIC-2", state: "needs-input" })];
       const out = filterBoard(sections, live, onPeer);
       expect(ids(out[0].active)).toEqual(["RIC-2"]);
-      expect(out[0].loose).toEqual([]);
-    });
-
-    it("keeps live loose sessions and drops ended ones", () => {
-      const sessions = [session("mj-free-aaaaaa", { state: "idle" }), session("mj-free-bbbbbb", { state: "ended" })];
-      const sections = groupBoard([project("Alpha")], [], sessions);
-      expect(filterBoard(sections, live, sessions)[0].loose.map((s) => s.id)).toEqual(["mj-free-aaaaaa"]);
     });
 
     it("opens the Backlog group holding a match", () => {
       const sessions = [session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1", state: "running" })];
-      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Backlog")], sessions);
+      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Backlog")]);
       const [section] = filterBoard(sections, live, sessions);
       expect(ids(section.backlog)).toEqual(["RIC-1"]);
       expect(section.backlogOpen).toBe(true);
@@ -450,19 +328,19 @@ describe("filterBoard", () => {
         session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1", state: "running" }),
         session("mj-RIC-2", { kind: "ticket", ticket: "RIC-2", state: "running" }),
       ];
-      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "In Review"), ticket("RIC-3", "Todo")], sessions);
+      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "In Review"), ticket("RIC-3", "Todo")]);
       const [section] = filterBoard(sections, filters({ live: true, statuses: ["Todo"] }), sessions);
       expect(ids(section.active)).toEqual(["RIC-1"]);
     });
 
     it("drops a section with no live session", () => {
-      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo")], []);
+      const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo")]);
       expect(filterBoard(sections, live, [])).toEqual([]);
     });
   });
 
   it("a search trims q", () => {
-    const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "Todo")], []);
+    const sections = groupBoard([project("Alpha")], [ticket("RIC-1", "Todo"), ticket("RIC-2", "Todo")]);
     expect(ids(filterBoard(sections, filters({ q: "  ric-2 " }), [])[0].active)).toEqual(["RIC-2"]);
   });
 
@@ -475,7 +353,6 @@ describe("filterBoard", () => {
         ticket("RIC-3", "Backlog", "Beta"),
         ticket("RIC-4", "Todo", "Beta"),
       ],
-      [],
     );
     const only = filterBoard(sections, filters({ q: "ric-1" }), []);
     expect(only.map((s) => s.project)).toEqual(["Alpha"]);
@@ -486,22 +363,10 @@ describe("filterBoard", () => {
     expect(mixed[0].backlogOpen).toBe(false);
   });
 
-  it("a search matches loose sessions by ticket, id or kind", () => {
-    const sections = groupBoard(
-      [project("Alpha")],
-      [],
-      [session("mj-sh-aaaaaa", { kind: "shell" }), session("mj-cl-bbbbbb", { kind: "claude" })],
-    );
-    const [section] = filterBoard(sections, filters({ q: "shell" }), []);
-    expect(section.loose.map((s) => s.id)).toEqual(["mj-sh-aaaaaa"]);
-    expect(filterBoard(sections, filters({ q: "bbbbbb" }), [])[0].loose.map((s) => s.id)).toEqual(["mj-cl-bbbbbb"]);
-  });
-
   it("drops sections left empty", () => {
     const sections = groupBoard(
       [project("Alpha"), project("Beta")],
       [ticket("RIC-1", "Todo", "Alpha"), ticket("RIC-2", "Backlog", "Beta")],
-      [],
     );
     expect(filterBoard(sections, filters({ statuses: ["Todo"] }), []).map((s) => s.project)).toEqual(["Alpha"]);
   });
@@ -510,7 +375,7 @@ describe("filterBoard", () => {
 describe("deskColumns", () => {
   const ids = (cols: ReturnType<typeof deskColumns>) =>
     cols.map((c) => [c.status, c.count, c.groups.map((g) => [g.project, g.tickets.map((t) => t.identifier)])]);
-  const board = (tickets: TicketSummary[]) => groupBoard([project("Alpha"), project("Beta")], tickets, []);
+  const board = (tickets: TicketSummary[]) => groupBoard([project("Alpha"), project("Beta")], tickets);
 
   it("lays every project's active tickets out Todo, In Progress, In Review, grouped by project in board order", () => {
     const sections = board([
@@ -583,79 +448,6 @@ describe("railRows", () => {
   });
 });
 
-function peer(name: string, sessions: SessionMeta[], online = true): PeerSnapshot {
-  return { name, url: `http://${name}`, online, sessions, projects: [], ticketTitles: {} };
-}
-
-describe("groupBoard with peers", () => {
-  it("merges an online peer's sessions into the loose rows, newest first across hosts, tagged with the host", () => {
-    const [section] = groupBoard([project("Alpha")], [], [session("mj-alpha-aaaaaa", { createdAt: 1 })], [
-      peer("mac", [session("mj-alpha-bbbbbb", { createdAt: 5 })]),
-    ]);
-    expect(section.loose.map((s) => [s.host ?? null, s.id])).toEqual([
-      ["mac", "mj-alpha-bbbbbb"],
-      [null, "mj-alpha-aaaaaa"],
-    ]);
-  });
-
-  it("keeps both rows when two hosts share an id, with distinct keys", () => {
-    const [section] = groupBoard([project("Alpha")], [], [session("mj-alpha-git")], [peer("mac", [session("mj-alpha-git")])]);
-    expect(section.loose.map(looseKey).sort()).toEqual(["/mj-alpha-git", "mac/mj-alpha-git"]);
-  });
-
-  it("leaves a peer's ticket session on its card while the ticket is on the board", () => {
-    const s = session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1", state: "running" });
-    expect(groupBoard([project("Alpha")], [ticket("RIC-1", "Todo")], [], [peer("mac", [s])])[0].loose).toEqual([]);
-  });
-
-  it("puts a peer session of a project not mapped here in General", () => {
-    const sections = groupBoard([project("Alpha")], [], [], [peer("mac", [session("mj-gamma-aaaaaa", { project: "Gamma" })])]);
-    expect(sections.map((s) => [s.project, s.loose.map((l) => l.id)])).toEqual([
-      ["Alpha", []],
-      [null, ["mj-gamma-aaaaaa"]],
-    ]);
-  });
-
-  it("ignores an offline peer's sessions", () => {
-    expect(groupBoard([project("Alpha")], [], [], [peer("mac", [session("mj-alpha-aaaaaa")], false)])[0].loose).toEqual([]);
-  });
-
-  it("never lists a peer's ended session: its Remove and Resume would act on this instance's same id", () => {
-    const ended = session("mj-alpha-git", { state: "ended" });
-    expect(groupBoard([project("Alpha")], [], [], [peer("mac", [ended])])[0].loose).toEqual([]);
-  });
-
-  it("keeps a peer row's host through deskLoose", () => {
-    const sections = groupBoard([project("Alpha")], [], [], [peer("mac", [session("mj-alpha-aaaaaa")])]);
-    expect(deskLoose(sections).live.map((s) => s.host)).toEqual(["mac"]);
-  });
-});
-
-describe("deskLoose", () => {
-  it("splits the board's loose sessions: live by project then newest, ended newest first", () => {
-    const sessions = [
-      session("idle", { state: "idle", createdAt: 2 }),
-      session("run-beta", { state: "running", createdAt: 9, project: "Beta" }),
-      session("wait", { state: "needs-input", createdAt: 5 }),
-      session("free", { state: "idle", createdAt: 1, project: null }),
-      session("gone-old", { state: "ended", createdAt: 1 }),
-      session("gone-new", { state: "ended", createdAt: 7 }),
-      session("gone-tkt", { kind: "ticket", ticket: "RIC-1", state: "ended", createdAt: 8 }),
-      session("gone-beta", { state: "ended", createdAt: 3, project: "Beta" }),
-    ];
-    const projects = [project("Alpha"), project("Beta")];
-    const loose = (f: Partial<BoardFilters> = {}) => {
-      const filters = { ...NO_FILTERS, ...f };
-      const { live, ended } = deskLoose(filterBoard(groupBoard(projects, [ticket("RIC-1", "Todo")], sessions), filters, sessions));
-      return { live: live.map((s) => s.id), ended: ended.map((s) => s.id) };
-    };
-    // A state never moves a row: "wait" stays under "idle"'s project, by creation.
-    expect(loose()).toEqual({ live: ["wait", "idle", "run-beta", "free"], ended: ["gone-new", "gone-beta", "gone-old"] });
-    expect(loose({ projects: ["Beta"] })).toEqual({ live: ["run-beta"], ended: ["gone-beta"] });
-    expect(loose({ statuses: ["Todo"] })).toEqual({ live: [], ended: [] });
-  });
-});
-
 describe("byProject", () => {
   it("groups sessions by project in board order, General last, each keeping its order", () => {
     const groups = byProject([
@@ -685,20 +477,6 @@ describe("capsTodo", () => {
     expect(capsTodo({ ...NO_FILTERS, live: true })).toBe(false);
     expect(capsTodo({ ...NO_FILTERS, labels: ["bug"] })).toBe(false);
     expect(capsTodo({ ...NO_FILTERS, priorities: ["high"] })).toBe(false);
-  });
-});
-
-describe("splitLoose", () => {
-  it("puts live sessions above ended ones, each keeping its order", () => {
-    const loose = [
-      session("a", { state: "ended" }),
-      session("b", { state: "idle" }),
-      session("c", { state: "ended" }),
-      session("d", { state: "needs-input" }),
-    ];
-    const { live, ended } = splitLoose(loose);
-    expect(live.map((s) => s.id)).toEqual(["b", "d"]);
-    expect(ended.map((s) => s.id)).toEqual(["a", "c"]);
   });
 });
 
@@ -747,23 +525,6 @@ describe("taskTicket", () => {
   });
 });
 
-describe("search over loose sessions", () => {
-  const sections = (loose: SessionMeta[]) => [{ project: "Alpha", active: [], backlog: [], backlogOpen: false, loose }];
-  const q = (text: string): BoardFilters => ({ ...NO_FILTERS, q: text });
-
-  it("matches what the row shows: its name and its project", () => {
-    const named = session("mj-alpha-1a2b3c", { title: "Fix login" });
-    expect(filterBoard(sections([named]), q("login"), [])[0].loose).toEqual([named]);
-    expect(filterBoard(sections([named]), q("alph"), [])[0].loose).toEqual([named]);
-    expect(filterBoard(sections([named]), q("nothing"), [])).toEqual([]);
-  });
-
-  it("matches a peer's row by its host name", () => {
-    const remote = { ...session("mj-alpha-aaaaaa"), host: "mac" };
-    expect(filterBoard(sections([remote, session("mj-alpha-bbbbbb")]), q("mac"), [])[0].loose).toEqual([remote]);
-  });
-});
-
 describe("capActive", () => {
   const active = [
     ticket("RIC-1", "In Review"),
@@ -784,8 +545,8 @@ describe("capActive", () => {
 
 describe("splitQuiet", () => {
   it("folds the empty projects apart, keeping board order", () => {
-    const empty = { project: "Beta", active: [], backlog: [], backlogOpen: false, loose: [] };
-    const full = { project: "Alpha", active: [ticket("RIC-1", "Todo")], backlog: [], backlogOpen: false, loose: [] };
+    const empty = { project: "Beta", active: [], backlog: [], backlogOpen: false };
+    const full = { project: "Alpha", active: [ticket("RIC-1", "Todo")], backlog: [], backlogOpen: false };
     const gamma = { ...empty, project: "Gamma" };
     expect(splitQuiet([full, empty, gamma])).toEqual({ busy: [full], quiet: [empty, gamma] });
   });

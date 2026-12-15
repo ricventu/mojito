@@ -1,4 +1,4 @@
-import type { BoardTickets, PeerSnapshot, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
+import type { BoardTickets, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
 import type { BoardFilters } from "@/lib/filters";
 import { priorityInfo, priorityRank, ticketPriority } from "@/lib/priority";
 
@@ -10,26 +10,19 @@ export const DONE_STATUS = "Done";
 /** Done is the human's call, offered once the session has handed the ticket over for review. */
 export const canMarkDone = (status: string): boolean => status === "In Review";
 
-/** A session on the board: `host` is the peer it runs on, absent for this instance. */
+/** A session in a list across machines: `host` is the peer it runs on, absent for this instance. */
 export type BoardSession = SessionMeta & { host?: string };
 
 /** A row's React key: ids are unique per instance only (`mj-<slug>-git` exists on every one). */
 export const looseKey = (s: BoardSession): string => `${s.host ?? ""}/${s.id}`;
 
+/** A mapped project's tickets. */
 export interface BoardSection {
-  /** `null` is the General section: loose sessions with no (or no longer a mapped) project. */
-  project: string | null;
+  project: string;
   active: TicketSummary[];
   backlog: TicketSummary[];
   /** Whether the Backlog group starts open: a Backlog status filter, a search or the active-sessions filter is looking inside it. */
   backlogOpen: boolean;
-  /**
-   * Sessions with no ticket card to hang off, newest first: free sessions, and ticket sessions
-   * whose ticket is not on the board (Done, Canceled, moved to another project, unmapped).
-   * A live tmux must never vanish from the board just because Linear
-   * stopped listing its ticket. Online peers' live sessions are among them, by `host`.
-   */
-  loose: BoardSession[];
 }
 
 function statusRank(statusName: string): number {
@@ -61,67 +54,35 @@ function byStatusThenPriority(a: TicketSummary, b: TicketSummary): number {
 }
 
 /**
- * One section per configured project (alphabetical), then General last. A project's section
- * stays even with no ticket and no loose session (RIC-592): its header is where a new project
- * gets its first ticket, a Pull or a command. General is dropped when empty. Tickets are placed by their own project name;
- * a loose session whose project is no longer mapped lands in General rather than vanishing.
- * "On the board" means shown: a ticket whose project is not mapped gets no card, so its
- * session is loose too. Online peers' live sessions join this instance's, tagged with their
- * `host`, by the same rules — a peer session of a project not mapped here lands in General —
- * newest first across hosts, never grouped by host. (A peer's ended ones never reach a snapshot.)
+ * One section per configured project, alphabetical, tickets placed by their own project name; a
+ * project with none keeps its section (RIC-592). A ticket of a project not mapped gets no card.
  */
-export function groupBoard(
-  projects: ProjectRow[],
-  tickets: TicketSummary[],
-  sessions: SessionMeta[],
-  peers: PeerSnapshot[] = [],
-): BoardSection[] {
-  const names = projects.map((p) => p.name).sort(byProjectName);
-  const known = new Set(names);
-  const carded = new Set(tickets.filter((t) => t.project !== null && known.has(t.project)).map((t) => t.identifier));
-  const everywhere: BoardSession[] = [
-    ...sessions,
-    // Live ones only (a snapshot never holds an ended one, and must not start to): an ended row's
-    // Remove and Resume act on this instance, where `mj-<slug>-git` may be another session.
-    ...peers
-      .filter((p) => p.online)
-      .flatMap((p) => p.sessions.filter((s) => s.state !== "ended").map((s) => ({ ...s, host: p.name }))),
-  ];
-  const looseSessions = everywhere
-    .filter((s) => s.kind !== "ticket" || s.ticket === null || !carded.has(s.ticket))
-    .sort((a, b) => b.createdAt - a.createdAt);
-
-  const section = (project: string | null): BoardSection => {
-    const own = project === null ? [] : tickets.filter((t) => t.project === project);
-    return {
-      project,
-      active: own.filter((t) => t.statusName !== "Backlog").sort(byStatusThenPriority),
-      backlog: own.filter((t) => t.statusName === "Backlog").sort(byPriorityThenIdentifier),
-      backlogOpen: false,
-      loose: looseSessions.filter((s) => (s.project !== null && known.has(s.project) ? s.project : null) === project),
-    };
-  };
-
-  return [...names, null]
-    .map(section)
-    .filter((s) => s.project !== null || s.loose.length > 0);
+export function groupBoard(projects: ProjectRow[], tickets: TicketSummary[]): BoardSection[] {
+  return projects
+    .map((p) => p.name)
+    .sort(byProjectName)
+    .map((project) => {
+      const own = tickets.filter((t) => t.project === project);
+      return {
+        project,
+        active: own.filter((t) => t.statusName !== "Backlog").sort(byStatusThenPriority),
+        backlog: own.filter((t) => t.statusName === "Backlog").sort(byPriorityThenIdentifier),
+        backlogOpen: false,
+      };
+    });
 }
 
 /**
- * The board narrowed by the url filters, after `groupBoard`. A project filter keeps those
- * sections (General never matches one). A status filter keeps those active tickets (any status
- * outside `FILTER_STATUSES` is hidden with it), shows Backlog only if selected, and hides
- * loose sessions, which have no status. A priority filter keeps the tickets with any of those
- * priorities (`none` also takes a ticket with no priority sent), opens Backlog and hides loose
- * sessions, like a label filter. A label filter keeps the tickets carrying any of those
- * labels (by exact name), opens Backlog, and hides loose sessions, which have no labels. `live`
- * keeps the tickets with a live session among `sessions` — this instance's and the peers' (RIC-617:
- * a ticket running on another machine is active too) — and the live loose sessions. `q` matches
- * ticket identifier, title and labels, and loose sessions by what their row shows — ticket, name
- * (`/rename`'s or claude's), project, host — and by id or kind. A section left
- * empty is dropped once a status, label, search or `live` filter narrows the board (it holds no
- * match); with none, an empty project stays, as in `groupBoard`, and so does one a project
- * filter selects.
+ * The tickets narrowed by the url filters, after `groupBoard`. A project filter keeps those
+ * sections. A status filter keeps those active tickets (any status outside `FILTER_STATUSES` is
+ * hidden with it) and shows Backlog only if selected. A priority filter keeps the tickets with any
+ * of those priorities (`none` also takes a ticket with no priority sent), a label filter those
+ * carrying any of those labels (by exact name). `live` keeps the tickets with a live session among
+ * `sessions` — this instance's and the peers' (RIC-617: a ticket running on another machine is
+ * active too). `q` matches identifier, title and labels. Anything looking for a match opens the
+ * Backlog holding one. A section left empty is dropped once a filter other than the project's
+ * narrows the board; with none, an empty project stays, and so does one a project filter selects.
+ * Sessions are never filtered: they are a list of their own (`liveEverywhere`).
  */
 export function filterBoard(sections: BoardSection[], f: BoardFilters, sessions: SessionMeta[]): BoardSection[] {
   const q = f.q.trim().toLowerCase();
@@ -135,27 +96,21 @@ export function filterBoard(sections: BoardSection[], f: BoardFilters, sessions:
     (!hasLabel || t.labels.some((l) => f.labels.includes(l))) &&
     (!f.live || liveTickets.has(t.identifier)) &&
     (q === "" || has(t.identifier) || has(t.title) || t.labels.some(has));
-  const sessionMatches = (s: BoardSession) =>
-    (!f.live || s.state !== "ended") &&
-    (q === "" || [s.ticket ?? "", s.title ?? "", s.project ?? "General", s.host ?? "", s.id, s.kind].some(has));
   const backlogShown = !hasStatus || f.statuses.includes("Backlog");
   const narrowed = hasStatus || hasPriority || hasLabel || f.live || q !== "";
 
   return sections
-    .filter((s) => f.projects.length === 0 || (s.project !== null && f.projects.includes(s.project)))
+    .filter((s) => f.projects.length === 0 || f.projects.includes(s.project))
     .map((s) => {
       const backlog = backlogShown ? s.backlog.filter(ticketMatches) : [];
       return {
         project: s.project,
-        active: s.active.filter(
-          (t) => (!hasStatus || f.statuses.includes(t.statusName)) && ticketMatches(t),
-        ),
+        active: s.active.filter((t) => (!hasStatus || f.statuses.includes(t.statusName)) && ticketMatches(t)),
         backlog,
         backlogOpen: backlog.length > 0 && (f.statuses.includes("Backlog") || hasPriority || hasLabel || f.live || q !== ""),
-        loose: hasStatus || hasPriority || hasLabel ? [] : s.loose.filter(sessionMatches),
       };
     })
-    .filter((s) => !narrowed || s.active.length + s.backlog.length + s.loose.length > 0);
+    .filter((s) => !narrowed || s.active.length + s.backlog.length > 0);
 }
 
 /** The desk's status columns, in workflow order left to right (the list reads the other way: STATUS_ORDER). */
@@ -185,7 +140,6 @@ export function deskColumns(sections: BoardSection[], statusFilter: readonly str
   const known: readonly string[] = DESK_ORDER;
   const column = (status: string, inColumn: (t: TicketSummary) => boolean): DeskColumn => {
     const groups = sections
-      .filter((s): s is BoardSection & { project: string } => s.project !== null)
       .map((s) => ({ project: s.project, tickets: s.active.filter(inColumn) }))
       .filter((g) => g.tickets.length > 0);
     return { status, count: groups.reduce((n, g) => n + g.tickets.length, 0), groups };
@@ -228,21 +182,6 @@ export function railRows(projects: ProjectRow[], tickets: TicketSummary[], sessi
     });
 }
 
-/**
- * The desk's loose sessions from the filtered board (`sections`) — free sessions and ticket ones
- * whose ticket left the board; a ticket's own session shows on its card. `live` in board order of
- * projects (General last), newest first within each, never reordered by state: the strip over the
- * columns. `ended` newest first, for the foot.
- */
-export function deskLoose(sections: BoardSection[]): { live: BoardSession[]; ended: BoardSession[] } {
-  const loose = sections.flatMap((s) => s.loose);
-  const newest = (a: SessionMeta, b: SessionMeta) => b.createdAt - a.createdAt;
-  return {
-    live: byProject(loose.filter((s) => s.state !== "ended").sort(newest)).flatMap((g) => g.sessions),
-    ended: loose.filter((s) => s.state === "ended").sort(newest),
-  };
-}
-
 export interface SessionGroup<T extends SessionMeta = SessionMeta> {
   /** `null` is General: a session with no project. */
   project: string | null;
@@ -250,8 +189,8 @@ export interface SessionGroup<T extends SessionMeta = SessionMeta> {
 }
 
 /**
- * Sessions under their project, as the desk's columns group tickets: projects in board order,
- * General last, each group keeping the order it was given (a Sessions group's own).
+ * Sessions under their project, for the terminal's sidebar: projects in board order, General last,
+ * each group keeping the order it was given.
  */
 export function byProject<T extends SessionMeta>(sessions: T[]): SessionGroup<T>[] {
   const names = [...new Set(sessions.map((s) => s.project).filter((p): p is string => p !== null))].sort(byProjectName);
@@ -285,8 +224,8 @@ export function capActive(active: TicketSummary[], cap: number): { shown: Ticket
   return { shown: active.filter((t) => !hidden.has(t)), more: hidden.size };
 }
 
-/** Whether a section holds nothing to show: no ticket, no loose session. */
-export const isEmptySection = (s: BoardSection): boolean => s.active.length + s.backlog.length + s.loose.length === 0;
+/** Whether a section holds nothing to show. */
+export const isEmptySection = (s: BoardSection): boolean => s.active.length + s.backlog.length === 0;
 
 /**
  * The list's sections split for a phone: those holding something, in board order, and the empty
@@ -330,17 +269,6 @@ export function needsInput(sessions: SessionMeta[]): SessionMeta[] {
 export function clock(ms: number): string {
   const d = new Date(ms);
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
-/**
- * A section's loose sessions split for the list: the live ones on top, the ended ones in a group
- * of their own below (with "Remove all"), each keeping `groupBoard`'s newest-first order.
- */
-export function splitLoose<T extends SessionMeta>(loose: T[]): { live: T[]; ended: T[] } {
-  return {
-    live: loose.filter((s) => s.state !== "ended"),
-    ended: loose.filter((s) => s.state === "ended"),
-  };
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vitest";
+import type { PeerSnapshot, ProjectRow, SessionMeta, TicketSummary } from "@mojito/shared";
+import { looseKey } from "@/lib/board";
+import { closingTail, endedLoose, liveEverywhere, offlineLine, rowMessage, sinceLabel, ticketTitle } from "@/lib/homeSessions";
+
+const session = (id: string, over: Partial<SessionMeta> = {}): SessionMeta => ({
+  id,
+  kind: "claude",
+  project: "Alpha",
+  ticket: null,
+  cwd: "/repos/Alpha",
+  model: "opus",
+  effort: "high",
+  state: "idle",
+  alert: null,
+  createdAt: 1,
+  lastEventAt: 1,
+  title: null,
+  endReason: null,
+  claudeSessionId: null,
+  lastMessage: null,
+  ...over,
+});
+
+const peer = (name: string, over: Partial<PeerSnapshot> = {}): PeerSnapshot => ({
+  name,
+  url: `https://${name}.t.ts.net`,
+  online: true,
+  sessions: [],
+  projects: [],
+  ticketTitles: {},
+  ...over,
+});
+
+const ticket = (identifier: string, project: string | null = "Alpha"): TicketSummary => ({
+  identifier,
+  title: `title ${identifier}`,
+  url: `https://linear.app/x/issue/${identifier}`,
+  statusName: "Todo",
+  statusType: "unstarted",
+  project,
+  labels: [],
+  assignedToMe: false,
+});
+
+const project = (name: string): ProjectRow => ({ name, path: `/repos/${name}`, teamKey: "RIC" });
+
+describe("liveEverywhere", () => {
+  it("lists every live session, newest first across machines, whatever its state", () => {
+    const here = [
+      session("a", { createdAt: 1, state: "needs-input" }),
+      session("b", { createdAt: 3, kind: "ticket", ticket: "RIC-1" }),
+      session("x", { state: "ended", createdAt: 9 }),
+    ];
+    const mac = peer("mac", { sessions: [session("c", { createdAt: 2 })] });
+    const off = peer("box", { online: false, sessions: [session("d", { createdAt: 8 })] });
+    expect(liveEverywhere(here, [mac, off]).map((s) => [s.id, s.host])).toEqual([
+      ["b", undefined],
+      ["c", "mac"],
+      ["a", undefined],
+    ]);
+  });
+
+  it("keeps its order when a session changes state", () => {
+    const at = (state: SessionMeta["state"]) =>
+      liveEverywhere([session("a", { createdAt: 1, state }), session("b", { createdAt: 2 })], []).map((s) => s.id);
+    expect(at("needs-input")).toEqual(at("running"));
+  });
+
+  it("keeps the same id on two machines as two rows", () => {
+    const rows = liveEverywhere([session("mj-mojito-git")], [peer("mac", { sessions: [session("mj-mojito-git")] })]);
+    expect(new Set(rows.map(looseKey)).size).toBe(2);
+  });
+});
+
+describe("closingTail", () => {
+  it("keeps whole sentences from the end", () => {
+    expect(closingTail(`${"Long start ".repeat(20)}ends. Tests pass. Merge it?`, 30)).toBe("Tests pass. Merge it?");
+    expect(closingTail("Short one?")).toBe("Short one?");
+  });
+
+  it("cuts a last sentence that is too long at a word, keeping its end", () => {
+    const tail = closingTail(`${"word ".repeat(60)}end?`, 20);
+    expect(tail).toMatch(/^…(word )+end\?$/);
+    expect(tail.length).toBeLessThanOrEqual(21);
+  });
+
+  it("cuts a single endless word", () => {
+    expect(closingTail("x".repeat(50), 10)).toBe(`…${"x".repeat(10)}`);
+  });
+});
+
+describe("rowMessage", () => {
+  it.each([
+    ["idle", "normal"],
+    ["running", "muted"],
+    ["starting", "muted"],
+  ] as const)("a %s row shows the last message, %s", (state, tone) => {
+    expect(rowMessage(session("a", { state, lastMessage: "Ready?" }))).toEqual({ text: "Ready?", tone });
+  });
+
+  it("a blocked row shows its alert instead", () => {
+    expect(rowMessage(session("a", { state: "needs-input", alert: "Which database?", lastMessage: "Old." }))).toEqual({
+      text: "Which database?",
+      tone: "alert",
+    });
+  });
+
+  it("an older peer's row, or one before its first turn, has none", () => {
+    expect(rowMessage(session("a", { lastMessage: undefined }))).toBeNull();
+    expect(rowMessage(session("a", { lastMessage: null }))).toBeNull();
+  });
+});
+
+describe("sinceLabel", () => {
+  const now = new Date(2026, 11, 15, 10, 0).getTime();
+
+  it("says since when a session waits for the human", () => {
+    const at = new Date(2026, 11, 14, 21, 50).getTime();
+    expect(sinceLabel(session("a", { state: "idle", lastEventAt: at }), now)).toBe("since yesterday 21:50");
+    expect(sinceLabel(session("a", { state: "needs-input", lastEventAt: now }), now)).toBe("since 10:00");
+    expect(sinceLabel(session("a", { state: "idle", lastEventAt: new Date(2026, 11, 13, 9, 5).getTime() }), now)).toBe("since Sun 09:05");
+  });
+
+  it("says nothing of one at work, nor of a shell", () => {
+    expect(sinceLabel(session("a", { state: "running" }), now)).toBeNull();
+    expect(sinceLabel(session("a", { state: "starting" }), now)).toBeNull();
+    expect(sinceLabel(session("a", { kind: "shell", state: "idle" }), now)).toBeNull();
+  });
+});
+
+describe("ticketTitle", () => {
+  const s = { ...session("mj-RIC-1", { kind: "ticket", ticket: "RIC-1" }), host: "mac" };
+
+  it("is this board's title, else the peer's, else empty", () => {
+    const mac = peer("mac", { ticketTitles: { "RIC-1": "From the Mac" } });
+    expect(ticketTitle(s, [ticket("RIC-1")], [mac])).toBe("title RIC-1");
+    expect(ticketTitle(s, [], [mac])).toBe("From the Mac");
+    expect(ticketTitle(s, [], [])).toBe("");
+    expect(ticketTitle(session("a"), [ticket("RIC-1")], [])).toBe("");
+  });
+});
+
+describe("offlineLine", () => {
+  it("names the offline machines", () => {
+    expect(offlineLine([peer("mac"), peer("box", { online: false })])).toBe("box is offline, its sessions are not shown.");
+    expect(offlineLine([peer("a", { online: false }), peer("b", { online: false })])).toBe(
+      "a and b are offline, their sessions are not shown.",
+    );
+    expect(offlineLine([peer("mac")])).toBeNull();
+  });
+});
+
+describe("endedLoose", () => {
+  it("is newest first, without those whose ticket has a card", () => {
+    const sessions = [
+      session("live"),
+      session("old", { state: "ended", createdAt: 1 }),
+      session("new", { state: "ended", createdAt: 5 }),
+      session("mj-RIC-1", { state: "ended", createdAt: 9, kind: "ticket", ticket: "RIC-1" }),
+      session("mj-RIC-2", { state: "ended", createdAt: 3, kind: "ticket", ticket: "RIC-2" }),
+      session("mj-RIC-3", { state: "ended", createdAt: 2, kind: "ticket", ticket: "RIC-3" }),
+    ];
+    // RIC-2 has left the board; RIC-3's project is not mapped, so it has no card.
+    expect(endedLoose(sessions, [ticket("RIC-1"), ticket("RIC-3", "Gone")], [project("Alpha")]).map((s) => s.id)).toEqual([
+      "new",
+      "mj-RIC-2",
+      "mj-RIC-3",
+      "old",
+    ]);
+  });
+});
