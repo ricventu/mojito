@@ -4,14 +4,17 @@ import { isKeyboardOpen, keepSettling, termRootStyle } from "@/lib/terminal/keyb
 interface Band {
   open: boolean;
   rootStyle: CSSProperties | undefined;
+  /** How far below the layout's top the band starts, in px, for what is fixed outside the root. */
+  top: number;
 }
 
 function readBand(): Band {
   const vv = typeof window === "undefined" ? null : window.visualViewport;
-  if (!vv) return { open: false, rootStyle: undefined };
+  if (!vv) return { open: false, rootStyle: undefined, top: 0 };
   return {
     open: isKeyboardOpen({ layoutHeight: window.innerHeight, visualHeight: vv.height }),
     rootStyle: termRootStyle({ height: vv.height, offsetTop: vv.offsetTop }),
+    top: Math.max(0, Math.round(vv.offsetTop)),
   };
 }
 

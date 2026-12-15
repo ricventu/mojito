@@ -51,8 +51,10 @@ describe("surfaces that touch an edge pay for it", () => {
     ["src/components/TopBar.tsx", "var(--sat)"],
     ["src/components/TopBar.tsx", "var(--sar)"],
     ["src/components/TopBar.tsx", "var(--sal)"],
-    // The toasts at the top (the attachment preview) start under the status bar and the header.
-    ["src/App.tsx", "calc(var(--sat) + 4rem)"],
+    // The toasts at the top (the attachment preview) start under the status bar and the header, and
+    // follow the band the iOS keyboard leaves visible, which the terminal publishes.
+    ["src/App.tsx", "calc(var(--band-top, 0px) + var(--sat) + 4rem)"],
+    ["src/components/terminal/TerminalPage.tsx", '"--band-top"'],
     ["src/components/home/PhoneActions.tsx", "var(--sab)"],
     ["src/components/home/Home.tsx", "var(--sab)"],
     ["src/components/home/Home.tsx", "var(--sar)"],

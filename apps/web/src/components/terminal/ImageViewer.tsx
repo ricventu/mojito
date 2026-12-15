@@ -65,13 +65,14 @@ export function ImageViewer({ host, sessionId, source, onClose }: Props) {
         side="bottom"
         showCloseButton={false}
         // Focus goes back where it was, the terminal's own when it was typed in: a dialog with no
-        // trigger would leave it nowhere, and the next keystroke lost.
+        // trigger would leave it nowhere, and the next keystroke lost. Never on a touch screen: iOS
+        // would focus the terminal without its keyboard, and a tap there no longer raise it.
         onOpenAutoFocus={() => {
           back.current = document.activeElement;
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault();
-          if (back.current instanceof HTMLElement) back.current.focus();
+          if (back.current instanceof HTMLElement && window.matchMedia("(pointer: fine)").matches) back.current.focus();
         }}
         className={cn(
           "h-dvh gap-0 pt-[var(--sat)] pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]",

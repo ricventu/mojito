@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Terminal } from "@xterm/xterm";
 import { ArrowLeft, EllipsisVertical, FileText, GitGraph, NotebookPen, PanelLeft, Plus, RotateCcw, SquareTerminal, Trash2 } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
@@ -155,6 +155,13 @@ export function TerminalPage() {
   const openNotes = () => setNotesScope(scope);
   const keep = useKeepNote(hostName, id, openNotes);
 
+  // The toasts are fixed outside this page's root, which follows the visible band: their top follows
+  // it through this (App.tsx), or the keyboard's scroll would leave a preview above the screen.
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--band-top", `${band.top}px`);
+    return () => void document.documentElement.style.removeProperty("--band-top");
+  }, [band.top]);
+
   // The previews on screen go with the terminal they belong to.
   const previews = useRef(new Set<ReturnType<typeof previewHandle>>());
   useEffect(() => {
@@ -182,9 +189,10 @@ export function TerminalPage() {
             <AttachmentPreview
               files={files}
               status={status}
-              // Toasts are drawn above every sheet: left open, it would cover the viewer.
+              // Toasts are drawn above every sheet, and a press on one closes the sheet under it: no
+              // preview stays open with the viewer.
               onOpen={(file) => {
-                preview.close();
+                for (const shown of previews.current) shown.close();
                 setImage({ scope, source: file });
               }}
               onClose={preview.close}

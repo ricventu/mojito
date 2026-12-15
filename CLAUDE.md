@@ -877,6 +877,8 @@ app's state, left in place.
   browser's own files; a tap closes it and opens `ImageViewer` on the `File`): claude's `[Image #1]` never
   says which image it took. sonner takes the id of a dismissed toast for a new one and keeps a custom
   toast's content under `toast.error` with its id: hence `previewHandle`, and an error of its own.
+  Opening the viewer closes every preview (a press on a toast closes the sheet under it), and the toast
+  follows the band the iOS keyboard leaves through `--band-top`, which the page publishes.
   Desktop mouse copy (`copySelection.ts`): a plain drag is **claude's own** selection, which
   it copies with an OSC 52 — reaching the browser only because the pty gateway sets
   `allow-passthrough on` at every attach, and handled by a write-only OSC 52 handler. A

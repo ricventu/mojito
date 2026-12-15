@@ -6,8 +6,11 @@ import { useEvents } from "@/hooks/useEvents";
 import { ApiError } from "@/lib/api";
 import { router } from "@/routes";
 
-/** Where a toast at the top starts (the attachment preview): under the terminal's header. The others stay at the bottom. */
-const TOAST_OFFSET = { top: "calc(var(--sat) + 4rem)" };
+/**
+ * Where a toast at the top starts (the attachment preview): under the terminal's header, inside the
+ * band the iOS keyboard leaves visible (`--band-top`, TerminalPage). The others stay at the bottom.
+ */
+const TOAST_OFFSET = { top: "calc(var(--band-top, 0px) + var(--sat) + 4rem)" };
 
 const queryClient = new QueryClient({
   defaultOptions: {
