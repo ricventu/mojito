@@ -8,6 +8,7 @@ import sessionClaudeId from "./007_session_claude_id";
 import schedules from "./008_schedules";
 import sessionNotes from "./009_session_notes";
 import sessionLastMessage from "./010_session_last_message";
+import sessionBranch from "./011_session_branch";
 
 export interface Migration {
   version: number;
@@ -26,4 +27,5 @@ export const migrations: Migration[] = [
   { version: 8, sql: schedules },
   { version: 9, sql: sessionNotes },
   { version: 10, sql: sessionLastMessage },
+  { version: 11, sql: sessionBranch },
 ];

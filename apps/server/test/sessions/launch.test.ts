@@ -95,6 +95,7 @@ const row = (over: Partial<SessionMeta>): SessionMeta => ({
   endReason: null,
   claudeSessionId: null,
   lastMessage: null,
+  branch: null,
   ...over,
 });
 
@@ -127,6 +128,7 @@ describe("launchTicket", () => {
       endReason: null,
       claudeSessionId: null,
       lastMessage: null,
+      branch: null,
     };
     expect(res).toEqual({ ok: true, session: expected });
     expect(deps.newSession).toHaveBeenCalledTimes(1);
@@ -359,6 +361,7 @@ describe("launchFree", () => {
       endReason: null,
       claudeSessionId: null,
       lastMessage: null,
+      branch: null,
     };
     expect(res).toEqual({ ok: true, session: expected });
     const settingsPath = "/state/hooks/mj-web-a1b2c3.json";
@@ -471,6 +474,7 @@ describe("launchGitResolve", () => {
       endReason: null,
       claudeSessionId: null,
       lastMessage: null,
+      branch: null,
     };
     expect(res).toEqual({ ok: true, session: expected, alreadyOpen: false });
     expect(deps.newSession).toHaveBeenCalledWith(
@@ -527,6 +531,7 @@ describe("launchCommand (Clean)", () => {
       endReason: null,
       claudeSessionId: null,
       lastMessage: null,
+      branch: null,
     };
     expect(res).toEqual({ ok: true, session: expected, alreadyOpen: false });
     expect(deps.newSession).toHaveBeenCalledWith(

@@ -58,7 +58,7 @@ app's state, left in place.
   applied once each, in a transaction) — `.sql` imports break under vitest and `tsx watch`.
   Tables: `projects`, `settings` (key/value JSON), `sessions` (`hidden`, added by 003, was
   dropped by 005 with the sidebar's Hide; `end_reason`, 006; `claude_session_id`, 007; `last_message`,
-  010), `sdk_tasks`. Tickets are never
+  010; `branch`, 011), `sdk_tasks`. Tickets are never
   stored: `tickets/cache.ts` polls Linear every 45 s, scoped to the mapped project names,
   coalesces concurrent refreshes, keeps the last list (`stale`) when Linear fails.
   Each ticket carries Linear's `priority` (RIC-610: 0 none, 1 urgent … 4 low; anything else is
@@ -125,6 +125,13 @@ app's state, left in place.
   first one, from PreToolUse or PermissionRequest), and a generic alert ("claude is waiting for you")
   never replaces it while the session stays blocked: claude follows the question with a
   PermissionRequest and, six seconds later, a permission Notification that say less (2.1.347).
+  **Which worktree it works in** (`worktreeBranch.ts`, `SessionMeta.branch`): a session starts in the
+  project's checkout and moves by itself (`EnterWorktree`, or a plain `cd`), so `cwd` of the row never
+  says where its work is — its Git link once opened on `main`. Every hook's `cwd` follows both (verified
+  on 2.1.347; the transcript's `gitBranch` does not follow a `cd`), a subagent's (`agent_id`) is skipped.
+  The branch is read from git's files, no process per tool call, and **kept once the session is back in
+  the checkout** (most come back) until that worktree is gone; null = only ever in the checkout. It goes
+  with its conversation, as `lastMessage`. Optional: an older peer sends none.
   `startupStall.ts` flips a session still `starting` after 20 s to needs-input (the
   workspace-trust prompt fires no hook).
 - **Why a session ended** (`sessions/ends.ts`, `oom.ts`, migration 006 `sessions.end_reason`,
@@ -593,7 +600,8 @@ app's state, left in place.
   ticket or not, has its chain and Changes. A pick the answer does not carry (gone, or an older peer
   that ignored `branch=` and answered its checkout) is no highlight at all, "No branch <name>"; an
   older peer sends no `branches`, so it shows no menu. Entry points: the picked project's actions,
-  ticket sheet (ticket highlighted), terminal header (absent for General).
+  ticket sheet (ticket highlighted), terminal header (`sessionGitHref`: the ticket's branch, else
+  `?branch=` the session's worktree's; absent for General).
   `gitKeys` lives **outside `qk`** on purpose: `useEvents` invalidates every `qk` value on each
   reconnect, and the graph is a snapshot — rows jumping under the reader is worse than one fetch
   behind. `gcTime: 0`: each entry to the page is a fresh read, never a refetch under the reader.

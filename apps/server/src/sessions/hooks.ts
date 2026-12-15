@@ -4,6 +4,7 @@ import type { EventBus } from "../events/bus";
 import type { TicketCache } from "../tickets/cache";
 import { PREFIX } from "../tmux/tmux";
 import { hookPayload, isHookEvent, isNoiseHook, mapHook, type HookEventName, type HookPayload } from "./hookMap";
+import { worktreeBranch } from "./worktreeBranch";
 
 const TICKET_ID = /^[A-Z][A-Z0-9]*-\d+$/;
 
@@ -27,24 +28,24 @@ export interface HookDeps {
   bus: EventBus;
   tickets: TicketCache;
   now(): number;
+  /** Injectable so the hooks are tested without a repo on disk. */
+  branchAt?: typeof worktreeBranch;
 }
 
 /**
- * The closing message the row should hold after this hook; undefined leaves it as it is. A Stop
- * brings a new one. It goes with its conversation: a `/clear` or a `/resume` of another one drops
- * it, but not Mojito's own Resume (the row is `starting`), which comes back to the same one.
+ * A hook that starts another conversation in the same claude: a `/clear`, or a `/resume` of another
+ * one — not Mojito's own Resume (the row is `starting`), which comes back to the same one.
  */
-function nextMessage(event: HookEventName, payload: HookPayload, before: SessionMeta): string | null | undefined {
-  if (event === "Stop") return payload.lastMessage;
-  if (event !== "SessionStart") return undefined;
-  if (payload.source === "clear") return null;
-  const moved =
+function startsConversation(event: HookEventName, payload: HookPayload, before: SessionMeta): boolean {
+  if (event !== "SessionStart") return false;
+  if (payload.source === "clear") return true;
+  return (
     payload.source === "resume" &&
     before.state !== "starting" &&
     before.claudeSessionId !== null &&
     payload.sessionId !== undefined &&
-    payload.sessionId !== before.claudeSessionId;
-  return moved ? null : undefined;
+    payload.sessionId !== before.claudeSessionId
+  );
 }
 
 /**
@@ -68,9 +69,16 @@ export function handleHook(id: string, event: string, deps: HookDeps, body?: unk
     const next = mapHook(event, before.state, payload, before.alert);
     // A new conversation id (the first hook, a `/clear`) is news too: it is what Resume needs.
     const newId = payload.sessionId !== undefined && payload.sessionId !== before.claudeSessionId;
-    const message = nextMessage(event, payload, before);
+    // What belongs to a conversation goes with it: its closing message (a Stop brings a new one) and
+    // the worktree it worked in.
+    const fresh = startsConversation(event, payload, before);
+    const message = event === "Stop" ? payload.lastMessage : fresh ? null : undefined;
     const newMessage = message !== undefined && message !== before.lastMessage;
-    const changed = next.state !== before.state || next.alert !== before.alert || newId || newMessage;
+    const lastBranch = before.branch ?? null;
+    const kept = fresh ? null : lastBranch;
+    const branch = payload.cwd === undefined ? kept : (deps.branchAt ?? worktreeBranch)(before.cwd, payload.cwd, kept);
+    const newBranch = branch !== lastBranch;
+    const changed = next.state !== before.state || next.alert !== before.alert || newId || newMessage || newBranch;
     const session = deps.sessions.patch(id, {
       state: next.state,
       alert: next.alert,
@@ -78,6 +86,7 @@ export function handleHook(id: string, event: string, deps: HookDeps, body?: unk
       ...(next.endReason ? { endReason: next.endReason } : {}),
       ...(newId ? { claudeSessionId: payload.sessionId } : {}),
       ...(newMessage ? { lastMessage: message } : {}),
+      ...(newBranch ? { branch } : {}),
     });
     if (changed && session) deps.bus.emit({ type: "session.updated", session });
     // The session moves its own ticket in Linear; a finished turn is when that may have happened.

@@ -38,7 +38,7 @@ import { useWaiting } from "@/hooks/useWaiting";
 import { boardHref } from "@/lib/boardReturn";
 import { docsHref } from "@/lib/docs/url";
 import { canResume, endLook } from "@/lib/endReason";
-import { gitHref } from "@/lib/git/url";
+import { sessionGitHref } from "@/lib/git/url";
 import { hostOf } from "@/lib/host";
 import { isKept, visibleNotes } from "@/lib/notes";
 import { othersWaiting } from "@/lib/peers";
@@ -251,8 +251,8 @@ export function TerminalPage() {
     else if (link.kind === "doc") openDoc?.(link.text);
     else setImage({ scope, source: link.text });
   };
-  // The session's project views, carrying the host and the ticket; General has none.
-  const gitTo = session?.project ? gitHref(session.project, { host: hostName, ticket: session.ticket ?? undefined }) : null;
+  // The session's project views, carrying the host and the ticket (Git: or its worktree's branch); General has none.
+  const gitTo = session ? sessionGitHref(session, hostName) : null;
   const docsTo = session?.project ? docsHref(session.project, { host: hostName, ticket: session.ticket }) : null;
   // A peer's ticket is known by its title alone (`ticketTitles`); this instance's by its summary.
   const peerTitle = host.kind === "peer" && session?.ticket ? host.peer.ticketTitles[session.ticket] : undefined;

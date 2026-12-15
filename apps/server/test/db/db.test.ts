@@ -14,7 +14,7 @@ describe("migrate", () => {
     migrate(db);
     migrate(db);
     const rows = db.prepare("SELECT version FROM schema_migrations").all();
-    expect(rows).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }, { version: 6 }, { version: 7 }, { version: 8 }, { version: 9 }, { version: 10 }]);
+    expect(rows).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }, { version: 6 }, { version: 7 }, { version: 8 }, { version: 9 }, { version: 10 }, { version: 11 }]);
   });
   it("drops the brainstorming column and its stored default (v2)", () => {
     const db = openDb(":memory:");
@@ -55,6 +55,7 @@ describe("migrate", () => {
       { version: 8 },
       { version: 9 },
       { version: 10 },
+      { version: 11 },
     ]);
     expect(new SessionsRepo(db).get("mj-RIC-1")).toEqual(session({ state: "idle", lastEventAt: 2, title: null }));
   });
@@ -132,6 +133,7 @@ const session = (over: Partial<SessionMeta> = {}): SessionMeta => ({
   endReason: null,
   claudeSessionId: null,
   lastMessage: null,
+  branch: null,
   ...over,
 });
 
@@ -152,6 +154,15 @@ describe("SessionsRepo", () => {
     expect(repo.patch("mj-RIC-1", { lastMessage: "Done." })?.lastMessage).toBe("Done.");
     expect(repo.patch("mj-RIC-1", { state: "running" })?.lastMessage).toBe("Done.");
     expect(repo.patch("mj-RIC-1", { lastMessage: null })?.lastMessage).toBeNull();
+  });
+
+  it("keeps the worktree's branch through insert, patch and other patches", () => {
+    const repo = new SessionsRepo(openDb(":memory:"));
+    repo.insert(session({ branch: "feat/x" }));
+    expect(repo.get("mj-RIC-1")?.branch).toBe("feat/x");
+    expect(repo.patch("mj-RIC-1", { branch: "feat/y" })?.branch).toBe("feat/y");
+    expect(repo.patch("mj-RIC-1", { state: "running" })?.branch).toBe("feat/y");
+    expect(repo.patch("mj-RIC-1", { branch: null })?.branch).toBeNull();
   });
 
   it("round-trips, including nulls", () => {

@@ -22,6 +22,7 @@ const meta = (over: Partial<SessionMeta> = {}): SessionMeta => ({
   endReason: null,
   claudeSessionId: null,
   lastMessage: null,
+  branch: null,
   ...over,
 });
 
@@ -285,5 +286,34 @@ describe("handleHook", () => {
     expect(() => handleHook("mj-RIC-1", "Stop", deps)).not.toThrow();
     expect(spy).toHaveBeenCalled();
     spy.mockRestore();
+  });
+
+  it("records the branch of the worktree claude reports, and says so once", () => {
+    const { sessions, events, deps } = setup(meta());
+    const branchAt = vi.fn((_checkout: string, cwd: string, last: string | null) => (cwd === "/repo/web/wt" ? "feat/x" : last));
+    handleHook("mj-RIC-1", "PostToolUse", { ...deps, branchAt }, { cwd: "/repo/web/wt" });
+    expect(branchAt).toHaveBeenCalledWith("/repo/web", "/repo/web/wt", null);
+    expect(sessions.get("mj-RIC-1")?.branch).toBe("feat/x");
+    expect(events).toHaveLength(1);
+    handleHook("mj-RIC-1", "PostToolUse", { ...deps, branchAt }, { cwd: "/repo/web" });
+    expect(branchAt).toHaveBeenLastCalledWith("/repo/web", "/repo/web", "feat/x");
+    expect(sessions.get("mj-RIC-1")?.branch).toBe("feat/x");
+    expect(events).toHaveLength(1);
+  });
+
+  it("learns no branch from a subagent's folder or a body with none", () => {
+    const { deps } = setup(meta());
+    const branchAt = vi.fn(() => "feat/x");
+    for (const body of [{ cwd: "/repo/web/wt", agent_id: "a1" }, { cwd: "wt" }, {}, undefined]) {
+      handleHook("mj-RIC-1", "PostToolUse", { ...deps, branchAt }, body);
+    }
+    expect(branchAt).not.toHaveBeenCalled();
+  });
+
+  it("forgets the last worktree with its conversation, unless claude is still in it", () => {
+    const { sessions, deps } = setup(meta({ branch: "feat/x" }));
+    const branchAt = (_checkout: string, _cwd: string, last: string | null) => last;
+    handleHook("mj-RIC-1", "SessionStart", { ...deps, branchAt }, { source: "clear", cwd: "/repo/web" });
+    expect(sessions.get("mj-RIC-1")?.branch).toBeNull();
   });
 });

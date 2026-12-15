@@ -92,6 +92,12 @@ export interface SessionMeta {
    * Stop and after a `/clear`. A peer that predates it sends no field at all.
    */
   lastMessage?: string | null;
+  /**
+   * The branch of the last worktree the session worked in (`sessions/worktreeBranch.ts`), kept once
+   * it is back in the project's checkout; null while it has only been there. What its Git link opens
+   * on. A peer that predates it sends no field at all.
+   */
+  branch?: string | null;
 }
 
 /**

@@ -95,6 +95,7 @@ export async function reconcileSessions(
       endReason: null,
       claudeSessionId: null,
       lastMessage: null,
+      branch: null,
     };
     deps.sessions.insert(session);
     deps.bus.emit({ type: "session.updated", session });

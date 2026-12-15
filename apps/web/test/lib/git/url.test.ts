@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gitHref, parseGitSearch } from "@/lib/git/url";
+import { gitHref, parseGitSearch, sessionGitHref } from "@/lib/git/url";
 
 const parse = (qs: string) => parseGitSearch(new URLSearchParams(qs));
 const NONE = { host: null, ticket: null, branch: null, changes: false, commit: null, file: null, from: null };
@@ -111,5 +111,19 @@ describe("changes", () => {
 
   it("round-trips through gitHref", () => {
     expect(gitHref("Web", { ticket: "RIC-1", changes: true })).toBe("/git/Web?ticket=RIC-1&changes=1");
+  });
+});
+
+describe("sessionGitHref", () => {
+  it("opens on the worktree a session without a ticket worked in", () => {
+    expect(sessionGitHref({ project: "Web", ticket: null, branch: "feat/x" }, null)).toBe("/git/Web?branch=feat%2Fx");
+    expect(sessionGitHref({ project: "Web", ticket: null, branch: "feat/x" }, "mac")).toBe("/git/Web?host=mac&branch=feat%2Fx");
+  });
+
+  it("is the ticket's with one, the checkout with neither (an older peer sends no branch), none in General", () => {
+    expect(sessionGitHref({ project: "Web", ticket: "RIC-1", branch: "feat/x" }, null)).toBe("/git/Web?ticket=RIC-1");
+    expect(sessionGitHref({ project: "Web", ticket: null, branch: null }, null)).toBe("/git/Web");
+    expect(sessionGitHref({ project: "Web", ticket: null }, null)).toBe("/git/Web");
+    expect(sessionGitHref({ project: null, ticket: null, branch: null }, null)).toBeNull();
   });
 });

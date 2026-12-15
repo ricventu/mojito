@@ -21,6 +21,7 @@ const meta = (id: string, state: SessionMeta["state"]): SessionMeta => ({
   endReason: null,
   claudeSessionId: null,
   lastMessage: null,
+  branch: null,
 });
 
 function setup(rows: SessionMeta[], tmux: string[], projects: string[] = []) {
@@ -118,6 +119,7 @@ describe("reconcileSessions", () => {
       endReason: null,
       claudeSessionId: null,
       lastMessage: null,
+      branch: null,
     });
     expect(events).toEqual([
       { type: "session.updated", session: sessions.get("mj-RIC-2") },

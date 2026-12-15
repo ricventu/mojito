@@ -2,7 +2,7 @@
 // the details sheet, `file` (+ `from` for a rename or copy) its diff. This is the one codec, so
 // the page and every entry point agree.
 
-import { isValidBranchName, isValidHash, isValidTicket } from "@mojito/shared";
+import { isValidBranchName, isValidHash, isValidTicket, type SessionMeta } from "@mojito/shared";
 
 export interface GitView {
   /** A peer's name (`?host=`), as written; null is this instance. Resolved by `useHost`. */
@@ -53,4 +53,14 @@ export function gitHref(project: string, view: Partial<GitView> = {}): string {
   }
   const qs = params.toString();
   return `/git/${encodeURIComponent(project)}${qs ? `?${qs}` : ""}`;
+}
+
+/**
+ * A session's Git link: its ticket's branch, else the one of the worktree it worked in, else the
+ * checkout's — where every session starts, so a session without a ticket showed `main` while its
+ * work was in a worktree. Null without a project.
+ */
+export function sessionGitHref(session: Pick<SessionMeta, "project" | "ticket" | "branch">, host: string | null): string | null {
+  if (!session.project) return null;
+  return gitHref(session.project, session.ticket ? { host, ticket: session.ticket } : { host, branch: session.branch ?? null });
 }

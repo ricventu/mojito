@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import type { EndReason, SessionState } from "@mojito/shared";
 import { closingText } from "./closingText";
 import { STALL_ALERT } from "./startupStall";
@@ -54,6 +55,11 @@ export interface HookPayload {
   backgroundAgents?: number;
   /** Every event: claude's id for the conversation (`session_id`), when it is a plain id. */
   sessionId?: string;
+  /**
+   * Every event: the folder claude is in (`cwd`, absolute); it follows `EnterWorktree` and a `cd`.
+   * Absent for a subagent's hook (`agent_id`), which reports the subagent's own folder.
+   */
+  cwd?: string;
   /** Stop: the end of claude's closing message (`last_assistant_message`) as plain text. */
   lastMessage?: string;
   /** PreToolUse and PermissionRequest of AskUserQuestion: the first question asked, as plain text. */
@@ -97,6 +103,7 @@ export function hookPayload(body: unknown): HookPayload {
   const agents = countBackgroundAgents(b.background_tasks);
   if (agents !== undefined) out.backgroundAgents = agents;
   if (typeof b.session_id === "string" && CLAUDE_SESSION_ID.test(b.session_id)) out.sessionId = b.session_id;
+  if (typeof b.cwd === "string" && isAbsolute(b.cwd) && b.agent_id === undefined) out.cwd = b.cwd;
   const closing = typeof b.last_assistant_message === "string" ? closingText(b.last_assistant_message) : null;
   if (closing !== null) out.lastMessage = closing;
   const question = b.tool_name === "AskUserQuestion" ? firstQuestion(b.tool_input) : null;
