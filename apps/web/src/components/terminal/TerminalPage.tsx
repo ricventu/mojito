@@ -267,7 +267,7 @@ export function TerminalPage() {
                 {session.alert}
               </span>
             )}
-            {session && <StateBadge state={session.state} endReason={session.endReason} className="shrink-0" />}
+            {session && <StateBadge session={session} className="shrink-0" />}
             {/* On the ended terminal too, which has no accessory bar: the notes outlive the session. */}
             {host.kind !== "loading" && (
               <Button

@@ -46,7 +46,7 @@ export function sessionCount(groups: SidebarGroup[]): number {
 
 /**
  * A row's two lines: the ticket id and its title from the tickets cache (empty when the
- * ticket is no longer listed), or the session's name (`sessionName`) and the id's hex suffix.
+ * ticket is no longer listed), or the session's name (`sessionName`) alone.
  */
 export function sessionLabel(
   s: SessionMeta,
@@ -55,7 +55,7 @@ export function sessionLabel(
   if (s.kind === "ticket" && s.ticket !== null) {
     return { primary: s.ticket, secondary: tickets.find((t) => t.identifier === s.ticket)?.title ?? "" };
   }
-  return { primary: sessionName(s), secondary: s.id.slice(s.id.lastIndexOf("-") + 1) };
+  return { primary: sessionName(s), secondary: "" };
 }
 
 /**

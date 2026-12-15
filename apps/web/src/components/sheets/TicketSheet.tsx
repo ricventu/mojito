@@ -334,7 +334,7 @@ function LiveSession({ session, onClose }: { session: SessionMeta; onClose: () =
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2 text-sm">
         <span className="text-muted-foreground">Session</span>
-        <StateBadge state={session.state} endReason={session.endReason} />
+        <StateBadge session={session} />
       </div>
       <Button
         onClick={() => {
@@ -362,7 +362,7 @@ function EndedSession({ session, onClose }: { session: SessionMeta; onClose: () 
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2 text-sm">
         <span className="text-muted-foreground">Last session</span>
-        <StateBadge state={session.state} endReason={session.endReason} />
+        <StateBadge session={session} />
       </div>
       <Button variant="outline" disabled={resume.isPending} onClick={() => resume.mutate()}>
         <RotateCcw size={16} /> {resume.isPending ? "Resuming…" : "Resume the last session"}
@@ -377,7 +377,7 @@ function PeerLiveSession({ peer, session, onClose }: { peer: PeerSnapshot; sessi
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2 text-sm">
         <span className="text-muted-foreground">Session on {peer.name}</span>
-        <StateBadge state={session.state} endReason={session.endReason} />
+        <StateBadge session={session} />
       </div>
       <Button asChild>
         <Link to={sessionHref(peer.name, session.id)} onClick={onClose}>

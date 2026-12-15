@@ -1,8 +1,9 @@
-import type { PeerSnapshot, SessionMeta, SessionState, TicketSummary } from "@mojito/shared";
+import type { PeerSnapshot, SessionMeta, TicketSummary } from "@mojito/shared";
 import { docsHref } from "@/lib/docs/url";
 import { gitHref } from "@/lib/git/url";
 import { sessionHref } from "@/lib/host";
 import { sessionLabel } from "@/lib/sidebar";
+import type { Stateful } from "@/lib/sessionState";
 
 export type PaletteAction =
   | { kind: "go"; href: string }
@@ -19,8 +20,8 @@ export interface PaletteItem {
   label: string;
   /** A second, dimmer line: a session's ticket title, project and host. */
   hint: string;
-  /** A session's state, drawn as its dot. */
-  state?: SessionState;
+  /** A session's row: its state is drawn as a dot. */
+  session?: Stateful;
   search: string;
   action: PaletteAction;
 }
@@ -45,15 +46,13 @@ const PAGES = [
 
 function sessionItem(s: SessionMeta, host: string | null, tickets: Input["tickets"]): PaletteItem {
   const { primary, secondary } = sessionLabel(s, tickets);
-  // A ticket's title; never a named session's id suffix, which says nothing here.
-  const title = s.kind === "ticket" ? secondary : "";
-  const hint = [title, s.project ?? "General", host].filter((part) => part !== null && part !== "").join(" · ");
+  const hint = [secondary, s.project ?? "General", host].filter((part) => part !== null && part !== "").join(" · ");
   return {
     id: `session:${host ?? ""}:${s.id}`,
     group: "Sessions",
     label: primary,
     hint,
-    state: s.state,
+    session: s,
     search: `${primary} ${hint}`,
     action: { kind: "go", href: sessionHref(host, s.id) },
   };

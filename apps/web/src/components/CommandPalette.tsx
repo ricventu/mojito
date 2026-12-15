@@ -7,7 +7,7 @@ import { useSessions } from "@/hooks/useSessions";
 import { useTickets } from "@/hooks/useTickets";
 import { byProjectName } from "@/lib/board";
 import { filterPalette, paletteItems, type PaletteItem } from "@/lib/palette";
-import { SESSION_DOT } from "@/lib/sessionDot";
+import { stateLook } from "@/lib/sessionState";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -141,11 +141,11 @@ function PaletteRow(props: {
         onClick={props.onPick}
         className={cn("flex min-h-9 cursor-pointer items-center gap-2.5 rounded-md px-3 py-1.5", active && "bg-accent")}
       >
-        {item.state && (
+        {item.session && (
           <span
             role="img"
-            aria-label={SESSION_DOT[item.state].label}
-            className={cn("size-2 shrink-0 rounded-full", SESSION_DOT[item.state].className)}
+            aria-label={stateLook(item.session).word}
+            className={cn("size-2 shrink-0 rounded-full", stateLook(item.session).dot)}
           />
         )}
         <span className="flex min-w-0 flex-col">

@@ -64,7 +64,7 @@ export function LooseSessionRow({
             <span className="text-xs text-warning">{session.alert}</span>
           )}
         </span>
-        {badge && <StateBadge state={session.state} endReason={session.endReason} host={peered ? (session.host ?? HERE) : null} />}
+        {badge && <StateBadge session={session} host={peered ? (session.host ?? HERE) : null} />}
       </button>
       {ended ? (
         <>

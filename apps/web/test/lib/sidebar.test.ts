@@ -143,10 +143,10 @@ describe("sessionLabel", () => {
     });
   });
 
-  it("a claude session shows the id's hex suffix", () => {
+  it("a session without a ticket has its name alone, never an id", () => {
     expect(sessionLabel(session("mj-mojito-a1b2c3"), tickets)).toEqual({
       primary: "Claude",
-      secondary: "a1b2c3",
+      secondary: "",
     });
   });
 
@@ -168,10 +168,10 @@ describe("sessionName", () => {
 });
 
 describe("sessionLabel: a named session", () => {
-  it("shows its name over the id's hex suffix", () => {
+  it("shows its name", () => {
     expect(sessionLabel(session("mj-mojito-a1b2c3", { title: "pippo-test" }), [])).toEqual({
       primary: "pippo-test",
-      secondary: "a1b2c3",
+      secondary: "",
     });
   });
 

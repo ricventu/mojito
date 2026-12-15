@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { SessionMeta } from "@mojito/shared";
-import { SESSION_DOT } from "@/lib/sessionDot";
+import { stateLook } from "@/lib/sessionState";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -32,12 +32,12 @@ const CURRENT_ROW =
  * in this client, through the relay.
  */
 export function SidebarRow({ session, to, label, current, replace, onPick }: Props) {
-  const dot = SESSION_DOT[session.state];
+  const look = stateLook(session);
   const { primary, secondary } = label;
   const body = (
     <>
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dot.className)} />
-      <span className="sr-only">{dot.label}:</span>
+      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", look.dot)} />
+      <span className="sr-only">{look.word}:</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span
           className={cn(

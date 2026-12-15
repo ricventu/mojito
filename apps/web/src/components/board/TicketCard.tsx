@@ -73,7 +73,7 @@ export function TicketCard({ ticket, session, host = null, selected, showStatus 
         {/* The session's state has one place on every card, top right: scanning a column reads
             one line, however many labels a card carries. */}
         <span className="flex min-w-0 items-center justify-end gap-1.5">
-          {session && <StateBadge state={session.state} endReason={session.endReason} host={host} className="-my-1" />}
+          {session && <StateBadge session={session} host={host} className="-my-1" />}
           {onDone && canMarkDone(ticket.statusName) && (
             <Button
               variant="outline"

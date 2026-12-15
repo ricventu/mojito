@@ -60,7 +60,7 @@ describe("paletteItems", () => {
       "Web · Docs",
     ]);
     expect(items[0]).toMatchObject({ hint: "Fix login · Web", action: { kind: "go", href: "/session/mj-RIC-1" } });
-    expect(items[2]).toMatchObject({ hint: "Web · box", state: "idle", action: { kind: "go", href: "/session/mj-p?host=box" } });
+    expect(items[2]).toMatchObject({ hint: "Web · box", session: { state: "idle" }, action: { kind: "go", href: "/session/mj-p?host=box" } });
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
   });
 });
