@@ -1,6 +1,4 @@
 import { useMemo } from "react";
-import { Plus, SquareTerminal } from "lucide-react";
-import { useNewSession, useNewTicket } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { usePeers } from "@/hooks/usePeers";
 import { useSessions } from "@/hooks/useSessions";
@@ -13,31 +11,27 @@ import { SidebarRow } from "./SidebarRow";
 interface Props {
   /** The session on screen, highlighted. */
   current: CurrentSession;
-  /** Its project, preselected by New ticket and New session. */
-  project: string | null;
   onHide: () => void;
 }
 
 /**
- * The other live sessions beside the open one: a fixed column on the left, only on the terminal
- * page (`TerminalPage`) and only where there is room. By project, each named once whichever
+ * The other live sessions beside the open one: a fixed column on the left under the top bar, only on
+ * the terminal page (`TerminalPage`) and only where there is room. By project, each named once whichever
  * machine runs it; within one, newest first, so no row moves when a session changes state.
  */
-export function SessionSidebar({ current, project, onHide }: Props) {
+export function SessionSidebar({ current, onHide }: Props) {
   const sessions = useSessions().data;
   const tickets = useTickets().data?.tickets ?? [];
   const answer = usePeers().data?.peers;
   const peers = useMemo(() => answer ?? [], [answer]);
   const groups = useMemo(() => byProject(liveEverywhere(sessions ?? [], peers)), [sessions, peers]);
-  const newTicket = useNewTicket();
-  const newSession = useNewSession();
 
   return (
     // `data-sidebar-docked` sets `--dock-width` (index.css), which must stay equal to `w-72`.
     <aside
       data-sidebar-docked
       aria-label="Sessions"
-      className="fixed inset-y-0 left-0 z-20 flex w-72 flex-col border-r bg-background pt-[var(--sat)] pb-[var(--sab)] pl-[var(--sal)]"
+      className="fixed top-[var(--top-bar)] bottom-0 left-0 z-20 flex w-72 flex-col border-r bg-background pb-[var(--sab)] pl-[var(--sal)]"
     >
       <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">Sessions</h2>
@@ -63,14 +57,6 @@ export function SessionSidebar({ current, project, onHide }: Props) {
           </section>
         ))}
       </nav>
-      <div className="flex gap-2 border-t px-3 py-2">
-        <Button size="sm" className="flex-1" onClick={() => newTicket(project)}>
-          <Plus size={14} /> New ticket
-        </Button>
-        <Button variant="outline" size="sm" className="flex-1" onClick={() => newSession(project, current.host)}>
-          <SquareTerminal size={14} /> New session
-        </Button>
-      </div>
     </aside>
   );
 }

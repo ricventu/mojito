@@ -7,10 +7,10 @@ import { ApiError } from "@/lib/api";
 import { router } from "@/routes";
 
 /**
- * Where a toast at the top starts (the attachment preview): under the terminal's header, inside the
- * band the iOS keyboard leaves visible (`--band-top`, TerminalPage). The others stay at the bottom.
+ * Where a toast at the top starts (the attachment preview): under the top bar, where there is one,
+ * and the terminal's header, inside the band the iOS keyboard leaves visible (`--band-top`, TerminalPage). The others stay at the bottom.
  */
-const TOAST_OFFSET = { top: "calc(var(--band-top, 0px) + var(--sat) + 4rem)" };
+const TOAST_OFFSET = { top: "calc(var(--band-top, 0px) + var(--top-bar, var(--sat)) + 4rem)" };
 
 const queryClient = new QueryClient({
   defaultOptions: {

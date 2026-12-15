@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
 import { StateBadge } from "@/components/StateBadge";
 import { useNewSession, useNewTicket } from "@/components/AppShell";
+import { TopBar } from "@/components/TopBar";
 import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { AccessoryBar } from "@/components/terminal/AccessoryBar";
 import { AttachmentPreview } from "@/components/terminal/AttachmentPreview";
@@ -96,8 +97,10 @@ function Identity({
 
 /**
  * `/session/:id`: the header and the terminal. The fixed root is pinned to the visible
- * band (`useKeyboardOpen`) and pays the top safe-area inset itself — not the header, which
- * unmounts while the keyboard is up and would take the terminal back under the clock.
+ * band (`useKeyboardOpen`) and pays what is above the header itself, as padding: the top bar's height
+ * (`--top-bar`, published before xterm is built, so the pty is sized once), or the top safe-area inset
+ * without one — not the header, which unmounts while the keyboard is up and would take the terminal
+ * back under the clock.
  */
 export function TerminalPage() {
   const { id = "" } = useParams();
@@ -105,8 +108,10 @@ export function TerminalPage() {
   const tickets = useTickets();
   const band = useKeyboardOpen();
   const sidebar = useSidebar();
-  // Never beside the iOS keyboard, which leaves the terminal little enough.
-  const docked = sidebar.wide && sidebar.visible && !band.open;
+  // The top bar and the sidebar, where there is room: never with the iOS keyboard up, which leaves
+  // the terminal little enough. Narrower, the header has Home and the two New actions itself.
+  const topBar = sidebar.wide && !band.open;
+  const docked = topBar && sidebar.visible;
   const navigate = useNavigate();
   const host = useHost();
   const newTicket = useNewTicket();
@@ -114,7 +119,7 @@ export function TerminalPage() {
   // The peer's name; null for this instance and for a host not resolved yet (nothing uses it then).
   const hostName = hostOf(host);
   const peers = usePeers().data?.peers ?? [];
-  // Another session asking for the human shows in the sidebar; without it, Home carries a dot.
+  // Another session asking for the human shows in the top bar; without it, Home carries a dot.
   const elsewhere = othersWaiting(useWaiting(), { host: hostName, id }).length;
   // Keyed by host and id: the route reuses this component when one terminal links to another,
   // and two machines can hold the same id (`mj-RIC-49`).
@@ -279,10 +284,11 @@ export function TerminalPage() {
     // keyboard up, whose top edge is then the band's bottom. It starts after the docked sidebar:
     // TerminalView's ResizeObserver re-fits once as that is hidden or shown.
     <>
-      {docked && <SessionSidebar current={{ host: hostName, id }} project={docsProject} onHide={sidebar.hide} />}
+      {topBar && <TopBar homeHref={boardHref()} session={{ host: hostName, id }} project={docsProject} host={hostName} />}
+      {docked && <SessionSidebar current={{ host: hostName, id }} onHide={sidebar.hide} />}
       <div
         className={cn(
-          "fixed top-0 right-0 left-[var(--dock-width)] flex h-dvh flex-row overscroll-none bg-background pt-[var(--sat)] pr-[var(--sar)] pl-[var(--sal)]",
+          "fixed top-0 right-0 left-[var(--dock-width)] flex h-dvh flex-row overscroll-none bg-background pt-[var(--top-bar,var(--sat))] pr-[var(--sar)] pl-[var(--sal)]",
           !band.open && (gone ? "pb-[var(--sab)]" : "pb-[var(--sab)] pointer-coarse:pb-0"),
         )}
         style={band.rootStyle}
@@ -296,16 +302,18 @@ export function TerminalPage() {
                   <PanelLeft size={16} /> Sessions
                 </Button>
               )}
-              <Button asChild variant="ghost" size="sm" className="relative shrink-0">
-                <Link to={boardHref()}>
-                  <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Home</span>
-                  {!docked && elsewhere > 0 && (
-                    <span className="absolute top-1 right-1 size-2 rounded-full bg-attention">
-                      <span className="sr-only">, another session needs you</span>
-                    </span>
-                  )}
-                </Link>
-              </Button>
+              {!sidebar.wide && (
+                <Button asChild variant="ghost" size="sm" className="relative shrink-0">
+                  <Link to={boardHref()}>
+                    <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Home</span>
+                    {elsewhere > 0 && (
+                      <span className="absolute top-1 right-1 size-2 rounded-full bg-attention">
+                        <span className="sr-only">, another session needs you</span>
+                      </span>
+                    )}
+                  </Link>
+                </Button>
+              )}
               <div className="flex min-w-0 flex-1 flex-col">
                 {session ? (
                   <Identity session={session} ticket={ticket} />
@@ -356,20 +364,10 @@ export function TerminalPage() {
                   </Link>
                 </Button>
               )}
-              {/* At the sidebar's foot while it is shown. A ticket is created on this instance; a session
-                  starts on this one's host and project, both still changeable in its sheet. */}
-              {sidebar.wide && !sidebar.visible && (
-                <>
-                  <Button size="sm" className="shrink-0" onClick={() => newTicket(session?.project)}>
-                    <Plus size={14} /> New ticket
-                  </Button>
-                  <Button variant="outline" size="sm" className="shrink-0" onClick={() => newSession(session?.project, hostName)}>
-                    <SquareTerminal size={14} /> New session
-                  </Button>
-                </>
-              )}
-              {/* Below `lg` the rest is one menu: a phone header with all of it ran past its right edge
-                  (RIC-642). Notes stays a button there, its count worth a glance. */}
+              {/* Below `lg`, without the top bar, the rest is one menu: a phone header with all of it ran
+                  past its right edge (RIC-642). Notes stays a button there, its count worth a glance.
+                  A ticket is created on this instance; a session starts on this one's host and
+                  project, both still changeable in its sheet. */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon-sm" className="shrink-0 lg:hidden" aria-label="More">

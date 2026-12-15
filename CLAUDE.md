@@ -570,7 +570,7 @@ app's state, left in place.
   (`commandRunPath` through `hostApi`; the session into `qk.sessions`/`qk.peers`, toast
   "Started"/"is already open" naming a peer, then its terminal; a 409 with `sessionId` offers
   Open; an older peer's catch-all 404 reads "runs an older Mojito", `commandRunError`).
-- **The top bar** (`TopBar`) starts every page but the terminal: "Mojito" — with peers this machine's
+- **The top bar** (`TopBar`) starts every page, the terminal from 1024px only (see there): "Mojito" — with peers this machine's
   name too, a menu of the others, each a plain link to its own client (`peerHref`, `?token=` handoff, the
   **same tab**, so Back returns; in an installed web app another origin is out of scope, so the platform
   may open the browser; not ours to fix) — the pages by name (`lib/pages.ts`), the amber "N waiting" pill
@@ -684,8 +684,8 @@ app's state, left in place.
   first, only immutable keys, so rows never jump when a state changes: dot, name (a ticket: id, its title
   under it) in full, never cut, machine (with peers). Working and Your turn are the dot alone
   (`dotSaysState`, by the human's request: the words took the name's room); Needs you, Starting and
-  Shell keep their word, on the machine's line so that a state never re-wraps the name. New ticket and New session at its foot, on the open
-  session's project and host. Hide closes it and the header gains Sessions and the two New actions; the
+  Shell keep their word, on the machine's line so that a state never re-wraps the name. It starts
+  under the top bar (`--top-bar`), which has New ticket and New session. Hide closes it and the header gains Sessions; the
   choice is this browser's (`localStorage` `mojito-sidebar-pinned`, the old pin's key: `"0"` hidden,
   anything else — absent included — shown), read in the `useState` initialiser so the first render is the
   final layout and the pty is not resized twice. No overlay, no pin: narrower, Home is the list. Rows are
@@ -707,7 +707,7 @@ app's state, left in place.
   through the top bar's "Mojito" menu. The tickets stay local. What waits is counted everywhere
   (`waitingEverywhere`, `useWaiting`: this instance's and online peers' needs-input sessions, the longest
   waiting first): the top bar's pill, the tab title (`(N) <self> · Mojito`), the amber dot on the
-  terminal's Home button (`othersWaiting`, while the sidebar is not there to show it), and `AppShell`'s polite
+  terminal's Home button (`othersWaiting`, below 1024px, where that page has no bar), and `AppShell`'s polite
   live region, which announces each session that starts waiting ("RIC-12 on mac needs you"), never
   those already waiting at load. The ticket sheet's "Run on"
   (`launchHosts`: this instance, then online peers mapping the ticket's project) shows only with
@@ -866,7 +866,12 @@ app's state, left in place.
   "Skip to content" link is the first Tab stop, focusing the page's `main`.
 - The filter's overlay sheet draws its own ✕ (`showCloseButton={false}`): shadcn's
   built-in one is absolutely positioned and ignores the safe-area insets.
-- Terminal (`components/terminal`, `lib/terminal`): its header, with no top bar, is Home, the title over
+- Terminal (`components/terminal`, `lib/terminal`): from 1024px, and never with the iOS keyboard
+  up, it starts with the top bar (spec `2026-12-15-terminal-top-bar-design.md`): its Home keeps the last
+  filters (`homeHref`), its pill leaves out the session on screen and replaces the entry (`session`), and
+  the fixed root pays `--top-bar` as padding, published before xterm is built, so the pty is sized once.
+  Below 1024px a second bar would cost a phone's terminal too much: the header has Home and the New
+  actions itself. The header is (there only) Home, the title over
   "project, machine" (and from `xl` the question it is blocked on), the state, then Notes with its count,
   Git graph and Docs by name; below `lg` those two and both New actions are one More menu (RIC-642: all as
   buttons, a phone's header ran past its right edge) and the state sits under the title. `syncGeometry`

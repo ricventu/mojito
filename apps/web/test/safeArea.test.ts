@@ -47,22 +47,21 @@ describe("safe-area tokens", () => {
 
 describe("surfaces that touch an edge pay for it", () => {
   it.each([
-    // The bar every page but the terminal starts with; the pages pay the other edges themselves.
+    // The bar every page starts with (the terminal from `lg`); the pages pay the other edges themselves.
     ["src/components/TopBar.tsx", "var(--sat)"],
     ["src/components/TopBar.tsx", "var(--sar)"],
     ["src/components/TopBar.tsx", "var(--sal)"],
-    // The toasts at the top (the attachment preview) start under the status bar and the header, and
+    // The toasts at the top (the attachment preview) start under the top bar (or the status bar) and the header, and
     // follow the band the iOS keyboard leaves visible, which the terminal publishes.
-    ["src/App.tsx", "calc(var(--band-top, 0px) + var(--sat) + 4rem)"],
+    ["src/App.tsx", "calc(var(--band-top, 0px) + var(--top-bar, var(--sat)) + 4rem)"],
     ["src/components/terminal/TerminalPage.tsx", '"--band-top"'],
     ["src/components/home/PhoneActions.tsx", "var(--sab)"],
     ["src/components/home/Home.tsx", "var(--sab)"],
     ["src/components/home/Home.tsx", "var(--sar)"],
     ["src/components/home/Home.tsx", "var(--sal)"],
-    ["src/components/terminal/TerminalPage.tsx", "var(--sat)"],
+    ["src/components/terminal/TerminalPage.tsx", "pt-[var(--top-bar,var(--sat))]"],
     ["src/components/terminal/AccessoryBar.tsx", "var(--sab)"],
     ["src/components/settings/SettingsPage.tsx", "var(--sab)"],
-    ["src/components/sidebar/SessionSidebar.tsx", "var(--sat)"],
     ["src/components/sidebar/SessionSidebar.tsx", "var(--sal)"],
     ["src/components/sidebar/SessionSidebar.tsx", "var(--sab)"],
     ["src/components/git/GitGraphPage.tsx", "var(--sab)"],
@@ -98,11 +97,16 @@ describe("surfaces that touch an edge pay for it", () => {
     expect(code(file)).not.toContain("var(--sat)");
   });
 
-  // The terminal's docked sidebar is a fixed column: it touches the top, left and bottom edges
+  // The terminal's docked sidebar is a fixed column: it touches the left and bottom edges
   // itself, and the terminal starts after it (`--dock-width`).
-  it.each(["var(--sat)", "var(--sal)", "var(--sab)"])("the docked sidebar spends %s", (token) => {
-    const docked = code("src/components/sidebar/SessionSidebar.tsx").match(/<aside[^>]*className="([^"]*)"/);
-    expect(docked?.[1]).toContain(`[${token}]`);
+  const docked = code("src/components/sidebar/SessionSidebar.tsx").match(/<aside[^>]*className="([^"]*)"/)?.[1];
+  it.each(["var(--sal)", "var(--sab)"])("the docked sidebar spends %s", (token) => {
+    expect(docked).toContain(`[${token}]`);
+  });
+
+  it("the docked sidebar starts under the top bar, which pays the status bar", () => {
+    expect(docked).toContain("top-[var(--top-bar)]");
+    expect(docked).not.toContain("--sat");
   });
 
   it("the terminal starts after the docked sidebar, and no other page knows it", () => {

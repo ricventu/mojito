@@ -17,4 +17,15 @@ describe("the top bar over a session", () => {
   it("sends Home where the page says", () => {
     expect(code("src/components/TopBar.tsx")).toMatch(/page\.id === "home" \? homeHref : page\.href/);
   });
+
+  it("the terminal shows it from the sidebar's width, never with the keyboard up", () => {
+    const page = code("src/components/terminal/TerminalPage.tsx");
+    expect(page).toContain("const topBar = sidebar.wide && !band.open;");
+    expect(page).toContain("const docked = topBar && sidebar.visible;");
+    expect(page).toMatch(/\{topBar && \(?\s*<TopBar/);
+  });
+
+  it("New ticket and New session are the bar's, not the sidebar's", () => {
+    expect(code("src/components/sidebar/SessionSidebar.tsx")).not.toMatch(/useNewTicket|useNewSession/);
+  });
 });
