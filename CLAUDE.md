@@ -873,6 +873,10 @@ app's state, left in place.
   the holder, ahead of xterm), a drop, the accessory bar's picker (exact image types, so iOS
   hands HEIC over as JPEG), or a paste/drop on the composer's field (a phone's only Paste;
   RIC-644: the draft stays, the path never enters it) — uploaded, then the paths pasted into claude.
+  Meanwhile, and for 6 s after, a toast at the top shows their thumbnails (`AttachmentPreview`, from the
+  browser's own files; a tap closes it and opens `ImageViewer` on the `File`): claude's `[Image #1]` never
+  says which image it took. sonner takes the id of a dismissed toast for a new one and keeps a custom
+  toast's content under `toast.error` with its id: hence `previewHandle`, and an error of its own.
   Desktop mouse copy (`copySelection.ts`): a plain drag is **claude's own** selection, which
   it copies with an OSC 52 — reaching the browser only because the pty gateway sets
   `allow-passthrough on` at every attach, and handled by a write-only OSC 52 handler. A

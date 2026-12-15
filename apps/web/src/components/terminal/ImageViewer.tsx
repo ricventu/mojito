@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2, X } from "lucide-react";
 import { CENTRED_ON_WIDE_CLASS } from "@/components/sheets/styles";
 import { Button } from "@/components/ui/button";
@@ -11,29 +11,39 @@ interface Props {
   /** The peer the session lives on; null is this instance. */
   host: string | null;
   sessionId: string;
-  /** The path as claude printed it: the server reads it from the session's directory. */
-  path: string;
+  /**
+   * A path as claude printed it, which the server reads from the session's directory, or a file this
+   * browser is attaching, shown from its own bytes.
+   */
+  source: string | File;
   onClose(): void;
 }
 
 type Loaded = { url: string } | { error: string } | null;
 
 /**
- * An image path tapped in the terminal, over it rather than on a page of its own: the pty stays
+ * An image path tapped in the terminal, or a just attached image, over it rather than on a page of its own: the pty stays
  * attached and its size untouched. Full screen on a phone, a centred frame wider up. Fetched
  * with the token header and shown from an object URL, so the token never sits in a link. A tap
  * on the image flips between fitting the window and its actual size, scrolled.
  */
-export function ImageViewer({ host, sessionId, path, onClose }: Props) {
+export function ImageViewer({ host, sessionId, source, onClose }: Props) {
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [actualSize, setActualSize] = useState(false);
+  const back = useRef<Element | null>(null);
+  const path = typeof source === "string" ? source : source.name;
   const name = path.split("/").pop() ?? path;
 
-  // The parent keys this component by path, so one load per mount; the URL dies with it.
+  // The parent keys this component by its source, so one load per mount; the URL dies with it.
   useEffect(() => {
     let live = true;
     let url: string | null = null;
-    apiBlob(hostApi(host, `/api/sessions/${encodeURIComponent(sessionId)}/image?path=${encodeURIComponent(path)}`)).then(
+    if (typeof source !== "string") {
+      const made = URL.createObjectURL(source);
+      setLoaded({ url: made });
+      return () => URL.revokeObjectURL(made);
+    }
+    apiBlob(hostApi(host, `/api/sessions/${encodeURIComponent(sessionId)}/image?path=${encodeURIComponent(source)}`)).then(
       (blob) => {
         if (!live) return;
         url = URL.createObjectURL(blob);
@@ -45,7 +55,7 @@ export function ImageViewer({ host, sessionId, path, onClose }: Props) {
       live = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [host, sessionId, path]);
+  }, [host, sessionId, source]);
 
   const url = loaded && "url" in loaded ? loaded.url : null;
 
@@ -54,6 +64,15 @@ export function ImageViewer({ host, sessionId, path, onClose }: Props) {
       <SheetContent
         side="bottom"
         showCloseButton={false}
+        // Focus goes back where it was, the terminal's own when it was typed in: a dialog with no
+        // trigger would leave it nowhere, and the next keystroke lost.
+        onOpenAutoFocus={() => {
+          back.current = document.activeElement;
+        }}
+        onCloseAutoFocus={(e) => {
+          e.preventDefault();
+          if (back.current instanceof HTMLElement) back.current.focus();
+        }}
         className={cn(
           "h-dvh gap-0 pt-[var(--sat)] pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]",
           CENTRED_ON_WIDE_CLASS,
@@ -89,6 +108,7 @@ export function ImageViewer({ host, sessionId, path, onClose }: Props) {
               src={url}
               alt={name}
               onClick={() => setActualSize(!actualSize)}
+              onError={() => setLoaded({ error: "Could not show the image" })}
               className={cn(
                 "m-auto",
                 actualSize

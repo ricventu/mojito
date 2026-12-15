@@ -6,6 +6,9 @@ import { useEvents } from "@/hooks/useEvents";
 import { ApiError } from "@/lib/api";
 import { router } from "@/routes";
 
+/** Where a toast at the top starts (the attachment preview): under the terminal's header. The others stay at the bottom. */
+const TOAST_OFFSET = { top: "calc(var(--sat) + 4rem)" };
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -31,7 +34,7 @@ export function App() {
           box's colour (ios-pwa-top-blur). Every page, the token gate too; 0 tall without an inset.
           Under the modal overlays (z-50), which dim it with the page. */}
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[var(--sat)] bg-background" />
-      <Toaster />
+      <Toaster offset={TOAST_OFFSET} mobileOffset={TOAST_OFFSET} />
     </QueryClientProvider>
   );
 }

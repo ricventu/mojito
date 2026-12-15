@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Terminal } from "@xterm/xterm";
 import { ArrowLeft, EllipsisVertical, FileText, GitGraph, NotebookPen, PanelLeft, Plus, RotateCcw, SquareTerminal, Trash2 } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
@@ -8,6 +8,7 @@ import { StateBadge } from "@/components/StateBadge";
 import { useNewSession, useNewTicket } from "@/components/AppShell";
 import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { AccessoryBar } from "@/components/terminal/AccessoryBar";
+import { AttachmentPreview } from "@/components/terminal/AttachmentPreview";
 import { Composer } from "@/components/terminal/Composer";
 import { copyWithToast } from "@/components/terminal/copyWithToast";
 import { CopyBuffer } from "@/components/terminal/CopyBuffer";
@@ -43,9 +44,12 @@ import { othersWaiting } from "@/lib/peers";
 import { exitAction, pageSession } from "@/lib/peerSession";
 import { sessionName } from "@/lib/sidebar";
 import { safeHref } from "@/lib/url";
-import { attachFiles, uploadAttachments } from "@/lib/terminal/attachments";
+import { attachFiles, previewHandle, uploadAttachments } from "@/lib/terminal/attachments";
 import type { PickedLink } from "@/lib/terminal/links";
 import { cn } from "@/lib/utils";
+
+/** Names each attachment's toast; never repeated, as sonner remembers the ids it dismissed. */
+let attachmentCount = 0;
 
 /**
  * Who the session is: the ticket (id, live status and title) or its name, in whatever width the
@@ -130,9 +134,10 @@ export function TerminalPage() {
   const [panelState, setPanel] = useState<{ scope: string; kind: "compose" | "copy" } | null>(null);
   const panel = panelState?.scope === scope ? panelState.kind : null;
   const togglePanel = (kind: "compose" | "copy") => setPanel(panel === kind ? null : { scope, kind });
-  // An image path tapped in the output, shown over the terminal. Keyed by scope, as the panels.
-  const [imageState, setImage] = useState<{ scope: string; path: string } | null>(null);
-  const image = imageState?.scope === scope ? imageState.path : null;
+  // An image path tapped in the output, or a file just attached, shown over the terminal. Keyed by
+  // scope, as the panels.
+  const [imageState, setImage] = useState<{ scope: string; source: string | File } | null>(null);
+  const image = imageState?.scope === scope ? imageState.source : null;
   // The link last clicked or tapped in the output, and whether its menu is open. Kept once closed,
   // so Keep and Open do not change under the menu while it animates out. Keyed by scope too.
   const [pickedState, setPicked] = useState<{ scope: string; link: PickedLink; open: boolean } | null>(null);
@@ -150,14 +155,62 @@ export function TerminalPage() {
   const openNotes = () => setNotesScope(scope);
   const keep = useKeepNote(hostName, id, openNotes);
 
+  // The previews on screen go with the terminal they belong to.
+  const previews = useRef(new Set<ReturnType<typeof previewHandle>>());
+  useEffect(() => {
+    const open = previews.current;
+    return () => {
+      for (const preview of open) preview.close();
+      open.clear();
+    };
+  }, [scope]);
+
   // Files pasted or dropped on the terminal, or picked from the accessory bar: uploaded, then
-  // their paths pasted into claude (attachments.ts). The path at its prompt is the success.
+  // their paths pasted into claude (attachments.ts). A toast shows what they are meanwhile, and for
+  // a moment after: claude's `[Image #1]` does not say which image it took.
   const attach = (files: File[]) => {
     if (!term || files.length === 0) return;
-    const toastId = toast.loading(files.length === 1 ? "Uploading file…" : `Uploading ${files.length} files…`);
-    void attachFiles(files, { upload: (fs) => uploadAttachments(hostName, id, fs), paste: (text) => term.paste(text) }).then((r) => {
-      if (r.ok) toast.dismiss(toastId);
-      else toast.error(r.error, { id: toastId });
+    const toastId = `attachment-${++attachmentCount}`;
+    const gone = () => {
+      preview.closed();
+      previews.current.delete(preview);
+    };
+    const preview = previewHandle({
+      show: (status) =>
+        toast.custom(
+          () => (
+            <AttachmentPreview
+              files={files}
+              status={status}
+              // Toasts are drawn above every sheet: left open, it would cover the viewer.
+              onOpen={(file) => {
+                preview.close();
+                setImage({ scope, source: file });
+              }}
+              onClose={preview.close}
+            />
+          ),
+          {
+            id: toastId,
+            position: "top-center",
+            duration: status === "uploading" ? Infinity : 6000,
+            onDismiss: gone,
+            onAutoClose: gone,
+          },
+        ),
+      dismiss: () => toast.dismiss(toastId),
+    });
+    previews.current.add(preview);
+    void attachFiles(files, {
+      upload: (fs) => uploadAttachments(hostName, id, fs),
+      paste: (text) => term.paste(text),
+      onStatus: preview.status,
+    }).then((r) => {
+      if (r.ok) return;
+      // A toast of its own: under the preview's id, sonner would keep drawing the preview.
+      preview.close();
+      previews.current.delete(preview);
+      toast.error(r.error);
     });
   };
 
@@ -182,7 +235,7 @@ export function TerminalPage() {
   const openLink = (link: PickedLink) => {
     if (link.kind === "url") window.open(link.text, "_blank", "noopener,noreferrer");
     else if (link.kind === "doc") openDoc?.(link.text);
-    else setImage({ scope, path: link.text });
+    else setImage({ scope, source: link.text });
   };
   // The session's project views, carrying the host and the ticket; General has none.
   const gitTo = session?.project ? gitHref(session.project, { host: hostName, ticket: session.ticket ?? undefined }) : null;
@@ -429,11 +482,17 @@ export function TerminalPage() {
               onOpenChange={(open) => setNotesScope(open ? scope : null)}
               offline={!notesReachable}
               openDoc={openDoc}
-              openImage={(path) => setImage({ scope, path })}
+              openImage={(path) => setImage({ scope, source: path })}
             />
           )}
           {image && (
-            <ImageViewer key={image} host={hostName} sessionId={id} path={image} onClose={() => setImage(null)} />
+            <ImageViewer
+              key={typeof image === "string" ? image : image.name}
+              host={hostName}
+              sessionId={id}
+              source={image}
+              onClose={() => setImage(null)}
+            />
           )}
         </main>
       </div>
