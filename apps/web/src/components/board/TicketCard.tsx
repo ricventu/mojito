@@ -15,10 +15,8 @@ import { cn } from "@/lib/utils";
 interface Props {
   ticket: TicketSummary;
   session: SessionMeta | null;
-  /** Where `session` runs, named once there are peers (`cardSession`); null names nothing. */
-  host?: string | null;
   selected?: boolean;
-  /** Off in a kanban column, whose heading already says it. */
+  /** Off in a status column, whose heading already says it. */
   showStatus?: boolean;
   onOpen: (ticket: TicketSummary) => void;
   /** The quick Done, offered on an In Review card. */
@@ -30,7 +28,7 @@ interface Props {
  * element's children are presentational to assistive tech, so a link inside it could not
  * be reached on its own. Done sits beside it for the same reason.
  */
-export function TicketCard({ ticket, session, host = null, selected, showStatus = true, onOpen, onDone }: Props) {
+export function TicketCard({ ticket, session, selected, showStatus = true, onOpen, onDone }: Props) {
   const open = () => onOpen(ticket);
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -73,7 +71,7 @@ export function TicketCard({ ticket, session, host = null, selected, showStatus 
         {/* The session's state has one place on every card, top right: scanning a column reads
             one line, however many labels a card carries. */}
         <span className="flex min-w-0 items-center justify-end gap-1.5">
-          {session && <StateBadge session={session} host={host} className="-my-1" />}
+          {session && <StateBadge session={session} className="-my-1" />}
           {onDone && canMarkDone(ticket.statusName) && (
             <Button
               variant="outline"

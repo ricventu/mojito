@@ -13,15 +13,14 @@ interface Props {
   onDone: (ticket: TicketSummary) => void;
 }
 
-/** A ticket card with its session wherever it runs, and the host to name (RIC-617): the list's and the desk's. */
+/** A ticket card with its session wherever it runs (RIC-617). */
 export function BoardTicketCard({ ticket, sessions, selected, showStatus = true, onOpen, onDone }: Props) {
   const peers = usePeers().data?.peers ?? [];
-  const shown = cardSession(sessionForTicket(sessions, ticket.identifier), peers, ticket.identifier);
+  const session = cardSession(sessionForTicket(sessions, ticket.identifier), peers, ticket.identifier);
   return (
     <TicketCard
       ticket={ticket}
-      session={shown?.session ?? null}
-      host={shown?.host ?? null}
+      session={session}
       selected={selected}
       showStatus={showStatus}
       onOpen={onOpen}

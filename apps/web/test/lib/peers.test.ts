@@ -154,28 +154,18 @@ describe("cardSession", () => {
   const remote = ticket("mj-RIC-7", "needs-input");
   const mac = peer("mac", ["Web"], { sessions: [remote] });
 
-  it('prefers this instance\'s live session, naming it "here" once there are peers', () => {
-    expect(cardSession(local, [mac], "RIC-7")).toEqual({ session: local, host: "here" });
+  it("prefers this instance's live session", () => {
+    expect(cardSession(local, [mac], "RIC-7")).toBe(local);
+    expect(cardSession(local, [], "RIC-7")).toBe(local);
   });
 
   it("shows a peer's live session over an ended one here", () => {
-    expect(cardSession(ended, [mac], "RIC-7")).toEqual({ session: remote, host: "mac" });
-    expect(cardSession(null, [mac], "RIC-7")).toEqual({ session: remote, host: "mac" });
+    expect(cardSession(ended, [mac], "RIC-7")).toBe(remote);
+    expect(cardSession(null, [mac], "RIC-7")).toBe(remote);
   });
 
-  it("falls back to the ended session here", () => {
-    expect(cardSession(ended, [peer("mac", [])], "RIC-7")).toEqual({ session: ended, host: "here" });
-  });
-
-  it("names no host without peers", () => {
-    expect(cardSession(local, [], "RIC-7")).toEqual({ session: local, host: null });
-  });
-
-  it("names this instance with only offline peers", () => {
-    expect(cardSession(local, [peer("mac", [], { online: false })], "RIC-7")).toEqual({ session: local, host: "here" });
-  });
-
-  it("is null with no session anywhere", () => {
+  it("falls back to the ended session here, else none", () => {
+    expect(cardSession(ended, [peer("mac", [])], "RIC-7")).toBe(ended);
     expect(cardSession(null, [peer("mac", [])], "RIC-7")).toBeNull();
   });
 });

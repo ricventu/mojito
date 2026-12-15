@@ -113,7 +113,7 @@ export function filterBoard(sections: BoardSection[], f: BoardFilters, sessions:
     .filter((s) => !narrowed || s.active.length + s.backlog.length > 0);
 }
 
-/** The desk's status columns, in workflow order left to right (the list reads the other way: STATUS_ORDER). */
+/** The wide view's status columns, in workflow order left to right (the list reads the other way: `LIST_ORDER`). */
 export const DESK_ORDER = ["Todo", "In Progress", "In Review"] as const;
 
 export interface DeskGroup {
@@ -131,7 +131,7 @@ export interface DeskColumn {
 }
 
 /**
- * The wide board's columns: every section's active tickets by status, then by project. Every
+ * The status columns: every section's active tickets by status, then by project. Every
  * column of `DESK_ORDER` is there even when empty, unless a status filter leaves it out; an
  * "Other" column (a custom Linear status) only when it has a ticket. A project with nothing in a
  * column has no group there. Each group keeps its section's order (priority, then number).
@@ -152,34 +152,14 @@ export function deskColumns(sections: BoardSection[], statusFilter: readonly str
   return columns;
 }
 
-export interface RailRow {
-  project: string;
-  todo: number;
-  progress: number;
-  review: number;
-  /** One of the project's sessions here waits on the human. */
-  waiting: boolean;
-}
+/** The narrow list's order: what is closest to done first, then the queue. */
+export const LIST_ORDER = [...STATUS_ORDER, "Other"];
 
-/**
- * The Projects rail: every mapped project in board order with its ticket counts, read before any
- * filter (the rail is a stable map of the whole board), and whether a session of it waits.
- */
-export function railRows(projects: ProjectRow[], tickets: TicketSummary[], sessions: SessionMeta[]): RailRow[] {
-  return projects
-    .map((p) => p.name)
-    .sort(byProjectName)
-    .map((project) => {
-      const own = tickets.filter((t) => t.project === project);
-      const count = (status: string) => own.filter((t) => t.statusName === status).length;
-      return {
-        project,
-        todo: count("Todo"),
-        progress: count("In Progress"),
-        review: count("In Review"),
-        waiting: sessions.some((s) => s.project === project && s.state === "needs-input"),
-      };
-    });
+/** The same columns read as one list on a narrow screen, the empty ones left out. */
+export function listColumns(columns: DeskColumn[]): DeskColumn[] {
+  return columns
+    .filter((c) => c.count > 0)
+    .sort((a, b) => LIST_ORDER.indexOf(a.status) - LIST_ORDER.indexOf(b.status));
 }
 
 export interface SessionGroup<T extends SessionMeta = SessionMeta> {
@@ -199,11 +179,11 @@ export function byProject<T extends SessionMeta>(sessions: T[]): SessionGroup<T>
     .filter((g) => g.sessions.length > 0);
 }
 
-/** How many cards a capped group (Todo, and In Review on the desk) shows before "Show N more". */
+/** How many cards a capped group (`CAPPED_COLUMNS`) shows before "Show N more". */
 export const TODO_CAP = 5;
 
 /**
- * The desk's columns whose project groups are capped: Todo (the queue) and In Review (the
+ * The columns whose project groups are capped: Todo (the queue) and In Review (the
  * human's, where one project's fourteen cards pushed every other group off the screen).
  */
 export const CAPPED_COLUMNS: ReadonlySet<string> = new Set(["Todo", "In Review"]);
@@ -211,29 +191,6 @@ export const CAPPED_COLUMNS: ReadonlySet<string> = new Set(["Todo", "In Review"]
 /** Whether groups are capped: on a plain board only — a search, priority, label or `live` filter must never hide a match. */
 export const capsTodo = (f: BoardFilters): boolean =>
   f.q.trim() === "" && f.priorities.length === 0 && f.labels.length === 0 && !f.live;
-
-/**
- * A list section's active tickets with its Todo capped (`active` is in `STATUS_ORDER`, so Todo
- * comes last): every In Review and In Progress card, the first `cap` Todo ones, and how many
- * more there are. On a phone forty Todo cards stood between a project and the next one.
- */
-export function capActive(active: TicketSummary[], cap: number): { shown: TicketSummary[]; more: number } {
-  const todo = active.filter((t) => t.statusName === "Todo");
-  if (todo.length <= cap) return { shown: active, more: 0 };
-  const hidden = new Set(todo.slice(cap));
-  return { shown: active.filter((t) => !hidden.has(t)), more: hidden.size };
-}
-
-/** Whether a section holds nothing to show. */
-export const isEmptySection = (s: BoardSection): boolean => s.active.length + s.backlog.length === 0;
-
-/**
- * The list's sections split for a phone: those holding something, in board order, and the empty
- * projects, which fold into one line instead of a header each.
- */
-export function splitQuiet(sections: BoardSection[]): { busy: BoardSection[]; quiet: BoardSection[] } {
-  return { busy: sections.filter((s) => !isEmptySection(s)), quiet: sections.filter(isEmptySection) };
-}
 
 /**
  * The banner for a refetch that failed while the board keeps its last data: what failed, and

@@ -120,26 +120,14 @@ export function peerSessionForTicket(peers: PeerSnapshot[], ticket: string): { p
 }
 
 /**
- * The session a ticket card shows, and the host to name on it (RIC-617): a live one here, else a
- * live one on a peer, else an ended one here — the ticket sheet's order (a peer's snapshot holds
- * live sessions only). `host` is null without peers: one instance has nothing to tell apart.
- * With peers this instance is `HERE`, or a bare state beside `· mac` would still be a guess —
- * short, where its full name repeated on every card took the room of the state.
+ * The session a ticket card shows: a live one here, else a live one on a peer, else an ended one
+ * here — the ticket sheet's order (a peer's snapshot holds live sessions only). The machine is not
+ * on the card: the session's own row says it.
  */
-export function cardSession(
-  local: SessionMeta | null,
-  peers: PeerSnapshot[],
-  ticket: string,
-): { session: SessionMeta; host: string | null } | null {
-  const here = peers.length > 0 ? HERE : null;
-  if (local && local.state !== "ended") return { session: local, host: here };
-  const remote = peerSessionForTicket(peers, ticket);
-  if (remote) return { session: remote.session, host: remote.peer.name };
-  return local ? { session: local, host: here } : null;
+export function cardSession(local: SessionMeta | null, peers: PeerSnapshot[], ticket: string): SessionMeta | null {
+  if (local && local.state !== "ended") return local;
+  return peerSessionForTicket(peers, ticket)?.session ?? local;
 }
-
-/** How a card names this instance beside a peer's name: the board is always this instance's. */
-export const HERE = "here";
 
 /** A session launched on `peerName`, into the cached answer, until its `peers.updated` arrives (`withLaunched`). */
 export function withPeerSession(answer: PeersAnswer | undefined, peerName: string, session: SessionMeta): PeersAnswer | undefined {

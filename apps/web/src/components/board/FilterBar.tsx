@@ -19,19 +19,19 @@ interface Props {
 /** Active-filter chips shown in the row before the rest is counted ("+2", opening the sheet). */
 const CHIPS_SHOWN = 4;
 
-/** A key typed into something editable is text, not a shortcut. */
 /**
- * The favourite chips, the search and the Filter button, laid inside the toolbar's row (`Toolbar`
- * moves them to a line of their own below `@5xl` of the toolbar (its own width: a docked sidebar narrows it)). Search is the least used of them, so it never
- * takes the row: from `@5xl` a compact field that widens while focused, on a phone an icon that opens
- * the field in place of the chips (kept open while it holds a search). `/` focuses it.
+ * The favourite chips, the search and the Filter button, laid inside the Tickets heading's row
+ * (`@container/toolbar`). Search is the least used of them, so it never takes the row: from `@5xl` a
+ * compact field that widens while focused, narrower an icon that opens the field in place of the
+ * chips (kept open while it holds a search). `/` focuses it.
  */
 export function FilterBar({ filters, setFilters }: Props) {
   const [open, setOpen] = useState(false);
   const count = filterCount(filters);
-  // What "Filter 3" means, from `@5xl`: a lit favourite already names it, so no chips then.
+  // What "Filter 3" means, from `@5xl`: a lit favourite already names it, so no chips then; nor
+  // for a project, which is lit on the line of names below.
   const { favorites } = useFavorites();
-  const chips = activeFavorite(favorites, canonicalSearch(filters)) === -1 ? filterChips(filters) : [];
+  const chips = activeFavorite(favorites, canonicalSearch(filters)) === -1 ? filterChips(filters).filter((c) => !c.key.startsWith("project:")) : [];
   const input = useRef<HTMLInputElement>(null);
 
   // The input owns what is typed: the url follows through an asynchronous navigation, and an
@@ -115,7 +115,7 @@ export function FilterBar({ filters, setFilters }: Props) {
         <Input
           ref={input}
           type="search"
-          aria-label="Search the board"
+          aria-label="Search tickets"
           aria-keyshortcuts="/"
           placeholder="Search"
           value={draft}
@@ -149,7 +149,7 @@ export function FilterBar({ filters, setFilters }: Props) {
         )}
       </div>
       {!expanded && (
-        <Button variant="ghost" size="icon-sm" className="shrink-0 @5xl/toolbar:hidden" aria-label="Search the board" onClick={focusSearch}>
+        <Button variant="ghost" size="icon-sm" className="shrink-0 @5xl/toolbar:hidden" aria-label="Search tickets" onClick={focusSearch}>
           <Search size={16} />
         </Button>
       )}

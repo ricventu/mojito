@@ -4,9 +4,9 @@ import { cn } from "@/lib/utils";
 /**
  * A session's state as one coloured word (`stateLook`). Only Needs you is a filled pill: the one
  * that asks something of the human, and a border on the others read as a button. An ended one's
- * tooltip says how it ended. `host`, when given, follows the state muted (`Working · mac`).
+ * tooltip says how it ended.
  */
-export function StateBadge({ session, host, className }: { session: Stateful; host?: string | null; className?: string }) {
+export function StateBadge({ session, className }: { session: Stateful; className?: string }) {
   const look = stateLook(session);
   const blocked = session.state === "needs-input";
   return (
@@ -20,7 +20,6 @@ export function StateBadge({ session, host, className }: { session: Stateful; ho
       )}
     >
       {look.word}
-      {host && <span className={cn("truncate font-normal", !blocked && "text-muted-foreground")}>· {host}</span>}
     </span>
   );
 }

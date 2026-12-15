@@ -87,7 +87,7 @@ describe("surfaces that touch an edge pay for it", () => {
   });
 
   it.each([
-    "src/components/board/Board.tsx",
+    "src/components/home/Home.tsx",
     "src/components/terminal/TerminalPage.tsx",
     "src/components/git/GitGraphPage.tsx",
     "src/components/docs/DocsPage.tsx",

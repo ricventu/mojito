@@ -1,6 +1,6 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { AppShell } from "@/components/AppShell";
-import { Board } from "@/components/board/Board";
+import { Home } from "@/components/home/Home";
 import { RouteError } from "@/components/RouteError";
 import { chunkLoaded, sessionStore } from "@/lib/chunkReload";
 
@@ -13,7 +13,7 @@ export const router = createBrowserRouter([
       {
         element: <AppShell />,
         children: [
-          { path: "/", element: <Board /> },
+          { path: "/", element: <Home /> },
           // Lazy: xterm is most of the bundle, and the board never needs it.
           {
             path: "/session/:id",

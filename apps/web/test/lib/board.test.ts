@@ -5,14 +5,12 @@ import {
   canMarkDone,
   filterBoard,
   groupBoard,
-  capActive,
   capsTodo,
   deskColumns,
+  listColumns,
   refreshBanner,
-  splitQuiet,
   linearBanner,
   needsInput,
-  railRows,
   sessionForTicket,
   startedLabel,
   taskTicket,
@@ -406,45 +404,21 @@ describe("deskColumns", () => {
     expect(ids(cols)[3]).toEqual(["Other", 1, [["Beta", ["RIC-4"]]]]);
   });
 
+  it("reads as a list from what is closest to done, the empty columns left out", () => {
+    const cols = deskColumns(board([ticket("RIC-1", "Todo"), ticket("RIC-4", "QA"), ticket("RIC-2", "In Review", "Beta")]), []);
+    expect(ids(listColumns(cols))).toEqual([
+      ["In Review", 1, [["Beta", ["RIC-2"]]]],
+      ["Todo", 1, [["Alpha", ["RIC-1"]]]],
+      ["Other", 1, [["Alpha", ["RIC-4"]]]],
+    ]);
+  });
+
   it("shows only the columns a status filter selects", () => {
     expect(ids(deskColumns(board([ticket("RIC-2", "In Review")]), ["In Review", "Todo"]))).toEqual([
       ["Todo", 0, []],
       ["In Review", 1, [["Alpha", ["RIC-2"]]]],
     ]);
     expect(deskColumns(board([]), ["Backlog"])).toEqual([]);
-  });
-});
-
-describe("railRows", () => {
-  it("counts each project's In Review, In Progress and Todo tickets, in board order", () => {
-    const rows = railRows(
-      [project("beta"), project("Alpha")],
-      [
-        ticket("RIC-1", "Todo", "Alpha"),
-        ticket("RIC-2", "Todo", "Alpha"),
-        ticket("RIC-3", "In Review", "Alpha"),
-        ticket("RIC-4", "In Progress", "beta"),
-        ticket("RIC-5", "Backlog", "beta"),
-        ticket("RIC-6", "Todo", "Gone"),
-      ],
-      [],
-    );
-    expect(rows).toEqual([
-      { project: "Alpha", todo: 2, progress: 0, review: 1, waiting: false },
-      { project: "beta", todo: 0, progress: 1, review: 0, waiting: false },
-    ]);
-  });
-
-  it("marks a project one of whose sessions waits on the human", () => {
-    const rows = railRows(
-      [project("Alpha"), project("Beta")],
-      [],
-      [session("a", { project: "Beta", state: "needs-input" }), session("b", { project: "Alpha", state: "running" })],
-    );
-    expect(rows.map((r) => [r.project, r.waiting])).toEqual([
-      ["Alpha", false],
-      ["Beta", true],
-    ]);
   });
 });
 
@@ -522,33 +496,6 @@ describe("taskTicket", () => {
 
   it("answers null for a ticket not on the board: not polled yet, or closed since", () => {
     expect(taskTicket(task(created), [ticket("RIC-1", "Todo")])).toBeNull();
-  });
-});
-
-describe("capActive", () => {
-  const active = [
-    ticket("RIC-1", "In Review"),
-    ticket("RIC-2", "In Progress"),
-    ...[3, 4, 5, 6, 7, 8, 9].map((n) => ticket(`RIC-${n}`, "Todo")),
-  ];
-
-  it("keeps every card before Todo and the first cap Todo ones", () => {
-    const { shown, more } = capActive(active, 5);
-    expect(shown.map((t) => t.identifier)).toEqual(["RIC-1", "RIC-2", "RIC-3", "RIC-4", "RIC-5", "RIC-6", "RIC-7"]);
-    expect(more).toBe(2);
-  });
-
-  it("leaves a short Todo alone", () => {
-    expect(capActive(active.slice(0, 4), 5)).toEqual({ shown: active.slice(0, 4), more: 0 });
-  });
-});
-
-describe("splitQuiet", () => {
-  it("folds the empty projects apart, keeping board order", () => {
-    const empty = { project: "Beta", active: [], backlog: [], backlogOpen: false };
-    const full = { project: "Alpha", active: [ticket("RIC-1", "Todo")], backlog: [], backlogOpen: false };
-    const gamma = { ...empty, project: "Gamma" };
-    expect(splitQuiet([full, empty, gamma])).toEqual({ busy: [full], quiet: [empty, gamma] });
   });
 });
 
