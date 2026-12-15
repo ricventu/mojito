@@ -41,7 +41,7 @@ export function CommandsMenu({ project }: { project: string }) {
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" className="shrink-0">
-            <Zap size={14} /> Commands <ChevronDown size={14} className="text-muted-foreground" />
+            <Zap size={14} className="max-sm:hidden" /> Commands <ChevronDown size={14} className="text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">

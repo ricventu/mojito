@@ -95,6 +95,7 @@ const GIT_OPS = [
   { op: "push", label: "Push", Icon: ArrowUpFromLine },
 ] as const;
 
+/** The picked project's actions. On a phone they are words alone: with icons the last ran past the edge. */
 function ProjectActions({ project }: { project: string }) {
   const git = useGitSync(project);
   return (
@@ -105,17 +106,17 @@ function ProjectActions({ project }: { project: string }) {
     >
       <Button asChild variant="ghost" size="sm" className="shrink-0">
         <Link to={gitHref(project)}>
-          <GitGraph size={14} /> Git graph
+          <GitGraph size={14} className="max-sm:hidden" /> Git graph
         </Link>
       </Button>
       <Button asChild variant="ghost" size="sm" className="shrink-0">
         <Link to={docsHref(project)}>
-          <FileText size={14} /> Docs
+          <FileText size={14} className="max-sm:hidden" /> Docs
         </Link>
       </Button>
       {GIT_OPS.map(({ op, label, Icon }) => (
         <Button key={op} variant="ghost" size="sm" className="shrink-0" disabled={git.isPending} onClick={() => git.mutate(op)}>
-          {git.isPending && git.variables === op ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} />} {label}
+          {git.isPending && git.variables === op ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} className="max-sm:hidden" />} {label}
         </Button>
       ))}
       <CommandsMenu project={project} />

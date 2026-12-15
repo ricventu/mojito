@@ -45,6 +45,8 @@ export function TicketCard({ ticket, session, selected, showStatus = true, onOpe
       data-ticket-card={ticket.identifier}
       className={cn(
         "flex flex-col rounded-lg border bg-card text-card-foreground",
+        // The tap region's focus, drawn around the whole card: around itself it cut the id row in two.
+        "has-[[data-card-focus]:focus-visible]:ring-[3px] has-[[data-card-focus]:focus-visible]:ring-ring/50",
         waiting && "border-attention/60",
         selected && "ring-2 ring-ring",
       )}
@@ -91,7 +93,7 @@ export function TicketCard({ ticket, session, selected, showStatus = true, onOpe
         data-card-focus=""
         onClick={open}
         onKeyDown={onKeyDown}
-        className="flex flex-1 cursor-pointer flex-col gap-1.5 rounded-b-lg px-3 pt-1 pb-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="flex flex-1 cursor-pointer flex-col gap-1.5 rounded-b-lg px-3 pt-1 pb-2.5 outline-none"
       >
         {/* Three lines at most on the board: the sheet has the whole title. */}
         <p title={ticket.title} className="line-clamp-3 min-w-0 text-sm leading-snug font-medium break-words text-pretty">

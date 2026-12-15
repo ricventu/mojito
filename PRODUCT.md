@@ -10,9 +10,10 @@ web
 
 One person: the developer who owns the instances. No accounts, roles, teammates or onboarding; one
 shared `MOJITO_TOKEN` opens everything. They run several Claude Code agents at once across their own
-projects, from a desk (a wide screen, keyboard, a docked session sidebar) and from a phone (on the
-move, checking in, answering an agent that is waiting). The phone is the installed web app, reached
-over Tailscale.
+projects, from a desk (a wide screen, keyboard, the open terminal beside the other sessions) and from
+a phone (on the move, checking in, answering an agent that is waiting). The phone is the installed
+web app, reached over Tailscale. They open Mojito first to see what each session is doing and carry on
+with it; then, or with none running, to pick the next ticket.
 
 ## Product Purpose
 
@@ -49,10 +50,10 @@ box, the Mac) appear as one client, each session addressed by host and id.
 ## Capabilities and Constraints
 
 - Terminology: **ticket** (a Linear issue), **session** (a Claude Code or shell in tmux, `mj-…`),
-  **loose session** (one with no ticket on the board), **peer** / **host** (another Mojito instance),
-  **command** (a saved prompt run as a session), **schedule**, **board**, **desk** (the wide board).
+  **peer** / **host** (another Mojito instance),
+  **command** (a saved prompt run as a session), **schedule**, **Home** (every session, then the tickets).
 - Session states: starting, running, idle, needs input, ended (with a reason: exited, other, gone,
-  oom). Ticket statuses: Backlog, Todo, In Progress, In Review, Done.
+  oom); on screen Starting, Working, Your turn, Needs you, Ended. Ticket statuses: Backlog, Todo, In Progress, In Review, Done.
 - Mojito never kills a session: claude is quit in its own terminal; only an ended row is forgotten.
 - Destructive actions are rare and guarded (two taps, not a double click): stopping a dev server,
   deleting a schedule, removing containers.

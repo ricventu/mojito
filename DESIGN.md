@@ -168,10 +168,11 @@ blue name a ticket's Linear status. One accent, a muddled lime, marks what the h
 the primary action, focus, the selected row, a switch.
 
 Density is that of a working tool, not a page: 14px body text, 16px page titles, compact rows, no
-display type. The desk (a wide screen with a project rail and status columns) and the phone (one
-list, 40px touch targets, safe-area insets paid by every edge surface) are two layouts of the same
-room, both drawn and chosen by CSS. Controls are precise and quiet: low contrast at rest, exact
-alignment, nothing appearing on hover. The terminal is a black well inside the room, the same black
+display type. Home reads in one order on every screen: the sessions, then the tickets. The wide
+screen (status columns) and the phone (one list, 40px touch targets, safe-area insets paid by every
+edge surface) are two layouts of the same room, both drawn and chosen by CSS. Controls are precise,
+quiet and named: low contrast at rest, exact alignment, a word on every page and action that has room
+for one, nothing appearing on hover. The terminal is a black well inside the room, the same black
 in either theme.
 
 Confirmed rejections: greys tinted towards mint or green (tried 2026-12, read as too green);
@@ -183,7 +184,7 @@ glass, hero-sized type).
 - Achromatic neutrals; one lime accent; state colours that only ever mean a state.
 - Flat surfaces separated by borders and grey steps; shadows only on what floats.
 - Small, even type: 12 / 14 / 16px, system sans and system mono.
-- Pills for state, status and labels, each told apart by fill versus outline.
+- A session's state is a coloured word; status and labels are pills, told apart by fill versus outline.
 
 ## Colors
 
@@ -191,27 +192,24 @@ A neutral grey room with one lime accent and a strict, small vocabulary of signa
 
 ### Primary
 - **Muddled Lime** (`primary`; light theme `primary-light`, deepened to read on white): the one
-  accent. The primary action of a view (+ Ticket, Launch, Save, Run), the focus ring (`ring`), an
+  accent. The primary action of a view (New ticket, Launch, Save, Run), the focus ring (`ring`), an
   active favourite chip, an on switch, and the pale **Lime Wash** (`selection`) behind a selected
-  row (the rail's filtered project, the open document). Its foreground is a deep lime-black, not
+  row (the picked project, the open document). Its foreground is a deep lime-black, not
   white.
 
 ### Secondary
 - **Waiting Amber** (`attention`, with `attention-foreground`): the one signal that is allowed to be
-  a fill. The waiting dot on the sidebar toggle and the rail, the toolbar's "N waiting" pill, a
-  waiting card's border (at 60%), the waiting banner's 10% wash. Its text tone is `state-warning`.
+  a fill. The "Needs you" pill, the top bar's "N waiting" pill, the dot on the terminal's Home button,
+  the border of a waiting row or card. Its text tone is `state-warning`.
 
 ### Tertiary
-- **Session state tones**, text colours that keep 4.5:1 on the card and on their own 10–15% tint:
+- **Session state tones**, text colours that keep 4.5:1 on the card:
   **Running Emerald** (`state-running`), **Starting Sky** (`state-starting`), **Warning Ochre**
-  (`state-warning`, the text of "Needs you" and of alerts), **Fault Red** (`state-danger`: an ended
+  (`state-warning`, the text of the question a session asks), **Fault Red** (`state-danger`: an ended
   session that was killed, lost or out of memory; also deletions in a diff).
 - **Ticket status tints**, filled pills: **Review Violet** (`status-in-review`, on a 25% violet fill
   in dark, 15% in light) and **Progress Blue** (`status-in-progress`, same treatment). Todo, Backlog
   and any custom status stay neutral grey.
-- **Group Teal** (`group`, `group-fill`, hue 195): the one hue that means nothing but "a project
-  starts here" — a desk group's heading, a 15% fill in light (20% dark) with the name in `group`
-  (5:1 light, 9:1 dark). One teal for every project, never one colour per project.
 - **Git lanes**: eight far-apart hues (`--graph-0` … `--graph-7` in `index.css`), used only for the
   git graph's branch lines, lighter in the dark theme.
 - **Linear label dots**: a label's own `#rrggbb` from Linear, only as a 8px dot inside an outline
@@ -231,12 +229,11 @@ A neutral grey room with one lime accent and a strict, small vocabulary of signa
 
 ### Named Rules
 **The Signal Rule.** A hue on screen is a reading. Emerald, sky, amber and red belong to a session's
-state, violet and blue to a ticket's status, lime to the human's own action, teal to a project
-group's heading. Never borrow one for
+state, violet and blue to a ticket's status, lime to the human's own action. Never borrow one for
 decoration, and never use a raw palette class for a state: go through the tokens.
 
-**The One Fill Rule.** Amber is the only state colour that fills. Everything else that signals is
-text on an outline or a faint tint, so "needs you" is always the loudest thing in the room.
+**The One Fill Rule.** Amber is the only state colour that fills. Every other state is
+a coloured word, so "needs you" is always the loudest thing in the room.
 
 **The Lime Is Not A State Rule.** Lime never means running, done or healthy. It means "this is what
 you can do", and that is all.
@@ -253,14 +250,14 @@ for ticket ids and paths; the terminal uses `ui-monospace, "SF Mono", Menlo, Con
 the machine rather than a website, and the mono marks what is an identifier.
 
 ### Hierarchy
-- **Headline** (600, 16px, 1.5): the page's `h1` in its header: the instance name on the board,
-  Settings, Services, Schedules.
+- **Headline** (600, 16px, 1.5): the page's `h1` in its header (Settings, Services,
+  Schedules), and Home's two headings, Sessions and Tickets.
 - **Title** (600, 14px): section headings — a project, a column, a card's title, "Projects".
 - **Body** (400, 14px, 1.43): everything readable. A ticket's title on a card is **Body Strong**
   (500, 14px, snug). Inputs are 16px on a phone (no iOS zoom), 14px from `md`.
 - **Label** (500, 12px): pills, counts (with tabular figures), secondary lines, alerts.
-- **Band** (600, 12px, 0.025em, uppercase): the host band only — the top tier above project
-  headings. Uppercase appears nowhere else.
+- **Band** (600, 12px, 0.025em, uppercase): the host band of Services and Schedules only.
+  Uppercase appears nowhere else.
 - **Mono ID** (400, 12px): ticket identifiers, in Readout Grey.
 
 ### Named Rules
@@ -269,19 +266,19 @@ and position, not from size.
 
 ## Layout
 
-Two layouts of one board, chosen by the board column's own width (container queries, so a docked
-sidebar narrows it): below `@5xl` (64rem) the **list**, one section per project; from `@5xl` the
-**desk**, a sticky Projects rail, then cross-project status columns Todo → In Progress → In Review,
-the Backlog and ended sessions at the foot. Both are rendered; CSS picks one, so nothing measures
-and nothing jumps.
-Inside a column (and the Backlog, and the ended sessions) each project is a group headed by a Group
-Teal band the group's width: a 14px semibold name and its count, 24px from the group above; a
-capped group's "Show N more" sits indented under its own cards, never where a heading would.
+Home is one column in two parts: **Sessions**, a bordered list of rows, whatever needs the human
+readable without opening anything; then **Tickets**, under a line of project names. The tickets have two
+layouts, chosen by the column's own width (container queries): from `@5xl` (64rem) status columns
+Todo → In Progress → In Review; below it the same statuses one under the other, In Review first. Both are
+rendered; CSS picks one, so nothing measures and nothing jumps. Each status has its heading over a
+hairline in either layout; inside it each project is a group headed by its 14px semibold name and count,
+24px from the group above and with no band; a capped group's "Show N more" sits under its own cards,
+never where a heading would. Ended sessions and the Backlog wait closed, one line each.
 
-- The board column caps at 120rem (`max-w-[120rem]`); Settings, Services and Schedules at 64rem
+- Home's column caps at 120rem (`max-w-[120rem]`); Settings, Services and Schedules at 64rem
   (`max-w-5xl`).
-- The session sidebar docks as an 18rem column from 1024px (it sets `--dock-width`, and modals
-  centre on what is left); below that it is a left overlay sheet.
+- The session sidebar exists only beside a terminal, an 18rem column from 1024px (it sets
+  `--dock-width`, and modals centre on what is left).
 - Modals are bottom sheets below `sm` (640px) and centred dialogs from `sm`. From `lg` the ticket
   sheet is a non-modal 28rem inspector on the right edge; from `xl` the git commit sheet is a panel
   beside the graph.
@@ -314,10 +311,10 @@ telling apart, step the grey or draw a hairline.
 ## Shapes
 
 Gently rounded, from one base radius of 10px (`--radius`): 8px for buttons and inputs, 10px for
-ticket cards and plain dialogs, 14px for settings cards, the board's centred modals and a bottom
+ticket cards and plain dialogs, 14px for settings cards, centred modals and a bottom
 sheet's top corners, 6px for small inner pieces. A panel docked to an edge (the inspector, the
-commit panel) is square, with a single hairline on its open side. Everything that is a
-reading — state, status, label, count — is a full pill. Dots (8px circles) carry the waiting signal
+commit panel) is square, with a single hairline on its open side. Status, labels and the
+"Needs you" state are full pills. Dots (8px circles) carry the waiting signal
 and a label's Linear colour. Borders are 1px hairlines; a selected card adds a 2px lime ring, a
 waiting one turns its border amber.
 
@@ -329,8 +326,9 @@ Precise and quiet: compact, medium weight, colour only where it means something.
 - **Primary:** Muddled Lime fill, lime-black text, 36px tall (40px on touch), 16px side padding.
   One per view: the action the view exists for.
 - **Outline:** transparent with a hairline and a 30% input wash in dark; the usual secondary action.
-- **Ghost:** no fill until hover (Raised Grey at 50%); toolbars, menus' triggers, icon buttons.
-- **Waiting:** the toolbar's "N waiting" pill, Waiting Amber fill — the only filled signal button.
+- **Ghost:** no fill until hover (Raised Grey at 50%); a project's and a terminal's named actions,
+  menus' triggers, icon buttons.
+- **Waiting:** the top bar's "N waiting" pill, Waiting Amber fill — the only filled signal button.
 - **Destructive:** red, rare, and behind two taps (the second at least 300ms after the first, within
   a few seconds) wherever an action cannot be undone.
 - **Focus:** a 3px ring in the lime `ring` at 50%. Disabled: 50% opacity.
@@ -338,45 +336,52 @@ Precise and quiet: compact, medium weight, colour only where it means something.
   (36px), lg (40px).
 
 ### Chips
-- **State pill** (`StateBadge`): outline, the state's text tone ("Running", "Starting", "Idle" in
-  Readout Grey, "Ended" in Readout Grey with a dashed outline). "Needs you" adds a 15% amber fill and a 50% amber border.
-  An abnormal end is red with its reason. With peers the host follows, muted: `Running · mac`,
-  and this machine is `here`.
+- **State word** (`StateBadge`): no border — outlined, every state read as a button. "Working" in
+  emerald, "Starting" in sky, "Your turn" in Instrument White, "Shell" and "Ended" in Readout Grey, an
+  abnormal end in red with its reason. Only "Needs you" is a pill: solid Waiting Amber, dark text. The
+  words are the human's side of it: what the session is doing, or whose move it is.
 - **Status pill** (`StatusBadge`): filled — violet In Review, blue In Progress (the `review` and
   `progress` tokens), Raised Grey otherwise. Filled so a status never reads as a label or a state.
 - **Label pill:** outline, with Linear's colour as a dot inside.
 - **Favourite chip:** lime when active; tapping the active one clears it.
-- **Rail counts:** status-tinted pills with tabular figures in three fixed slots (Todo, In Progress,
-  In Review), a muted `·` for none.
+- **Project name** (`ProjectLine`): plain text with its count, Readout Grey; Lime Wash when picked.
 - **Task pill:** neutral outline with a glyph (spinner, check); only Failed is red.
-- **Count badge** (Clean's worktrees): Raised Grey, 12px figures, never lime.
 - **Banner:** Panel Grey with a hairline border; the warning tone on its icon only, never an amber fill.
 
 ### Cards / Containers
 - **Ticket card:** 10px radius, Panel Grey, hairline border, 12px padding. A top row (priority
-  bars, mono id linking to Linear; at its right the session's state pill, then an inline Done on
-  In Review), the title in Body Strong clamped to three lines, then a wrap of status and label pills. Waiting: amber border. Selected: 2px lime ring. The whole body is one tap target.
+  bars, mono id linking to Linear; at its right the session's state word, then an inline Done on
+  In Review), the title in Body Strong clamped to three lines, then a wrap of label pills: its column or
+  heading says the status. Waiting: amber border. Selected: 2px lime ring. The whole body is one tap
+  target; its focus ring goes around the whole card.
+- **Session row:** one link, 12px padding, a hairline between rows. State dot, name in Body Strong, the end of
+  claude's last message (muted while it works, Warning Ochre when it is the question it is blocked on),
+  project over machine, state word over "since". Waiting: a 1px amber ring inside the row. On a phone the
+  same things stack, the name and the state word on the first line.
 - **Settings cards:** shadcn cards, 14px radius, 24px padding, title as a real `h2`.
-- **Host band:** Raised Grey, 36px, uppercase Band type, sticky so the host is always on screen. No
+- **Host band** (Services, Schedules): Raised Grey, 36px, uppercase Band type, sticky so the host is
+  always on screen. No
   status dot (a dot always means a session); an offline peer is the band alone, dimmed.
 
 ### Inputs / Fields
 - **Style:** hairline border, transparent (15% white wash in dark), 8px radius, 36px (40px on
   touch).
 - **Focus:** border turns to the lime ring plus a 3px 50% ring. Invalid: destructive border and ring.
-- **Search:** compact on the desk and widening while focused; an icon on the phone that opens the
+- **Search:** compact on a wide screen and widening while focused; an icon on the phone that opens the
   field in place of the chips.
 
 ### Navigation
-- **Session sidebar:** sessions grouped by host band, then project, newest first, each row a link
-  with its state dot. A project is a block: a 14px semibold heading with its count, no icon, its rows indented under it, a hairline between projects; docked 18rem from 1024px, an overlay sheet below.
-- **Projects rail (desk):** project names that toggle the filter (selected: Lime Wash), counts,
-  a waiting dot, and a ⋯ menu always in its own slot. Nothing appears on hover.
+- **Top bar:** Mojito and this machine's name (a menu of the others), the pages by name with the current
+  one on Raised Grey, then the waiting pill, New ticket (lime) and New session. Solid background, no
+  blur. Where the names do not fit they fold into one Menu; on a phone Home's two actions sit in a bar on
+  the bottom edge.
+- **Project line:** All projects, then each project with open tickets, then a menu of the rest. With one
+  picked, its actions follow by name. Nothing appears on hover.
+- **Session sidebar** (terminal only): sessions by project, newest first, each row a link with its state
+  dot, name, machine and state word; a project is a 14px semibold heading, a hairline between projects.
+  The open session is a filled row with a neutral bar on its left edge.
 - **Command palette:** Cmd-K; live sessions with their state dots, then (once typed) tickets, then
   actions and pages. `?` lists every shortcut.
-- **Board toolbar:** host, filters, the waiting pill (every host's), + Ticket, Session and a ⋮
-  menu (Services, Schedules, Settings, shortcuts). Solid background, no blur. Below `sm` the
-  actions move to a bar on the bottom edge.
 
 ### Terminal (signature)
 The black well of the room: xterm at 13px system mono on Terminal Black, the same in both themes,
@@ -392,13 +397,14 @@ and a composer sit under it.
 - **Do** separate surfaces with hairline borders and the three grey steps.
 - **Do** keep type at 12 / 14 / 16px and build hierarchy with weight and colour.
 - **Do** give every touch target 40px on coarse pointers and pay safe-area insets on every edge.
-- **Do** put state in an outline pill, status in a filled pill, a label in an outline pill with a dot.
+- **Do** say state with a coloured word (a pill for "Needs you" alone), status with a filled pill, a label
+  with an outline pill and a dot.
+- **Do** name pages and actions in words; an icon alone only where a word cannot fit.
 
 ### Don't:
 - **Don't** tint the neutrals towards mint or green; the greys stay achromatic.
 - **Don't** use colour as decoration: no rainbow columns, a colour per project or tinted sections
-  like a colourful kanban (the one Group Teal band that starts a project's group is a signal, not
-  decoration).
+  like a colourful kanban.
 - **Don't** add SaaS marketing gloss: gradients, glassmorphism, blurred backdrops as style, hero-sized
   type.
 - **Don't** use lime for a state, or a state colour for an action.

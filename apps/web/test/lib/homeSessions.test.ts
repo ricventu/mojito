@@ -85,6 +85,12 @@ describe("closingTail", () => {
     expect(tail.length).toBeLessThanOrEqual(21);
   });
 
+  it("never parts a question from what it lists after a colon", () => {
+    const question = "Which one should it read: the copy or the replica?";
+    expect(closingTail(`All the tests pass now. ${question}`, 60)).toBe(question);
+    expect(closingTail(question, 40)).toBe("…it read: the copy or the replica?");
+  });
+
   it("cuts a single endless word", () => {
     expect(closingTail("x".repeat(50), 10)).toBe(`…${"x".repeat(10)}`);
   });

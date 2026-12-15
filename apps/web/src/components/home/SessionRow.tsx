@@ -12,6 +12,8 @@ const TONE = { normal: "text-foreground", muted: "text-muted-foreground", alert:
 /** How much of a message fits in two lines: beside the other columns, and on a phone's whole width. */
 const WIDE_CHARS = 140;
 const NARROW_CHARS = 80;
+/** A question asked of the human gets a third line there: cut, it may not be answerable. */
+const NARROW_ALERT_CHARS = 120;
 
 /**
  * A live session on Home: one link to its terminal, saying what it is, what claude last told the
@@ -51,8 +53,8 @@ export function SessionRow({ session, title, machine }: { session: BoardSession;
         </span>
         {message && (
           // The end of the message always fits; the clamp only guards against a word that will not wrap.
-          <span className={cn("col-start-2 line-clamp-2 max-w-[78ch] text-sm break-words @4xl/sessions:row-start-2", TONE[message.tone])}>
-            <span className="@4xl/sessions:hidden">{closingTail(message.text, NARROW_CHARS)}</span>
+          <span className={cn("col-start-2 line-clamp-3 max-w-[78ch] text-sm break-words @4xl/sessions:row-start-2", TONE[message.tone])}>
+            <span className="@4xl/sessions:hidden">{closingTail(message.text, message.tone === "alert" ? NARROW_ALERT_CHARS : NARROW_CHARS)}</span>
             <span className="hidden @4xl/sessions:inline">{closingTail(message.text, WIDE_CHARS)}</span>
           </span>
         )}

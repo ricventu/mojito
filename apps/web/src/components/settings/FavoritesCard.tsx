@@ -120,7 +120,7 @@ export function FavoritesCard() {
       ) : ready ? (
         <CardContent>
           {favorites.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No favourites yet. Filter the board, then Save as favourite.</p>
+            <p className="text-sm text-muted-foreground">No favourites yet. Filter the tickets on Home, then Save as favourite.</p>
           ) : (
             <ul className="flex flex-col divide-y">
               {favorites.map((_, i) => (

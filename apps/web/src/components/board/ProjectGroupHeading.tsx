@@ -7,9 +7,9 @@ interface Props {
 /** A project's name over its group of tickets. The space above it, not a band, marks where a group starts. */
 export function ProjectGroupHeading({ project, count }: Props) {
   return (
-    <h3 className="flex items-baseline gap-2">
+    <h4 className="flex items-baseline gap-2">
       <span className="min-w-0 text-sm font-semibold wrap-break-word">{project}</span>
       <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
-    </h3>
+    </h4>
   );
 }

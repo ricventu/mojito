@@ -256,9 +256,10 @@ export function TerminalPage() {
                   <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                     <span className="min-w-0 truncate">{where}</span>
                     {session && <StateBadge session={session} className="shrink-0 lg:hidden" />}
-                    {/* Beside the title a whole question left it no room; on a phone the terminal below says it. */}
+                    {/* Beside the title a whole question left it no room. Narrower than `xl` it would be a word or
+                      two: the terminal below says it whole. */}
                     {session?.state === "needs-input" && session.alert && (
-                      <span title={session.alert} className="min-w-0 flex-1 truncate text-warning max-lg:hidden">
+                      <span title={session.alert} className="min-w-0 flex-1 truncate text-warning max-xl:hidden">
                         {session.alert}
                       </span>
                     )}

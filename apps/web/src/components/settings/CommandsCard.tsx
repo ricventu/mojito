@@ -136,7 +136,7 @@ export function CommandsCard() {
     <Card>
       <CardHeader>
         <CardTitle>Commands</CardTitle>
-        <CardDescription>Saved prompts, run from a project's header. Each opens one session per project.</CardDescription>
+        <CardDescription>Saved prompts, run from a project's Commands menu on Home. Each opens one session per project.</CardDescription>
         {stored && (
           <CardAction className="flex flex-wrap justify-end gap-2">
             {/* One-tap rows only, confirmed first; with conflicts alone it writes nothing and names them. */}

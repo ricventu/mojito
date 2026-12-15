@@ -21,7 +21,7 @@ export function liveEverywhere(local: SessionMeta[], peers: PeerSnapshot[]): Boa
  */
 export function closingTail(text: string, max = 140): string {
   if (text.length <= max) return text;
-  const sentences = text.split(/(?<=[.!?…:])\s+/);
+  const sentences = text.split(/(?<=[.!?…])\s+/);
   let tail = "";
   for (const sentence of sentences.reverse()) {
     const longer = tail === "" ? sentence : `${sentence} ${tail}`;

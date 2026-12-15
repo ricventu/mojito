@@ -201,7 +201,7 @@ export function FilterSheet({ open, onOpenChange, filters, setFilters }: Props) 
               <X size={16} />
             </Button>
           </SheetClose>
-          <SheetDescription className="sr-only">Pick projects, statuses, priorities, labels and sessions to show on the board.</SheetDescription>
+          <SheetDescription className="sr-only">Pick projects, statuses, priorities, labels and sessions: Home lists the tickets that match.</SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-5 px-4">
           <fieldset className="flex flex-col gap-1">

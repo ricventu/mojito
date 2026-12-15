@@ -42,7 +42,7 @@ interface Props {
 
 /**
  * Home's second part: the open tickets of every project, or of the ones picked. Wide, a column per
- * status; narrower, the same groups as one list, what is closest to done first. The Backlog waits
+ * status; narrower, the same statuses one under the other, what is closest to done first. The Backlog waits
  * closed at the foot. Filters, favourites and search act here only.
  */
 export function Tickets({
@@ -81,18 +81,32 @@ export function Tickets({
       onDone={onDoneTicket}
     />
   );
-  const groups = (column: (typeof columns)[number], showStatus: boolean) =>
-    column.groups.map((g) => (
-      <TicketGroup
-        key={`${column.status}/${g.project}`}
-        project={g.project}
-        label={`${column.status} in ${g.project}`}
-        tickets={g.tickets}
-        capped={capTodo && CAPPED_COLUMNS.has(column.status)}
-        heading={heading}
-        card={card(showStatus)}
-      />
-    ));
+  const status = (column: (typeof columns)[number]) => (
+    <section key={column.status} aria-label={column.status} className="flex min-w-0 flex-col gap-3">
+      <h3 className="flex items-center gap-2 border-b pb-2">
+        <StatusBadge status={column.status} />
+        <span className="text-xs text-muted-foreground tabular-nums">{column.count}</span>
+      </h3>
+      {column.groups.length === 0 ? (
+        <p className="text-xs text-muted-foreground">{EMPTY[column.status] ?? "Nothing here."}</p>
+      ) : (
+        <div className="flex flex-col gap-6">
+          {column.groups.map((g) => (
+            <TicketGroup
+              key={g.project}
+              project={g.project}
+              label={`${column.status} in ${g.project}`}
+              tickets={g.tickets}
+              capped={capTodo && CAPPED_COLUMNS.has(column.status)}
+              heading={heading}
+              // "Other" gathers several statuses: there the card still says which.
+              card={card(column.status === "Other")}
+            />
+          ))}
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <section aria-labelledby="home-tickets" className="flex flex-col gap-3">
@@ -142,26 +156,13 @@ export function Tickets({
           ) : (
             <>
               {/* Both are rendered and CSS picks one by the column's width: nothing to measure, nothing jumps. */}
-              <div className="flex flex-col gap-6 @5xl:hidden">{listColumns(columns).flatMap((c) => groups(c, true))}</div>
+              <div className="flex flex-col gap-8 @5xl:hidden">{listColumns(columns).map(status)}</div>
               {/* An empty column keeps its place (the columns read as one workflow) at half the width. */}
               <div
                 className="hidden items-start gap-4 @5xl:grid"
                 style={{ gridTemplateColumns: columns.map((c) => (c.count > 0 ? "minmax(0,1fr)" : "minmax(0,0.5fr)")).join(" ") }}
               >
-                {columns.map((column) => (
-                  <section key={column.status} aria-label={column.status} className="flex min-w-0 flex-col gap-3">
-                    <h3 className="flex items-center gap-2 border-b pb-2">
-                      <StatusBadge status={column.status} />
-                      <span className="text-xs text-muted-foreground tabular-nums">{column.count}</span>
-                    </h3>
-                    {column.groups.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">{EMPTY[column.status] ?? "Nothing here."}</p>
-                    ) : (
-                      // "Other" gathers several statuses: there the badge still says which.
-                      <div className="flex flex-col gap-6">{groups(column, column.status === "Other")}</div>
-                    )}
-                  </section>
-                ))}
+                {columns.map(status)}
               </div>
             </>
           )}

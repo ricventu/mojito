@@ -43,8 +43,9 @@ app's state, left in place.
   `openEventStream` (used by the web and by the server's peer links; its `schedule` timer, typed
   `ScheduleTimer` — `Schedule` is the schedules' type — is required: the package has no timer typings). Consumed as source, no build; zod **4** everywhere (the Agent
   SDK's peer). A module that builds a schema at load keeps zod in every bundle importing it, so
-  schemas live apart from what the board imports (`commandSchemas.ts`, `scheduleSchemas.ts`; `PriorityBody` in `api.ts`):
-  the board's eager chunk carries no zod.
+  schemas live apart from what Home imports (`commandSchemas.ts`, `scheduleSchemas.ts`; `PriorityBody`
+  in `api.ts`):
+  Home's eager chunk carries no zod.
 - `apps/server` — Node 22, Hono 4 on `@hono/node-server`, `ws` on the http `upgrade` event,
   `node-pty`, `better-sqlite3`. Built with tsup (`tsup.config.ts` bundles `@mojito/shared`
   — without `noExternal` the built server dies importing `.ts`).
@@ -56,7 +57,8 @@ app's state, left in place.
 - **Persistence** (`src/db`): migrations are TS modules exporting SQL (`migrations/*.ts`,
   applied once each, in a transaction) — `.sql` imports break under vitest and `tsx watch`.
   Tables: `projects`, `settings` (key/value JSON), `sessions` (`hidden`, added by 003, was
-  dropped by 005 with the sidebar's Hide; `end_reason`, 006; `claude_session_id`, 007), `sdk_tasks`. Tickets are never
+  dropped by 005 with the sidebar's Hide; `end_reason`, 006; `claude_session_id`, 007; `last_message`,
+  010), `sdk_tasks`. Tickets are never
   stored: `tickets/cache.ts` polls Linear every 45 s, scoped to the mapped project names,
   coalesces concurrent refreshes, keeps the last list (`stale`) when Linear fails.
   Each ticket carries Linear's `priority` (RIC-610: 0 none, 1 urgent … 4 low; anything else is
@@ -84,7 +86,7 @@ app's state, left in place.
   `buildTicketPrompt` appends the fixed `WORKTREE_INSTRUCTION` (not a setting) as the last line.
   Mojito writes In Progress; the session writes In Review; Done is the human's (the ticket sheet's
   Mark Done, or the Done on an In Review card, both offered while the ticket is In Review; a live
-  session stays, as a loose row).
+  session keeps its row on Home).
 - **Prompts are settings** (RIC-513): the ticket prompt (a template; `{ticket}` required,
   filled by `buildTicketPrompt`) and the create-ticket system prompt. Defaults live in
   `shared/src/prompts.ts` (`DEFAULT_PROMPTS`; the ticket one pinned byte-for-byte by
@@ -112,6 +114,15 @@ app's state, left in place.
   a dev server is not work) keeps the session `running` — its report starts the next turn
   (UserPromptSubmit) and the Stop after that goes idle; shown idle, a session mid-verification was
   closed as finished (verified on 2.1.316).
+  **What a session says** (spec `2026-12-15-sessions-first-home-design.md`): Stop's
+  `last_assistant_message` becomes `SessionMeta.lastMessage` (`closingText.ts`: plain text, at most
+  300 characters, the **end** of the message — a question sits there, and cut at the start "Which one
+  do you want?" was lost). It stays through the next turn and goes with its conversation: a fresh
+  launch, a `/clear` or a `/resume` of another one clears it, Mojito's own Resume keeps it. Optional:
+  an older peer sends none. A blocked session's `alert` is the question itself (`AskUserQuestion`'s
+  first one, from PreToolUse or PermissionRequest), and a generic alert ("claude is waiting for you")
+  never replaces it while the session stays blocked: claude follows the question with a
+  PermissionRequest and, six seconds later, a permission Notification that say less (2.1.347).
   `startupStall.ts` flips a session still `starting` after 20 s to needs-input (the
   workspace-trust prompt fires no hook).
 - **Why a session ended** (`sessions/ends.ts`, `oom.ts`, migration 006 `sessions.end_reason`,
@@ -144,7 +155,7 @@ app's state, left in place.
   `tmux list-panes -a` (`livePanes`, `paneWatch.ts`) is read; `sessionTitle` takes what follows a leading
   non-letter glyph (a shell's hostname title never matches), and a change patches the row and
   emits `session.updated`. No name keeps the last one. The web shows it for sessions without a
-  ticket (`sessionName`: board rows, sidebar, terminal header); a ticket session keeps its ticket.
+  ticket (`sessionName`: Home's rows, sidebar, terminal header); a ticket session keeps its ticket.
 - **tmux** (`tmux/tmux.ts`): always **exact targets** — `=name` for sessions, `=name:` for
   panes. tmux matches `-t` by prefix, and `mj-RIC-49` is a prefix of `mj-RIC-49x`: a bare
   target once sent Ctrl-D to the wrong claude. `hasSession` answers false only when
@@ -172,7 +183,7 @@ app's state, left in place.
   first. Ping/pong heartbeat reaps half-open phone sockets. `/ws/peers/<name>/pty/<id>` is the
   same terminal on a peer, relayed (`ws/peerPty.ts`; `UpgradeDeps.peers`, absent → destroyed): an
   unknown peer is destroyed, a known peer with an id that is no `mj-` id (empty, nested,
-  undecodable too) is answered 4404 — the client's `exitAction` then goes to the board instead of
+  undecodable too) is answered 4404 — the client's `exitAction` then goes to Home instead of
   redialling forever — an offline peer is answered 1011 (the client's
   backoff re-attaches), otherwise this instance dials the peer's `/ws/pty/<id>` with the shared
   token **before** completing the browser's handshake (a dial failure → 1011); if the browser
@@ -476,56 +487,91 @@ app's state, left in place.
 - Pure logic lives in `src/lib` and is unit-tested in node (no jsdom); components are glue.
 - `lib/eventStream.ts` + `hooks/useEvents.ts`: refetch everything on each ws connect and on
   `visibilitychange`; events patch the query cache.
-- Board (`lib/board.ts` → `components/board`): one section per project, In Review → In
-  Progress → Todo, Backlog collapsed; free sessions and sessions whose ticket is no longer on
-  the board stay visible as loose rows (a live tmux never disappears from the UI) — online
-  peers' live ones too (`groupBoard`'s `peers`; `BoardSession.host`, keys by `looseKey`: ids are
-  unique per instance only), newest first across hosts, a project not mapped here in General with
-  its project named on the row; with peers each row's pill names its host (`· mac`, `· here`), and
-  a peer's row opens in this client (`sessionHref`). Tickets are
-  read from Linear page by page (`listOpenIssues` follows `pageInfo`, at most 20 pages of 100): a
-  board cut at the first 100 once dropped tickets silently. Tasks (`TaskStrip`) wear neutral
-  pills (a spinner, a check; red only for Failed: emerald and sky are a session's); the created
-  ones fold into one "Created" row whose ids open their ticket's sheet once the ticket is on the
-  board (`taskTicket`: the poll after creation; closed since), else link to Linear, and whose Clear
-  archives them all.
-  An In Review card's Done (`hooks/useQuickDone.ts`, `lib/deferred.ts`) takes the ticket off the
-  board at once with a 3 s Undo toast, and only then writes Linear; the pending set is
-  module-level (leaving the board neither runs nor drops it), and the ticket stays hidden until
-  the tickets refetch after the write (a refusal brings it back with an error toast).
-  A ticket's status is a filled pill (`StatusBadge`): violet In Review, blue In Progress (the
-  `review`/`progress` tokens of `index.css`), neutral otherwise — emerald, sky, amber and red mean a session's state, always through the `index.css`
-  tokens (`text-success`/`info`/`warning`/`danger`, the `attention` fill), which keep 4.5:1 in both
-  themes; never a raw palette class. The rest of the palette (`index.css`, chosen 2026-12-02) is
-  shadcn's neutral greys and **lime** as the one accent (`primary`, `ring`, `selection`): the
-  primary action (the toolbar's + Ticket, Launch, Save), focus, a selected row, an active
-  favourite, a switch — never a state. **Teal** (`group`/`group-fill`, RIC-649) is only the band that
-  heads a project's group on the desk (`ProjectGroupHeading`), one teal for every project — never a
-  colour per project. Mint-tinted greys were tried and read as too green. A label stays an outline pill
-  with a dot in its Linear colour (RIC-608: `TicketSummary.labelColors`, optional for older
-  peers, `#rrggbb` only — checked on the server and again by `lib/labels.ts`, it reaches a style).
-  Priority (RIC-610, `lib/priority.ts`, `PRIORITIES` in shared, `PriorityIcon`): within each status,
-  and in Backlog, tickets go Urgent → High → Medium → Low → No priority, then by number — always,
-  no sort switch. The card shows a neutral mark before the id (none for No priority); the ticket
-  sheet's priority pill beside the status sets it on Linear (optimistic, rolled back on refusal).
-- Project header (the list's `ProjectSection`): three actions at most — Clean, + New ticket and the
-  project's ⋯ menu (`ProjectMenu`, shared with the desk's rail, where it also holds New ticket and
-  Clean: New session, then labelled groups — Commands (with Manage commands), View (Git graph,
-  Docs), and last, set apart, Repository: Pull and Push with `sync`); General has only New session.
-  Pull / Push (`useGitSync`, `lib/gitSync.ts`; menu items on the header and the rail alike) — a toast, or on
-  a conflict the git session's terminal (pushed, from the board). Clean, the default command, as its
-  own button (`CommandButton`, `lib/commands.ts`: `boardClean`) when it is offered to the
-  project; its badge is the linked worktree count (hidden
-  at 0, `9+`), `worktreeKey(project)` under `qk.worktrees` (re-read on reconnect) with a 30 s
-  `refetchInterval` — worktrees come and go with sessions, which emit nothing about them. Every
-  other command is in that menu (`menuCommands`). Either opens the command's
-  **run sheet** (RIC-622, `sheets/RunCommandSheet.tsx`, held by `ProjectSection` outside the menu):
+- **Home** (`/`, `components/home`; spec `2026-12-15-sessions-first-home-design.md`) answers "what is
+  each session doing, and which one waits for me?" first, then "what is there to work on?". Two parts,
+  loaded apart: one that fails says so in its own place, with Retry, and the other stays.
+  **Sessions** (`lib/homeSessions.ts`, `SessionList`, `SessionRow`): every live one, this instance's and
+  online peers' (`liveEverywhere`; a live tmux never disappears from the UI), ticket ones included, newest
+  `createdAt` first, never reordered by state and never touched by filters. A row is one link to its
+  terminal (`data-card-focus`): name, the message's end (`rowMessage`: the alert when blocked, else
+  `lastMessage`, muted while working; `closingTail` keeps the last whole sentences that fit, never
+  parting a question from what follows its colon), project, machine (only with peers: the peer's name or
+  "this machine",
+  `machineName`), the state's word and since when. An offline peer is one line. The ended ones
+  (`endedLoose`: this instance's, without those whose ticket has a card here) sit closed under "N ended
+  sessions" — expanded, 45 of them buried the tickets — with Resume, Remove (`hooks/useRemoveSession.ts`:
+  off at once, a 3 s Undo toast, then the DELETE) and "Remove all" (two taps, exactly the rows listed).
+  **Tickets** (`Tickets`): the heading with `FilterBar`, the created-tickets strip, the **project line**,
+  then the tickets by status and, in each, by project (`TicketGroup`; a semibold name and the space above
+  it, no band; no name with one project picked). From `@5xl` a column per status, Todo → In Progress →
+  In Review (`deskColumns`: an empty column half width, "Other" only for a custom status, a status filter
+  keeps only its columns); narrower the same statuses one under the other, In Review first (`listColumns`)
+  — both are rendered and CSS picks one, nothing measured, no jump. Every status has its heading at either
+  width: as groups alone, a phone read one project's name three times over. A Todo or In Review group
+  (`CAPPED_COLUMNS`) shows `TODO_CAP` cards and "Show N more" unless `capsTodo` says a filter narrows. The
+  Backlog waits closed at the foot. A ticket with a live session is both a row and a card: accepted.
+  Tickets are read from Linear page by page (`listOpenIssues` follows `pageInfo`, at most 20 pages of
+  100): cut at the first 100 the board once dropped tickets silently. Tasks (`TaskStrip`) wear neutral
+  pills (a spinner, a check; red only for Failed: emerald and sky are a session's); the created ones fold
+  into one "Created" row whose ids open their ticket's sheet once the ticket is here (`taskTicket`: the
+  poll after creation; closed since), else link to Linear, and whose Clear archives them all.
+  An In Review card's Done (`hooks/useQuickDone.ts`, `lib/deferred.ts`) takes the ticket away at once with
+  a 3 s Undo toast, and only then writes Linear; the pending set is module-level (leaving Home neither runs
+  nor drops it), and the ticket stays hidden until the tickets refetch after the write (a refusal brings it
+  back with an error toast). Errors: a banner (`Banner`) is neutral with the warning tone on its icon only —
+  amber fills are a waiting session's — and a failed refetch says since when the data is unchanged
+  (`refreshBanner`) with Retry.
+- **A session's state** is one word from the human's side, from one look-up (`lib/sessionState.ts`,
+  `stateLook`; rows, cards, sheets, sidebar, palette): Starting, **Working**, **Your turn** (idle: "Idle"
+  hid sessions that were waiting for an answer), **Needs you** (blocked), Shell (it has no turns, no hook
+  ever moves it), or how it ended. Only Needs you is a filled pill (`StateBadge`): borders on the others
+  read as buttons. "Waiting" in counts, the title and the announcer means Needs you alone.
+- Colour: a ticket's status is a filled pill (`StatusBadge`): violet In Review, blue In Progress (the
+  `review`/`progress` tokens of `index.css`), neutral otherwise — emerald, sky, amber and red mean a
+  session's state, always through the `index.css` tokens (`text-success`/`info`/`warning`/`danger`, the
+  `attention` fill), which keep 4.5:1 in both themes; never a raw palette class. The rest of the palette
+  (`index.css`, chosen 2026-12-02) is shadcn's neutral greys and **lime** as the one accent (`primary`,
+  `ring`, `selection`): the primary action (New ticket, Launch, Save), focus, a selected row, a picked
+  project, an active favourite, a switch — never a state. Mint-tinted greys were tried and read as too
+  green. The teal bands that headed a project's group (RIC-649) went with the sessions-first Home: the
+  space above a name is enough. A label stays an outline pill with a dot in its Linear colour (RIC-608:
+  `TicketSummary.labelColors`, optional for older peers, `#rrggbb` only — checked on the server and again
+  by `lib/labels.ts`, it reaches a style). Priority (RIC-610, `lib/priority.ts`, `PRIORITIES` in shared,
+  `PriorityIcon`): within each group, and in Backlog, tickets go Urgent → High → Medium → Low → No
+  priority, then by number — always, no sort switch. The card shows a neutral mark before the id (none for
+  No priority); the ticket sheet's priority pill beside the status sets it on Linear (optimistic, rolled
+  back on refusal).
+- **The project line** (`ProjectLine`, `lib/projectLine.ts`) is how one moves between projects: All
+  projects, each project with active tickets and its count (before filters, so it never changes as one
+  picks), then "N with nothing open", a menu of the rest ending in Add project. A name shows only that
+  project (`pickProject`), again on it or All projects clears; it writes the same url filter as the sheet,
+  where several can be picked (all lit); a picked one is always on the line, mapped or not — hidden, it
+  could not be cleared. With exactly one picked its actions appear, by name: Git graph, Docs, Pull, Push,
+  Commands; New ticket and New session then start on it. On a phone the actions are words alone (with
+  icons the last ran past the edge).
+  Pull / Push (`useGitSync`, `lib/gitSync.ts`) — a toast, or on a conflict the git session's terminal.
+  `CommandsMenu` (`lib/commands.ts`: `menuCommands`, Clean first) says beside Clean how many linked
+  worktrees there are (`worktreeLabel`; nothing at 0), `worktreeKey(project)` under `qk.worktrees` (re-read
+  on reconnect) with a 30 s `refetchInterval` — worktrees come and go with sessions, which emit nothing
+  about them — and ends in Manage commands. A command opens its
+  **run sheet** (RIC-622, `sheets/RunCommandSheet.tsx`, held outside the menu):
   its prompt (read-only, clamped), Run on (`freeLaunchHosts` for the project, with peers: every
   host listed, one that cannot run it disabled with why), Model / Effort, "Work in a worktree" —
   all starting from the command, for this run only, never saved. Run is `hooks/useRunCommand.ts`
   (`commandRunPath` through `hostApi`; the session into `qk.sessions`/`qk.peers`, toast
   "Started"/"is already open" naming a peer, then its terminal; a 409 with `sessionId` offers
   Open; an older peer's catch-all 404 reads "runs an older Mojito", `commandRunError`).
+- **The top bar** (`TopBar`) starts every page but the terminal: "Mojito" — with peers this machine's
+  name too, a menu of the others, each a plain link to its own client (`peerHref`, `?token=` handoff, the
+  **same tab**, so Back returns; in an installed web app another origin is out of scope, so the platform
+  may open the browser; not ours to fix) — the pages by name (`lib/pages.ts`), the amber "N waiting" pill
+  (`WaitingPill`, off Home: it opens the longest waiting session), New ticket (the bar's one lime button)
+  and New session, preselecting the page's project and host. Icons alone for pages and actions were what
+  made the app confusing, by the human's report: name them. Under 56rem of its own width the names fold
+  into `PagesMenu`; below `sm` the two actions go there too, or on Home to a bar along the bottom edge
+  (`PhoneActions`, Home keeping `PHONE_ACTIONS_SPACE` free under it). A page's own header row is its child:
+  one sticky block, whose height it publishes as `--top-bar`. Git graph and Docs drop the bar below `sm`
+  (`phone={false}`): their own header, with Back, takes the pill and the menu.
 - **Git graph page** (RIC-505, `/git/:project`, `components/git`, `lib/git`, `hooks/useGitGraph.ts`):
   `ticket`/`branch`/`changes`/`commit`/`file`/`from` are the only view state (`lib/git/url.ts` is the one codec —
   `gitHref` for entry points, `parseGitSearch` drops what makes no sense; a ticket wins over a branch).
@@ -533,13 +579,13 @@ app's state, left in place.
   (clears the pick), Local, On origin; a pick **pushes** `?branch=` and drops the rest, so any branch,
   ticket or not, has its chain and Changes. A pick the answer does not carry (gone, or an older peer
   that ignored `branch=` and answered its checkout) is no highlight at all, "No branch <name>"; an
-  older peer sends no `branches`, so it shows no menu. Entry points: project
-  header, ticket sheet (ticket highlighted), terminal header (`icon-sm`, absent for General).
+  older peer sends no `branches`, so it shows no menu. Entry points: the picked project's actions,
+  ticket sheet (ticket highlighted), terminal header (absent for General).
   `gitKeys` lives **outside `qk`** on purpose: `useEvents` invalidates every `qk` value on each
   reconnect, and the graph is a snapshot — rows jumping under the reader is worse than one fetch
   behind. `gcTime: 0`: each entry to the page is a fresh read, never a refetch under the reader.
   No focus/reconnect refetch; Reload and a Pull/Push (every outcome, a conflict too —
-  `GitButtons` invalidates `gitKeys.graphs(project)`) refresh it. Reload fetches first
+  `useGitSync` invalidates `gitKeys.graphs(project)`) refresh it. Reload fetches first
   (`fetchRemote`), then re-reads; a failed fetch still re-reads and says why under the header
   (`lib/git/fetch.ts`: an older peer's catch-all 404 reads "runs an older Mojito"). Opening the
   page never fetches. `pageCommits` drops commits a
@@ -564,8 +610,8 @@ app's state, left in place.
   (local `main` against `origin/main`) — a branch 0 ahead of its base there is only behind; no base → no chain, nothing dimmed.
 - **Docs page** (RIC-506, `/docs/:project?ticket&path`, `components/docs`, `lib/docs`,
   `hooks/useDocs.ts`): `lib/docs/url.ts` is the codec (`docsHref` drops a leading `./`); opening a
-  document pushes, so Back steps document → list → origin. Entry points: project header, ticket
-  sheet (beside Git), terminal header (absent for General), and `.md` paths in the terminal.
+  document pushes, so Back steps document → list → origin. Entry points: the picked project's actions,
+  ticket sheet (beside Git), terminal header (absent for General), and `.md` paths in the terminal.
   With a ticket the list shows its group first, then "All documents". `docKeys` lives outside `qk`
   (as `gitKeys`), `gcTime: 0`, no focus refetch: each entry reads afresh, Reload resets. Below
   `@5xl` one pane, the document or the list; from `@5xl` (the column's own width) the list stays
@@ -575,34 +621,34 @@ app's state, left in place.
   `prose` from `@tailwindcss/typography`; links by `classifyHref` — http(s) a new tab, mailto plain,
   a relative `.md` the viewer (resolved against the document's directory, climbing above a relative
   root is inert), anything else inert text; images show their alt text only (no fetch).
-- **Board filters** (RIC-502): project (multi), status, priority (multi, `priority=` with
+- **Ticket filters** (RIC-502): project (multi), status, priority (multi, `priority=` with
   `urgent|high|medium|low|none`, RIC-610: canonical order Urgent → No priority; `none` also takes a
   ticket with no priority sent), label (multi, `label=`, RIC-609: any of
   them, by exact name; the sheet offers the loaded tickets' labels plus a selected one gone since,
-  `sheetLabels`), active sessions (`live=1`, RIC-549: a
-  ticket with a live session, a live loose session), text — the url is the only state
+  `sheetLabels`), active sessions (`live=1`, RIC-549: a ticket with a live session), text — the url is
+  the only state
   (`lib/filters.ts` codec, `hooks/useBoardFilters.ts`). Writes **replace** the history entry
-  (Back leaves the board, not one chip). `q` keeps its spaces in the live url (trimming would
+  (Back leaves Home, not one chip). `q` keeps its spaces in the live url (trimming would
   eat the space typed between two words); `canonicalSearch` trims it, and favourites are saved
   in and compared by that form. Its projects sort with plain `sort()`, never the device's
-  locale (favourites compare as strings across devices), and so do its labels; display order (sections, sidebar,
-  sheet) is `byProjectName`, `localeCompare(b, "en")`. The search field keeps a local draft: react-router 8 applies
+  locale (favourites compare as strings across devices), and so do its labels; display order (groups,
+  project line, sidebar, sheet) is `byProjectName`, `localeCompare(b, "en")`. The search field keeps a
+  local draft: react-router 8 applies
   navigations asynchronously in a transition, so a url-controlled input loses caret and
-  keystrokes. Search is the least used control, so it never takes a row (`FilterBar`, laid in
-  `Toolbar`'s row): from `@5xl` of the toolbar's own width (`@container/toolbar`: a docked sidebar narrows it) the toolbar is one line — host, favourite chips, a compact search
-  that widens while focused, Filter, the actions; below it the filters wrap to a line of their
-  own where search is an icon that opens the field in place of the chips (focused within the tap,
-  `flushSync`, for iOS's keyboard; kept open while it holds a search). `/` focuses it unless
-  something editable, a dialog or a menu has the keyboard; Escape leaves it. On the one-line toolbar the active
-  filters show as chips before the search (`filterChips`: one per value, × removes that one; four,
-  then "+N" opening the sheet; none while a favourite is lit, which already names them; never the
-  search text). `filterBoard` runs after `groupBoard`: a project filter drops General, a status,
-  priority or label filter drops loose sessions (they have neither); a status filter drops statuses outside `FILTER_STATUSES` (workflow order, Backlog →
+  keystrokes. Search is the least used control, so it never takes a row (`FilterBar`, in the Tickets heading's
+  row): from `@5xl` of that row's own width (`@container/toolbar`) it is one line — favourite chips, a
+  compact search that widens while focused, Filter; below it search is an icon that opens the field in
+  place of the chips (focused within the tap, `flushSync`, for iOS's keyboard; kept open while it holds a
+  search). `/` focuses it unless something editable, a dialog or a menu has the keyboard; Escape leaves it.
+  On the one-line row the active filters show as chips before the search (`filterChips`: one per value, ×
+  removes that one; four, then "+N" opening the sheet; none while a favourite is lit, which already names
+  them; never the search text). Filters act on tickets only, never on sessions. `filterBoard` runs after
+  `groupBoard`; a status filter drops statuses outside `FILTER_STATUSES` (workflow order, Backlog →
   In Review, the sheet's and the url's; a favourite saved in another order still matches, being
   re-canonicalised); Backlog opens (`backlogOpen`) when selected or a priority, label, `q` or `live` is set, so a
-  filter never hides a match in a closed group. `lib/boardReturn.ts` keeps the last board search in `sessionStorage` (per tab) for the
-  terminal's Board link, best effort.
-- **Favourites** (`lib/favorites.ts`, `hooks/useFavorites.ts`): chips in the toolbar's filters
+  filter never hides a match in a closed group. `lib/boardReturn.ts` keeps the last board search in
+  `sessionStorage` (per tab) for the terminal's Home link, best effort.
+- **Favourites** (`lib/favorites.ts`, `hooks/useFavorites.ts`): chips in the Tickets heading
   (tap the active one = clear), saved from the filter sheet (a same-name save replaces in
   place), managed in the Settings `FavoritesCard`. RIC-579: the name field comes filled with
   `favoriteName` (the filters in canonical order, `·`-joined, > 2 projects counted, ≤ 60;
@@ -617,61 +663,44 @@ app's state, left in place.
   queued variables are the optimistic state, so a refetch mid-queue can neither flash an older
   list nor be the next write's base. `settings.updated` does not invalidate while writes are
   queued; the queue re-reads once it drains. Error → toast, no remembered rollback.
-- **Session sidebar** (`components/sidebar`, `lib/sidebar.ts`, `hooks/useSidebar.ts`): drawn
-  once for every page by the layout route `AppShell` (a pinned one stays put from page to page;
-  pages reach it through `useAppSidebar`/`SidebarToggle`, and each starts after it with
-  `[var(--dock-width)]`, guarded by `safeArea.test.ts`). `AppShell` also holds the New ticket
-  sheet (`useNewTicket`): the board, the sidebar's "+ Ticket / Session" row under its header (every
-  page, by the human's request: both actions always in sight) and every page header's `NewActions`
-  (terminal — below `sm` its ⋮ menu, RIC-642 —, git graph, docs, Services, Schedules, Settings) open
-  the same one, a page preselecting its project (the terminal's the on-screen session's, a peer session's too). Its
-  Project list is this instance's and every online peer's (`freeLaunchProjects`, as New session's;
-  RIC-643), with no host to pick: the task runs here either way. And the New session sheet (`useNewSession`): the board's and the
-  terminal header's `SquareTerminal` button beside its + (below `sm` both sit in one ⋮ menu with
-  Git graph and Docs — RIC-642: all as buttons, a peer's phone header ran past its right edge and hid
-  them; Notes stays a button, for its count), the latter preselecting the session's project and host; launched from a terminal it **replaces** the entry,
-  as a sidebar pick does. Every
-  non-`ended` session, unfiltered by the board, grouped by project (General last), newest
-  `createdAt` first — only immutable keys, so rows never jump when a state changes. No Hide:
-  it was removed (a session leaves the sidebar when it ends; ended ones stay on the board, at
-  the bottom of their project, until removed — never in the sidebar, by the human's choice).
-  Resume (`hooks/useResume.ts`, `canResume`: ended, not a shell, a `claudeSessionId`) is on the
-  ended terminal, the board's loose row and the ticket sheet (beside a fresh Launch); this
-  instance only. Remove (`useRemoveSession`, the 3 s Undo) is on the board's ended row and the
-  ended terminal (RIC-639: it replaces the page with the board, where the toast's Undo lives);
+- **What every page shares** is `AppShell`, the layout route: the New ticket sheet (`useNewTicket`) and the
+  New session sheet (`useNewSession`), one of each, opened from any page with its project (and host)
+  preselected; the palette and shortcuts; the tab title; the announcer. It draws nothing around the page.
+  New ticket's Project list is this instance's and every online peer's (`freeLaunchProjects`, as New
+  session's; RIC-643), with no host to pick: the task runs here either way. A session launched from a
+  terminal **replaces** the history entry, as a sidebar pick does.
+- **Session sidebar** (`components/sidebar`, `hooks/useSidebar.ts`): **only on the terminal page**, from
+  1024px, a fixed 18rem column — elsewhere it repeated Home's list. Every live session by project
+  (`byProject` of `liveEverywhere`: a project named once whichever machine runs it, General last), newest
+  first, only immutable keys, so rows never jump when a state changes: dot, name (a ticket: id, its title
+  under it), machine (with peers), state word. New ticket and New session at its foot, on the open
+  session's project and host. Hide closes it and the header gains Sessions and the two New actions; the
+  choice is this browser's (`localStorage` `mojito-sidebar-pinned`, the old pin's key: `"0"` hidden,
+  anything else — absent included — shown), read in the `useState` initialiser so the first render is the
+  final layout and the pty is not resized twice. No overlay, no pin: narrower, Home is the list. Rows are
+  `<Link>`s (Cmd/middle-click, iOS long-press) that **replace** the entry: Back is where one came from.
+  Not drawn while the iOS keyboard is up. `data-sidebar-docked` sets `--dock-width` (`index.css`, must
+  equal its `w-72`), which the terminal starts after and modals centre beside; no other page knows it
+  (`safeArea.test.ts`). No Hide for a single session: it leaves when it ends.
+- **Resume** (`hooks/useResume.ts`, `canResume`: ended, not a shell, a `claudeSessionId`) is on the
+  ended terminal, Home's ended row and the ticket sheet (beside a fresh Launch); this
+  instance only. Remove (`useRemoveSession`, the 3 s Undo) is on Home's ended row and the
+  ended terminal (RIC-639: it replaces the page with Home, where the toast's Undo lives);
   this instance only too.
-  Unpinned it is a left `Sheet` overlay (never resizes the pty); pinned it is a docked `w-72`
-  column, only at ≥ 1024px (`useMediaQuery`), pin in `localStorage` (`mojito-sidebar-pinned`:
-  `"0"` unpinned, anything else — absent included — pinned, so a desktop shows it until closed;
-  read in the `useReducer` initialiser so it docks on the first render, no pty resize twice).
-  The open/pin state machine is `lib/sidebarState.ts`: closing a docked sidebar — only the
-  page's toggle does it: a docked one shows no Unpin or ✕, which repeated it (the overlay keeps
-  Pin and ✕, as it covers the toggle) — also **drops the pin** (as v1 did: a kept pin would
-  re-dock it on the next open); below 1024px a docked sidebar closes and keeps its pin, re-docking above it. Rows are
-  `<Link>`s (Cmd/middle-click, iOS long-press; a plain click closes the overlay). Picking a row
-  pushes from the board, **replaces** from a terminal (Back stays "the board"; the shell reads
-  `/session/:id`). A docked sidebar is not rendered while the iOS keyboard is up (the terminal
-  tells the shell, `useKeyboardUp`, in a layout effect).
 - **Peers in the web** (`lib/peers.ts`, `hooks/usePeers.ts` under `qk.peers`, patched by
-  `peers.updated`): with peers every instance gets a band (`HostSection`), this one first, each
-  peer after it (`PeerSection`) — the band is the top tier (uppercase name, session count,
-  `sticky` so a row's host is always on screen), project headings the middle one. Hosts carry no
-  status dot (a dot always means a session's state): an offline peer is its band alone, dimmed,
-  "· offline". A peer's row is an in-app `<Link>` to `/session/<id>?host=<peer>` like a local
-  one (`isCurrent` compares host **and** id); only what belongs to the machine leaves the client:
-  the band's ↗ opens the peer's own client (`peerHref`, `?token=` handoff) in the **same tab**
-  — a plain link, Back returns — to reach its board, Pull/Push, launches and Settings (in an
-  installed web app another origin is out of scope, so the platform may open the browser; not
-  ours to fix). No instance menu. Without peers there are no bands, the list is this
-  instance's projects. `SidebarToggle` carries an amber dot when a peer has a session
-  waiting. The board's tickets stay local; its loose rows show every online peer's live sessions
-  (see Board), the rail's waiting dot counts them, and its waiting pill counts every host (`waitingEverywhere`,
-  `useWaiting`: this instance's and online peers' needs-input sessions, the longest waiting first,
-  which the pill opens), and so do the tab title (`(N) <self> · Mojito`) and `AppShell`'s polite
+  `peers.updated`): sessions are listed together, whichever machine runs them, each row naming its
+  machine; nothing is grouped by machine on Home or in the sidebar (bands there named every project
+  twice). A machine is named only once there are peers. Services and Schedules, whose things do belong to a
+  machine, keep a band per host. A peer's row is an in-app `<Link>` to `/session/<id>?host=<peer>` like a
+  local one (`isCurrent` compares host **and** id); a peer's Home, Pull/Push and Settings are reached
+  through the top bar's "Mojito" menu. The tickets stay local. What waits is counted everywhere
+  (`waitingEverywhere`, `useWaiting`: this instance's and online peers' needs-input sessions, the longest
+  waiting first): the top bar's pill, the tab title (`(N) <self> · Mojito`), the amber dot on the
+  terminal's Home button (`othersWaiting`, while the sidebar is not there to show it), and `AppShell`'s polite
   live region, which announces each session that starts waiting ("RIC-12 on mac needs you"), never
   those already waiting at load. The ticket sheet's "Run on"
   (`launchHosts`: this instance, then online peers mapping the ticket's project) shows only with
-  more than one host. A ticket launch, local or on a peer, **closes the sheet onto the board**, with a
+  more than one host. A ticket launch, local or on a peer, **closes the sheet onto Home**, with a
   "started" toast (RIC-584 kept it open on the session; reverted on request): the answered session
   is written into `qk.sessions`/`qk.peers` (`withLaunched`, `withPeerSession`: a newer copy an event
   already brought wins), so its card shows the state at once; a 409 with `sessionId` is a toast and
@@ -687,11 +716,10 @@ app's state, left in place.
   second agent on the same ticket. An offline peer's snapshot is empty, so an In Progress ticket
   with no session in sight may still run there: the Launch form then says so (`offlineRisk`) and
   Launch becomes "Launch anyway", two taps (`confirmTap`). Mod-Enter launches from inside the sheet.
-  The board's card shows that session too (RIC-617,
+  The card shows that session's state too (RIC-617,
   `cardSession`, the sheet's order: live here → live on a peer → ended here), in a fixed slot at the
-  card's top right, and with peers its state pill names the host, this instance as `here` (`Running ·
-  mac`, `Running · here`; `StateBadge`'s `host` — the full name of this machine on every card took
-  the state's room); a peer's needs-input gets the amber border, and `live=1` counts peers' sessions.
+  card's top right, without the machine: the session's row names it. A waiting one gets the amber border
+  and its question; `live=1` counts peers' sessions.
   A card's title is clamped to three lines.
 - **A peer's session in this client** (`lib/host.ts`, `hooks/useHost.ts`, `lib/peerSession.ts`):
   `/session/:id`, `/git/:project` and `/docs/:project` take `?host=<peer>`, absent = this instance
@@ -699,74 +727,42 @@ app's state, left in place.
   never resolved to this instance unless it equals `self`** — `resolveHost` waits for
   `/api/peers` (loading), then self / peer / unknown; otherwise a renamed peer's old url
   `/session/mj-mojito-git?host=192.168.1.5` would open the local `mj-mojito-git`.
-  Unknown: the session page goes to the board, git/docs show "Unknown host". While loading,
+  Unknown: the session page goes to Home, git/docs show "Unknown host". While loading,
   `pageSession` never shows this instance's row for the id. **`hostApi(host, path)` is the one
   way to address a host** (`ptyPath`, `sessionHref` likewise): a peer's call becomes
   `/api/peers/<host>/…`; `apiFetch`/`apiBlob` are unchanged, and `gitKeys`/`docKeys` take the
   host (a project name may exist on both machines). The peer's snapshot holds live sessions only,
   so it never sends the reader away: **the pty is the authority** — the page keeps the last-known
-  row for host+id, the relay's 4404 shows "Session ended", and a 4404 on a cold load (nothing
-  seen: a stale link) goes to the board (`exitAction`); an offline peer keeps the page
-  ("<peer> · offline", the terminal reconnects). The terminal header names the host, as a muted second line under the title. Image upload/viewer,
-  `.md` paths and the header's Git and Docs all go through `hostApi` and carry `host`; no Pull/Push or other project action appears for a peer. The board is this instance's: its
-  toolbar `<h1>` and the tab title (`appTitle`, `<self> · Mojito`) name this instance (`self` of
-  `/api/peers`, "Mojito" until it answers), so after a band's ↗ it is plain whose board it is.
-- **Desktop first, phone complete.** The board column is `max-w-[120rem]` (the toolbar too), an
-  `@container`. Below `@5xl` (by its own width, which a docked sidebar narrows) it is the phone's
-  list, one `ProjectSection` per project (live loose sessions first, then the tickets with Todo
-  capped at `TODO_CAP` — `capActive` — then Backlog and the ended ones; projects with nothing open
-  fold into one "Nothing open: …" line, `splitQuiet`, open when nothing else is there). Below `sm`
-  the toolbar's + Ticket, Session and waiting pill move to a bar along the bottom edge
-  (`PhoneActions`, the board keeping `PHONE_ACTIONS_SPACE` free under it); Services, Schedules,
-  Settings and the shortcuts list sit in the toolbar's ⋮ menu at every width. From `@5xl` it is the **desk** (spec
-  `2026-12-02-desktop-board-design.md`, `Desk.tsx`): a Projects rail (`ProjectRail`, `railRows`:
-  counts before filters as status-tinted pills in three fixed slots, a muted `·` for none, a waiting dot, the name toggles the project filter;
-  then the ⋯ menu, always shown in its own slot, holding every action — Pull, Push, Clean included.
-  Nothing appears on hover: actions shown over the counts were pressed by mistake on the way to the
-  name, by the human's report), then cross-project status columns Todo → In Progress → In Review
-  (`deskColumns`: a group per project inside each, empty groups gone, an empty column half width,
-  "Other" only for a custom status, a status filter keeps only its columns; a Todo or In Review
-  group (`CAPPED_COLUMNS`) shows `TODO_CAP` cards and "Show N more" unless `capsTodo` says a
-  filter narrows), then the Backlog
-  across projects and the ended loose sessions (by project) at the foot. Over the columns, the live
-  loose sessions (`deskLoose`: free sessions and ticket ones whose ticket left the board, in board
-  order of projects, newest first, never reordered by state; each row names its project) — a
-  ticket's own session is on its card. There is no list of every live session on the board: that
-  is the session sidebar, pinned by default (a desk Sessions column of all of them repeated it, by
-  the human's report). The rail is sticky under the
-  toolbar, whose height `Toolbar` publishes as `--board-toolbar`. Both layouts are rendered and CSS picks one
-  (nothing to measure, no jump). On the list, a project's loose sessions split (`splitLoose`):
-  the live ones on top of the section, the ended ones in an "Ended N" group (`EndedSessions`) at its
-  foot whose "Remove all" (two taps) forgets them all; each row's time carries its day
-  (`startedLabel`). An ended row's own Remove (`hooks/useRemoveSession.ts`) works like the quick
-  Done: off the board at once, a 3 s Undo toast, then the DELETE. An Ended pill has a dashed
-  outline (Idle's is solid). Errors: a banner (`Banner`) is neutral with the warning tone on its
-  icon only — amber fills are a waiting session's — and a failed refetch says since when the data
-  is unchanged (`refreshBanner`) with Retry; a board that never loaded explains itself and offers
-  Retry. The board's modals (ticket,
-  new ticket, new session) and the commit sheet are a bottom sheet below `sm` and a centred dialog
-  from `sm` (`sheets/styles.ts`, pure CSS: a resize never remounts an open modal), centred on the
-  column beside a docked sidebar: the `aside` carries `data-sidebar-docked`, which sets
-  `--dock-width` (`index.css`, must equal its `w-72`). The filter sheet stays a right drawer.
+  row for host+id, the relay's 4404 shows "Session ended", and a 4404 on a cold load (nothing seen: a
+  stale link) goes to Home (`exitAction`); an offline peer keeps the page
+  ("<peer>, offline", the terminal reconnects). Image upload/viewer,
+  `.md` paths and the header's Git and Docs all go through `hostApi` and carry `host`; no Pull/Push or
+  other project action appears for a peer. The top bar and the tab title (`appTitle`, `<self> · Mojito`)
+  name this instance (`self` of `/api/peers`, "Mojito" until it answers), so after a move to a peer's
+  client it is plain whose Home it is.
+- **Desktop first, phone complete.** Home's column is `max-w-[120rem]` (the top bar too), an
+  `@container`; Tickets picks columns or one list by its width (see Home). Nothing appears on hover.
+  The modals (ticket, new ticket, new session) and the commit sheet are a bottom sheet below `sm` and a
+  centred dialog from `sm` (`sheets/styles.ts`, pure CSS: a resize never remounts an open modal), centred
+  beside the terminal's sidebar (`--dock-width`). The filter sheet stays a right drawer.
   The ticket sheet goes further from `lg`: an **inspector** (`INSPECTOR_ON_DESKTOP_CLASS`), a
-  28rem panel down the right edge under the toolbar (`--board-toolbar`), **non-modal**
-  (`useMediaQuery`, so the board scrolls and stays clickable beside it): a tap on another card
+  28rem panel down the right edge under the top bar (`--top-bar`), **non-modal**
+  (`useMediaQuery`, so Home scrolls and stays clickable beside it): a tap on another card
   (`data-ticket-card`, on ticket and task cards) switches the ticket — its body is keyed per ticket,
   so nothing picked carries over — anything else outside, ✕ or Escape closes it. It opens focused on
   itself, not its first control. Under the title, the ticket's description (`TicketDescription`,
   read live, `MarkdownView` `compact`), cut to a few lines with "Show all" so Launch stays in reach;
   nothing on a 404 (an older server too).
 - **Docker page** (RIC-637, `/docker`, `components/docker`, `lib/docker.ts`, `hooks/useDocker.ts`):
-  entered from the sidebar header's `Container` icon (every width; the overlay closes) and the
-  board toolbar's ⋮ menu. With peers a
+  entered by name from the top bar. With peers a
   band per host, this one first, an offline peer its band alone and never asked; without, no band.
   One query per host (`dockerKeys.list(host)`, outside `qk` like `gitKeys`), polled every 5 s while
   visible, no retry. `available: false` shows its reason; a peer's catch-all 404 reads "runs an older
   Mojito" (`dockerError`). Stacks (`groupContainers`: live first, then by name; closed
   `Collapsible`s showing the `workdir`) then "No stack". Actions per `containerActions`/
-  `stackActions`; Delete opens `DeleteDockerDialog` (the board's sheet styles) with an unticked
+  `stackActions`; Delete opens `DeleteDockerDialog` (Home's sheet styles) with an unticked
   "Also delete volumes" listing `volumePlan` (a volume another container mounts says "in use, kept").
-  Titled "Services" (the route and the entry icons' target stay `/docker`): under each band
+  Titled "Services" (the route stays `/docker`): under each band
   "Containers" then "Dev servers" (`DevServers`, `DevServerRow`, `lib/devServers.ts`,
   `hooks/useDevServers.ts`, `devServerKeys` beside `dockerKeys`, same poll and no retry; an older
   peer's 404 reads "runs an older Mojito" in that group only). A row's folder is cut at the start
@@ -777,8 +773,8 @@ app's state, left in place.
   only). Stop is two taps within 4 s, the second at least 300 ms after the first (`confirmTap`, `lib/confirmTap.ts`: a
   double-click must not stop it — a stopped server cannot be started from here).
 - **Schedules page** (`/schedules`, `components/schedules`, `lib/schedules.ts`,
-  `hooks/useSchedules.ts`): built like the Services page — entered from the sidebar header's
-  `CalendarClock` (every width) and the board toolbar's ⋮ menu; with peers a band per host,
+  `hooks/useSchedules.ts`): built like the Services page — entered by name from the top bar; with peers
+  a band per host,
   this one first, an offline peer its band alone and never asked, each band followed by its node's
   zone; without, no band and the zone under the header. One query per host
   (`scheduleKeys.list(host)`, outside `qk`), re-read on `schedules.changed` (this node), on entry
@@ -848,18 +844,22 @@ app's state, left in place.
   only outside a field: it is readline's kill-line) toggles the palette (`CommandPalette`,
   `lib/palette.ts`: live sessions here then on online peers, newest first, each with its state dot,
   project and host — never reordered by state — then, once something is typed (`queryOnly`), the
-  board's tickets without a live session here, which open their sheet on the board (`AppShell`'s
-  `pendingTicket`, taken by `Board`), then New ticket/session, the pages, each project's
+  tickets without a live session here, which open their sheet on Home (`AppShell`'s `pendingTicket`,
+  taken by `Home`), then New ticket/session and the shortcuts list, the pages, each project's
   Git graph and Docs; every word of the query must match). `?` opens the shortcuts list
   (`ShortcutsDialog`, from `SHORTCUT_LIST`). `n` new ticket, `s` new session, `j`/`k`
-  move focus between visible board cards (`data-card-focus`, the card's open control; Enter opens
-  it), only outside fields and while `keyboardTaken()` is false (a modal's overlay, a menu, a
+  move focus through Home's session rows, then the visible cards (`data-card-focus`; Enter opens one),
+  only outside fields and while `keyboardTaken()` is false (a modal's overlay, a menu, a
   listbox — the non-modal inspector is no reason to wait); `/` is the search's own (`FilterBar`).
   Closing the ticket sheet puts focus back on its card (`data-ticket-card` holds the identifier). A
   "Skip to content" link is the first Tab stop, focusing the page's `main`.
-- Overlay sheets (filter, sidebar) draw their own ✕ (`showCloseButton={false}`): shadcn's
+- The filter's overlay sheet draws its own ✕ (`showCloseButton={false}`): shadcn's
   built-in one is absolutely positioned and ignores the safe-area insets.
-- Terminal (`components/terminal`, `lib/terminal`): `syncGeometry` always publishes the size,
+- Terminal (`components/terminal`, `lib/terminal`): its header, with no top bar, is Home, the title over
+  "project, machine" (and from `xl` the question it is blocked on), the state, then Notes with its count,
+  Git graph and Docs by name; below `lg` those two and both New actions are one More menu (RIC-642: all as
+  buttons, a phone's header ran past its right edge) and the state sits under the title. `syncGeometry`
+  always publishes the size,
   re-fit refused while the iOS keyboard is up; accessory bar (coarse pointers only), composer
   (`term.paste`, no CR — do not turn it into a paste box), buffer copy in a `<pre>` (`bufferText`
   joins back the rows claude word-wrapped at the pane width — tmux never sets xterm's wrap flag —
