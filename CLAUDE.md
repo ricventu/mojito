@@ -421,10 +421,13 @@ app's state, left in place.
   (`branches`, `listBranches`: newest first, `worktree`, `checkedOut`). Diff pathspecs are `:(top,literal)<path>`:
   name-status paths are repo-root-relative and a project may be a subdirectory of its repo, and a
   name must not be a glob.
-- **Docs** (RIC-506, `docs/`, `http/routes/docs.ts`): read-only — `GET /api/projects/:name/docs?ticket`
-  → `DocList`, `…/docs/file?path&ticket` → `DocFile`. The root is the project checkout, unless the
+- **Docs** (RIC-506, `docs/`, `http/routes/docs.ts`): read-only — `GET /api/projects/:name/docs?ticket|branch`
+  → `DocList`, `…/docs/file?path&ticket|branch` → `DocFile`. The root is the project checkout, unless the
   ticket's branch (`findTicketBranch`) is checked out in another live worktree: then that worktree
-  plus the checkout's `--show-prefix` (`docRoot`; any failure → the checkout). The list is `git
+  plus the checkout's `--show-prefix` (`docRoot`; any failure → the checkout). `branch` (a session without
+  a ticket: `SessionMeta.branch`; with `ticket` a 400) picks its worktree the same way, matched against the
+  worktree list only; `DocList.branch` names the worktree read, and a relative document it lacks is read
+  from the checkout, where the session may be back. The list is `git
   ls-files -z --cached --others --exclude-standard` of `:(icase)*.md` in the root (`.gitignore`
   respected, nested worktrees never descended into, `-z` so odd names arrive as themselves), each
   `stat`ed, newest first; only that call may fail the list (409 with git's words). A ticket's own
@@ -629,10 +632,11 @@ app's state, left in place.
   on the graph; anything else outside closes it. First load scrolls to the tip only with a ticket or a pick (the project view opens at the top). Only
   a named branch (a ticket's, a pick) says "merged", never the checkout's strip nor the base's twin
   (local `main` against `origin/main`) — a branch 0 ahead of its base there is only behind; no base → no chain, nothing dimmed.
-- **Docs page** (RIC-506, `/docs/:project?ticket&path`, `components/docs`, `lib/docs`,
+- **Docs page** (RIC-506, `/docs/:project?ticket|branch&path`, `components/docs`, `lib/docs`,
   `hooks/useDocs.ts`): `lib/docs/url.ts` is the codec (`docsHref` drops a leading `./`); opening a
   document pushes, so Back steps document → list → origin. Entry points: the picked project's actions,
-  ticket sheet (beside Git), terminal header (absent for General), and `.md` paths in the terminal.
+  ticket sheet (beside Git), terminal header (absent for General), and `.md` paths in the terminal — these two by
+  `sessionDocsHref`: the ticket, else the session's worktree's `?branch=`, named under the list's title.
   With a ticket the list shows its group first, then "All documents". `docKeys` lives outside `qk`
   (as `gitKeys`), `gcTime: 0`, no focus refetch: each entry reads afresh, Reload resets. Below
   `@5xl` one pane, the document or the list; from `@5xl` (the column's own width) the list stays

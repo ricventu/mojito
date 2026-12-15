@@ -11,8 +11,8 @@ const found: DocFileResult = { ok: true, file: { path: "a.md", content: "# a\n" 
 
 function withReader(over: { list?: () => Promise<DocList>; file?: () => Promise<DocFileResult> } = {}) {
   const docsRead = {
-    list: vi.fn(async (_cwd: string, _ticket: string | null) => list),
-    file: vi.fn(async (_cwd: string, _path: string, _ticket: string | null) => found),
+    list: vi.fn(async (_cwd: string, _ticket: string | null, _branch: string | null) => list),
+    file: vi.fn(async (_cwd: string, _path: string, _ticket: string | null, _branch: string | null) => found),
     ...over,
   };
   const ctx = setup({ docsRead: docsRead as never });
@@ -29,16 +29,30 @@ describe("GET /api/projects/:name/docs", () => {
     const res = await ctx.req(base);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(list);
-    expect(ctx.docsRead.list).toHaveBeenCalledWith("/home/me/repo/web", null);
+    expect(ctx.docsRead.list).toHaveBeenCalledWith("/home/me/repo/web", null, null);
     await ctx.req(`${base}?ticket=RIC-5`);
-    expect(ctx.docsRead.list).toHaveBeenLastCalledWith("/home/me/repo/web", "RIC-5");
+    expect(ctx.docsRead.list).toHaveBeenLastCalledWith("/home/me/repo/web", "RIC-5", null);
+    await ctx.req(`${base}?branch=feat%2Fx`);
+    expect(ctx.docsRead.list).toHaveBeenLastCalledWith("/home/me/repo/web", null, "feat/x");
+  });
+
+  it.each([
+    ["branch=-x", "invalid branch"],
+    ["branch=", "invalid branch"],
+    ["ticket=RIC-5&branch=x", "ticket and branch are exclusive"],
+  ])("refuses %s without reading", async (q, error) => {
+    const ctx = withReader();
+    const res = await ctx.req(`${base}?${q}`);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error });
+    expect(ctx.docsRead.list).not.toHaveBeenCalled();
   });
 
   it("finds a project whose name has a space", async () => {
     const ctx = withReader();
     const res = await ctx.req("/api/projects/My%20Web/docs");
     expect(res.status).toBe(200);
-    expect(ctx.docsRead.list).toHaveBeenCalledWith("/home/me/repo/my-web", null);
+    expect(ctx.docsRead.list).toHaveBeenCalledWith("/home/me/repo/my-web", null, null);
   });
 
   it.each(["ticket=../x", "ticket="])("refuses %s without reading", async (q) => {
@@ -85,7 +99,9 @@ describe("GET /api/projects/:name/docs/file", () => {
     const res = await ctx.req(`${base}/file?path=docs%2Fa.md&ticket=RIC-5`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ path: "a.md", content: "# a\n" });
-    expect(ctx.docsRead.file).toHaveBeenCalledWith("/home/me/repo/web", "docs/a.md", "RIC-5");
+    expect(ctx.docsRead.file).toHaveBeenCalledWith("/home/me/repo/web", "docs/a.md", "RIC-5", null);
+    await ctx.req(`${base}/file?path=a.md&branch=feat%2Fx`);
+    expect(ctx.docsRead.file).toHaveBeenLastCalledWith("/home/me/repo/web", "a.md", null, "feat/x");
   });
 
   it.each(["", "?path=", "?path=a.md&ticket=x"])("400s %j without reading", async (q) => {

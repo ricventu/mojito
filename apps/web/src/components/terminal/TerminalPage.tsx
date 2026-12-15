@@ -36,7 +36,7 @@ import { useSidebar } from "@/hooks/useSidebar";
 import { useTickets } from "@/hooks/useTickets";
 import { useWaiting } from "@/hooks/useWaiting";
 import { boardHref } from "@/lib/boardReturn";
-import { docsHref } from "@/lib/docs/url";
+import { sessionDocsHref } from "@/lib/docs/url";
 import { canResume, endLook } from "@/lib/endReason";
 import { sessionGitHref } from "@/lib/git/url";
 import { hostOf } from "@/lib/host";
@@ -240,9 +240,11 @@ export function TerminalPage() {
   const remove = useRemoveSession();
   const removable = hostName === null && session?.state === "ended";
   // A markdown path claude printed opens in its project's docs; General sessions have none.
-  const docsProject = session?.project ?? null;
-  const openDoc = docsProject
-    ? (path: string) => void navigate(docsHref(docsProject, { host: hostName, ticket: session?.ticket, path }))
+  const openDoc = session?.project
+    ? (path: string) => {
+        const href = sessionDocsHref(session, hostName, path);
+        if (href) void navigate(href);
+      }
     : undefined;
   // A link's menu (LinkMenu). Open does what a tap did before the menu: a URL in a new tab, a
   // markdown path in the docs, an image path in the viewer over the terminal.
@@ -251,9 +253,9 @@ export function TerminalPage() {
     else if (link.kind === "doc") openDoc?.(link.text);
     else setImage({ scope, source: link.text });
   };
-  // The session's project views, carrying the host and the ticket (Git: or its worktree's branch); General has none.
+  // The session's project views, carrying the host and the ticket, or its worktree's branch; General has none.
   const gitTo = session ? sessionGitHref(session, hostName) : null;
-  const docsTo = session?.project ? docsHref(session.project, { host: hostName, ticket: session.ticket }) : null;
+  const docsTo = session ? sessionDocsHref(session, hostName) : null;
   // A peer's ticket is known by its title alone (`ticketTitles`); this instance's by its summary.
   const peerTitle = host.kind === "peer" && session?.ticket ? host.peer.ticketTitles[session.ticket] : undefined;
   const ticket =
@@ -288,7 +290,7 @@ export function TerminalPage() {
     // keyboard up, whose top edge is then the band's bottom. It starts after the docked sidebar:
     // TerminalView's ResizeObserver re-fits once as that is hidden or shown.
     <>
-      {topBar && <TopBar homeHref={boardHref()} session={{ host: hostName, id }} project={docsProject} host={hostName} />}
+      {topBar && <TopBar homeHref={boardHref()} session={{ host: hostName, id }} project={session?.project ?? null} host={hostName} />}
       {docked && <SessionSidebar current={{ host: hostName, id }} onHide={sidebar.hide} />}
       <div
         className={cn(

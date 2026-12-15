@@ -46,10 +46,10 @@ export const gitKeys = {
  */
 export const docKeys = {
   project: (host: string | null, project: string) => ["docs", host ?? "", project] as const,
-  list: (host: string | null, project: string, ticket: string | null) =>
-    ["docs", host ?? "", project, "list", ticket] as const,
-  file: (host: string | null, project: string, ticket: string | null, path: string) =>
-    ["docs", host ?? "", project, "file", ticket, path] as const,
+  list: (host: string | null, project: string, ticket: string | null, branch: string | null) =>
+    ["docs", host ?? "", project, "list", ticket, branch] as const,
+  file: (host: string | null, project: string, ticket: string | null, branch: string | null, path: string) =>
+    ["docs", host ?? "", project, "file", ticket, branch, path] as const,
 };
 
 /**

@@ -12,6 +12,8 @@ export interface DocEntry {
 export interface DocList {
   docs: DocEntry[];
   ticketDocs: string[];
+  /** The branch of the worktree the list was read in; absent for the project's checkout (and from an older peer). */
+  branch?: string;
 }
 
 /** One document; `path` echoes the one asked for. */

@@ -66,12 +66,12 @@ function HostGate({ project }: { project: string }) {
 
 function DocsView({ host, project }: { host: string | null; project: string }) {
   const [params] = useSearchParams();
-  const { ticket, path } = parseDocsSearch(params);
+  const { ticket, branch, path } = parseDocsSearch(params);
   const back = useBackOr();
   const qc = useQueryClient();
   // Read under an open document too: from `@5xl` the list stays beside it.
-  const list = useDocList(host, project, ticket);
-  const file = useDocFile(host, project, ticket, path);
+  const list = useDocList(host, project, ticket, branch);
+  const file = useDocFile(host, project, ticket, branch, path);
   const fetching = path ? file.isFetching : list.isFetching;
   const label = path ? docLabel(path) : null;
 
@@ -90,7 +90,7 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
       {/* Sticky, so Back and Reload stay in reach down a long document: the bar above pays the top inset. */}
       <TopBar project={project} host={host} phone={false}>
         <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
-          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(path ? docsHref(project, { host, ticket }) : boardHref())}>
+          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(path ? docsHref(project, { host, ticket, branch }) : boardHref())}>
             <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
           </Button>
           <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
@@ -112,6 +112,10 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
           <PagesMenu project={project} host={host} actions className="sm:hidden" />
         </div>
         {label?.dir && <Dir className="mx-auto w-full max-w-7xl px-4 pb-2">{label.dir}</Dir>}
+        {/* Which worktree the list is of, as the server answered: a branch in none reads the checkout. */}
+        {!label && branch && list.data?.branch && (
+          <p className="mx-auto w-full max-w-7xl truncate px-4 pb-2 font-mono text-xs text-muted-foreground">{list.data.branch}</p>
+        )}
       </TopBar>
 
       {/*
@@ -134,7 +138,7 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
                   <p className="text-sm text-muted-foreground">No markdown documents.</p>
                 </Centered>
               ) : (
-                <DocLists groups={docGroups(list.data, ticket)} ticket={ticket} host={host} project={project} current={path} />
+                <DocLists groups={docGroups(list.data, ticket)} ticket={ticket} branch={branch} host={host} project={project} current={path} />
               )}
             </nav>
             <div ref={pane} className={cn("flex min-h-0 flex-1 flex-col lg:overflow-y-auto", path === null && "hidden @5xl:flex")}>
@@ -146,7 +150,7 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
                 <Spinner />
               ) : file.data ? (
                 <article className="w-full max-w-3xl px-4 py-4 @5xl:px-8 @5xl:py-6">
-                  <MarkdownView content={file.data.content} host={host} project={project} ticket={ticket} path={path} />
+                  <MarkdownView content={file.data.content} host={host} project={project} ticket={ticket} branch={branch} path={path} />
                 </article>
               ) : (
                 <Failure error={file.error} path={path} onReload={reload} onBack={() => back(boardHref())} />
@@ -162,12 +166,14 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
 function DocLists({
   groups,
   ticket,
+  branch,
   host,
   project,
   current,
 }: {
   groups: ReturnType<typeof docGroups>;
   ticket: string | null;
+  branch: string | null;
   host: string | null;
   project: string;
   /** The open document's path, marked in the list beside it. */
@@ -177,7 +183,7 @@ function DocLists({
     <ul className="flex flex-col">
       {docs.map((d) => (
         <li key={d.path}>
-          <DocRow doc={d} href={docsHref(project, { host, ticket, path: d.path })} current={d.path === current} />
+          <DocRow doc={d} href={docsHref(project, { host, ticket, branch, path: d.path })} current={d.path === current} />
         </li>
       ))}
     </ul>

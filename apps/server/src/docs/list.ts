@@ -25,11 +25,12 @@ const orNone = async (run: GitRun, args: string[], cwd: string): Promise<string[
  * `.gitignore` respected and nested checkouts left out. Only that listing may throw (`GitError`:
  * not a repo, a timeout). With a ticket, its own documents — the id as a token of the path, the id
  * in the body (`git grep`, fixed string, whole word, paths relative to the root whatever
- * `grep.fullName` says), or what its branch touched — best-effort.
+ * `grep.fullName` says), or what its branch touched — best-effort. `branch` picks a worktree without one.
  */
-export async function readDocList(checkout: string, ticket: string | null, run: GitRun): Promise<DocList> {
-  const where = await docRoot(checkout, ticket, run);
+export async function readDocList(checkout: string, ticket: string | null, run: GitRun, branch: string | null = null): Promise<DocList> {
+  const where = await docRoot(checkout, ticket, run, branch);
   const { root } = where;
+  const readIn = where.worktree === null ? {} : { branch: where.worktree };
   const listed = new Set(paths(await run(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", MARKDOWN], root)));
   const docs: DocEntry[] = [];
   for (const path of listed) {
@@ -42,7 +43,7 @@ export async function readDocList(checkout: string, ticket: string | null, run: 
     }
   }
   docs.sort((a, b) => (a.mtime === b.mtime ? (a.path < b.path ? -1 : 1) : a.mtime < b.mtime ? 1 : -1));
-  if (!ticket) return { docs, ticketDocs: [] };
+  if (!ticket) return { docs, ticketDocs: [], ...readIn };
 
   const token = ticketToken(ticket);
   const [mentioned, touched] = await Promise.all([
@@ -52,5 +53,5 @@ export async function readDocList(checkout: string, ticket: string | null, run: 
       : Promise.resolve([]),
   ]);
   const own = new Set([...mentioned, ...touched]);
-  return { docs, ticketDocs: docs.filter((d) => own.has(d.path) || token.test(d.path)).map((d) => d.path) };
+  return { docs, ticketDocs: docs.filter((d) => own.has(d.path) || token.test(d.path)).map((d) => d.path), ...readIn };
 }

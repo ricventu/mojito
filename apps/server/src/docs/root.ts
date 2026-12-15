@@ -7,9 +7,13 @@ import { findTicketBranch } from "../git/ticketBranch";
 
 type Ref = { name: string; hash: string };
 
-/** Where a project's documents are read: `branch`/`base` are the ticket's branch and its base, when found. */
+/**
+ * Where a project's documents are read: `branch`/`base` are the ticket's branch and its base, when found;
+ * `worktree` is the branch of the worktree `root` is in, null for the checkout.
+ */
 export interface DocRoot {
   root: string;
+  worktree: string | null;
   branch: Ref | null;
   base: Ref | null;
 }
@@ -28,13 +32,14 @@ const projectPrefix = async (checkout: string, run: GitRun) =>
   (await run(["rev-parse", "--show-prefix"], checkout)).trim().replace(/\/$/, "");
 
 /**
- * The checkout, unless the ticket's branch is checked out in another (live) worktree: then that
- * worktree, at the project's own prefix — where the ticket's session writes. Looking is
- * best-effort: any failure leaves the checkout.
+ * The checkout, unless the ticket's branch — or, without a ticket, `named`, the one its session
+ * worked on — is checked out in another (live) worktree: then that worktree, at the project's own
+ * prefix, where the session writes. `named` only ever meets the worktree list, never git. Looking
+ * is best-effort: any failure leaves the checkout.
  */
-export async function docRoot(checkout: string, ticket: string | null, run: GitRun): Promise<DocRoot> {
-  const plain: DocRoot = { root: checkout, branch: null, base: null };
-  if (!ticket) return plain;
+export async function docRoot(checkout: string, ticket: string | null, run: GitRun, named: string | null = null): Promise<DocRoot> {
+  const plain: DocRoot = { root: checkout, worktree: null, branch: null, base: null };
+  if (!ticket && !named) return plain;
   try {
     const [refsOut, worktreesOut, top, prefix, originHead] = await Promise.all([
       run(["for-each-ref", `--format=${REF_FORMAT}`, "refs/heads", "refs/remotes/origin"], checkout),
@@ -44,13 +49,17 @@ export async function docRoot(checkout: string, ticket: string | null, run: GitR
       orNull(run, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], checkout),
     ]);
     const worktrees = parseWorktrees(worktreesOut);
+    const inWorktree = (name: string): Pick<DocRoot, "root" | "worktree"> => {
+      const tree = worktrees.find((w) => !w.prunable && w.branch === name);
+      const elsewhere = tree && tree.path !== top.trim() && existsSync(tree.path);
+      return elsewhere ? { root: join(tree.path, prefix), worktree: name } : { root: checkout, worktree: null };
+    };
+    if (!ticket) return named ? { ...plain, ...inWorktree(named) } : plain;
     const entries = markWorktrees(parseRefs(refsOut), worktrees);
     const branch = findTicketBranch(entries, ticket);
     if (!branch) return plain;
     const base = defaultBase(entries, originHead, branch.name);
-    const tree = worktrees.find((w) => !w.prunable && w.branch === branch.name);
-    const elsewhere = tree && tree.path !== top.trim() && existsSync(tree.path);
-    return { root: elsewhere ? join(tree.path, prefix) : checkout, branch, base };
+    return { ...inWorktree(branch.name), branch, base };
   } catch {
     return plain;
   }

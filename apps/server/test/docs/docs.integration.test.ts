@@ -165,6 +165,40 @@ describe("docRoot", () => {
   });
 });
 
+describe("a branch picked by name (a session without a ticket)", () => {
+  let dir: string;
+  let wt: string;
+  beforeAll(() => {
+    dir = repo("named", { "web/README.md": "# main\n", "web/both.md": "# main\n" });
+    branch(dir, "feat/x", { "web/docs/new.md": "# new\n", "web/both.md": "# theirs\n" });
+    branch(dir, "feat/loose", { "web/loose.md": "# loose\n" });
+    wt = join(tmp, "wt-named");
+    git(dir, "worktree", "add", "-q", wt, "feat/x");
+    write(dir, "web/later.md", "# later, in the checkout\n");
+  });
+
+  it("lists the worktree it is checked out in, at the project's prefix, and says which", async () => {
+    const list = await readDocList(join(dir, "web"), null, readGit, "feat/x");
+    expect(list.docs.map((d) => d.path).sort()).toEqual(["README.md", "both.md", "docs/new.md"]);
+    expect(list).toMatchObject({ ticketDocs: [], branch: "feat/x" });
+  });
+
+  it.each(["feat/loose", "feat/gone", "main"])("lists the checkout for %s, in no other worktree", async (name) => {
+    const list = await readDocList(join(dir, "web"), null, readGit, name);
+    expect(list.docs.map((d) => d.path)).toContain("later.md");
+    expect(list.branch).toBeUndefined();
+  });
+
+  it("reads a document there, else in the checkout: the session may be back in it", async () => {
+    const read = (path: string) => readDocFile(join(dir, "web"), path, null, "/nowhere", readGit, "feat/x");
+    expect(await read("docs/new.md")).toMatchObject({ ok: true, file: { content: "# new\n" } });
+    expect(await read("both.md")).toMatchObject({ ok: true, file: { content: "# theirs\n" } });
+    expect(await read("later.md")).toEqual({ ok: true, file: { path: "later.md", content: "# later, in the checkout\n" } });
+    expect(await read("gone.md")).toEqual({ ok: false, reason: "not-found" });
+    expect(await read("../../x.md")).toEqual({ ok: false, reason: "invalid" });
+  });
+});
+
 describe("readDocFile", () => {
   let dir: string;
   let wt: string;

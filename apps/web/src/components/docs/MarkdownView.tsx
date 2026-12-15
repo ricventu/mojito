@@ -11,6 +11,8 @@ interface Props {
   host: string | null;
   project: string;
   ticket: string | null;
+  /** The branch whose worktree the document is read in; its links stay there. */
+  branch?: string | null;
   /** The document's own path: relative links resolve against its directory. */
   path: string;
   /** Small type at every width, for a panel (a ticket's description) rather than a page. */
@@ -22,7 +24,7 @@ interface Props {
  * `rehype-raw`), so nothing here needs sanitizing. Images show their alt text only: a relative one
  * would need a file route, a remote one a fetch nobody asked for.
  */
-export function MarkdownView({ content, host, project, ticket, path, compact = false }: Props) {
+export function MarkdownView({ content, host, project, ticket, branch = null, path, compact = false }: Props) {
   const components: Components = {
     a: ({ href, title, children }) => {
       const link = classifyHref(href, path);
@@ -41,7 +43,7 @@ export function MarkdownView({ content, host, project, ticket, path, compact = f
           );
         case "doc":
           return (
-            <Link to={docsHref(project, { host, ticket, path: link.path })} title={title}>
+            <Link to={docsHref(project, { host, ticket, branch, path: link.path })} title={title}>
               {children}
             </Link>
           );
