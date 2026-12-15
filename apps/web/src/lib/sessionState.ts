@@ -19,7 +19,8 @@ const QUIET = { text: "text-muted-foreground", dot: "bg-muted-foreground/40" };
 
 /**
  * A session's state in words and colours, everywhere one is shown (rows, cards, sheets, the
- * sidebar, the palette). Idle reads "Your turn": claude has finished its turn, and "Idle" hid
+ * sidebar, the palette). Working and Your turn are never written out (`dotSaysState`): they only name
+ * the dot for a screen reader. Idle reads "Your turn": claude has finished its turn, and "Idle" hid
  * sessions that were waiting for an answer. Amber is for a blocked one alone. A shell has no turns
  * (no hook ever moves it), so it only says what it is. An ended one says how, when that was not the
  * human's doing.
@@ -40,4 +41,14 @@ export function stateLook(s: Stateful): StateLook {
     case "idle":
       return { word: "Your turn", text: "text-foreground", dot: "bg-foreground" };
   }
+}
+
+/**
+ * Whether the dot is all that shows a session's state: Working and Your turn, which nearly every
+ * session is in. Written out they were often untrue (a fresh session at its prompt read Working, one
+ * with a shell still at work Your turn). The rest keep their word: Needs you must stand out, Starting
+ * passes, a shell has no state at all.
+ */
+export function dotSaysState(s: Pick<SessionMeta, "state" | "kind">): boolean {
+  return s.kind !== "shell" && (s.state === "running" || s.state === "idle");
 }

@@ -43,6 +43,7 @@ import { hostOf } from "@/lib/host";
 import { isKept, visibleNotes } from "@/lib/notes";
 import { othersWaiting } from "@/lib/peers";
 import { exitAction, pageSession } from "@/lib/peerSession";
+import { dotSaysState } from "@/lib/sessionState";
 import { sessionName } from "@/lib/sidebar";
 import { safeHref } from "@/lib/url";
 import { attachFiles, previewHandle, uploadAttachments } from "@/lib/terminal/attachments";
@@ -267,6 +268,9 @@ export function TerminalPage() {
   // The line under the title. A machine is named only where there is more than one.
   const machine =
     host.kind === "peer" ? `${host.peer.name}${host.peer.online ? "" : ", offline"}` : peers.length > 0 ? "this machine" : null;
+  // Working and Your turn are not said here: the terminal below shows what claude is doing, and the word
+  // could contradict it (a fresh session at its prompt, a turn over with a shell still at work).
+  const stated = session && !dotSaysState(session) ? session : undefined;
   const where = [session && (session.project ?? "General"), machine].filter(Boolean).join(", ");
 
   // A host nobody knows is not found, never this instance's session under that id.
@@ -324,7 +328,7 @@ export function TerminalPage() {
                 {(where || session) && (
                   <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
                     <span className="min-w-0 truncate">{where}</span>
-                    {session && <StateBadge session={session} className="shrink-0 lg:hidden" />}
+                    {stated && <StateBadge session={stated} className="shrink-0 lg:hidden" />}
                     {/* Beside the title a whole question left it no room. Narrower than `xl` it would be a word or
                       two: the terminal below says it whole. */}
                     {session?.state === "needs-input" && session.alert && (
@@ -335,7 +339,7 @@ export function TerminalPage() {
                   </div>
                 )}
               </div>
-              {session && <StateBadge session={session} className="shrink-0 max-lg:hidden" />}
+              {stated && <StateBadge session={stated} className="shrink-0 max-lg:hidden" />}
               {/* On the ended terminal too, which has no accessory bar: the notes outlive the session. */}
               {host.kind !== "loading" && (
                 <Button

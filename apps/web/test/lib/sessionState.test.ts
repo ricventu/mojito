@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SessionKind, SessionState } from "@mojito/shared";
 import { endLook } from "@/lib/endReason";
-import { stateLook } from "@/lib/sessionState";
+import { dotSaysState, stateLook } from "@/lib/sessionState";
 
 const look = (state: SessionState, kind: SessionKind = "claude") => stateLook({ state, kind, endReason: null });
 
@@ -31,5 +31,21 @@ describe("stateLook", () => {
       text: "text-danger",
       description: endLook("oom").description,
     });
+  });
+});
+
+describe("dotSaysState", () => {
+  it.each([
+    ["running", true],
+    ["idle", true],
+    ["needs-input", false],
+    ["starting", false],
+  ] as const)("%s: %s", (state, expected) => {
+    expect(dotSaysState({ state, kind: "claude" })).toBe(expected);
+    expect(dotSaysState({ state, kind: "ticket" })).toBe(expected);
+  });
+
+  it("a shell keeps its word", () => {
+    expect(dotSaysState({ state: "idle", kind: "shell" })).toBe(false);
   });
 });

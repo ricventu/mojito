@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PeerSnapshot, SessionMeta, TicketSummary } from "@mojito/shared";
 import { byProject } from "@/lib/board";
 import { liveEverywhere } from "@/lib/homeSessions";
-import { dotSaysState, isCurrent, sessionLabel, sessionName } from "@/lib/sidebar";
+import { isCurrent, sessionLabel, sessionName } from "@/lib/sidebar";
 
 function session(id: string, over: Partial<SessionMeta> = {}): SessionMeta {
   return {
@@ -136,21 +136,5 @@ describe("isCurrent", () => {
   it("is false with no session on screen or another id", () => {
     expect(isCurrent(undefined, null, "mj-a")).toBe(false);
     expect(isCurrent({ host: null, id: "mj-b" }, null, "mj-a")).toBe(false);
-  });
-});
-
-describe("dotSaysState", () => {
-  it.each([
-    ["running", true],
-    ["idle", true],
-    ["needs-input", false],
-    ["starting", false],
-  ] as const)("%s: %s", (state, expected) => {
-    expect(dotSaysState({ state, kind: "claude" })).toBe(expected);
-    expect(dotSaysState({ state, kind: "ticket" })).toBe(expected);
-  });
-
-  it("a shell keeps its word", () => {
-    expect(dotSaysState({ state: "idle", kind: "shell" })).toBe(false);
   });
 });

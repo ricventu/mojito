@@ -45,10 +45,14 @@ export function rowMessage(s: SessionMeta): { text: string; tone: "normal" | "mu
   return { text: s.lastMessage, tone: s.state === "idle" ? "normal" : "muted" };
 }
 
-/** How long a session has been waiting for the human; null for one at work, and for a shell, which has no turns. */
+/**
+ * When a session last stopped: "since …" for a blocked one, beside its Needs you; the time alone for
+ * an idle one, which has no word to go with. Null for one at work, and for a shell, which has no turns.
+ */
 export function sinceLabel(s: SessionMeta, now: number = Date.now()): string | null {
   if (s.kind === "shell" || (s.state !== "idle" && s.state !== "needs-input")) return null;
-  return `since ${startedLabel(s.lastEventAt, now).replace("Yesterday", "yesterday")}`;
+  const at = startedLabel(s.lastEventAt, now);
+  return s.state === "idle" ? at : `since ${at.replace("Yesterday", "yesterday")}`;
 }
 
 /** A ticket session's title: this board's, else the one its peer sent; "" when neither knows it. */

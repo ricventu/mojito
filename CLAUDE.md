@@ -500,7 +500,7 @@ app's state, left in place.
   `lastMessage`, muted while working; `closingTail` keeps the last whole sentences that fit, never
   parting a question from what follows its colon), project, machine (only with peers: the peer's name or
   "this machine",
-  `machineName`), the state's word and since when. An offline peer is one line. The ended ones
+  `machineName`), the state's word and since when (an idle one the time alone: its state is the dot). An offline peer is one line. The ended ones
   (`endedLoose`: this instance's, without those whose ticket has a card here) sit closed under "N ended
   sessions" — expanded, 45 of them buried the tickets — and open into a group per project, the `TODO_CAP`
   latest then "Show N more" (as one list by date nothing could be found, by the human's report),
@@ -530,7 +530,9 @@ app's state, left in place.
   `stateLook`; rows, cards, sheets, sidebar, palette): Starting, **Working**, **Your turn** (idle: "Idle"
   hid sessions that were waiting for an answer), **Needs you** (blocked), Shell (it has no turns, no hook
   ever moves it), or how it ended. Only Needs you is a filled pill (`StateBadge`): borders on the others
-  read as buttons. "Waiting" in counts, the title and the announcer means Needs you alone.
+  read as buttons. Working and Your turn are never written out, anywhere (`dotSaysState`, by the human's
+  request: a fresh session at its prompt read Working, one with a shell still at work Your turn): the dot
+  alone, the word only its name for a screen reader. "Waiting" in counts, the title and the announcer means Needs you alone.
 - Colour: a ticket's status is a filled pill (`StatusBadge`): violet In Review, blue In Progress (the
   `review`/`progress` tokens of `index.css`), neutral otherwise — emerald, sky, amber and red mean a
   session's state, always through the `index.css` tokens (`text-success`/`info`/`warning`/`danger`, the
@@ -685,7 +687,7 @@ app's state, left in place.
   (`byProject` of `liveEverywhere`: a project named once whichever machine runs it, General last), newest
   first, only immutable keys, so rows never jump when a state changes: dot, name (a ticket: id, its title
   under it) in full, never cut, machine (with peers). Working and Your turn are the dot alone
-  (`dotSaysState`, by the human's request: the words took the name's room); Needs you, Starting and
+  (`dotSaysState`); Needs you, Starting and
   Shell keep their word, on the machine's line so that a state never re-wraps the name. It starts
   under the top bar (`--top-bar`), which has New ticket and New session. Hide closes it and the header gains Sessions; the
   choice is this browser's (`localStorage` `mojito-sidebar-pinned`, the old pin's key: `"0"` hidden,
@@ -874,7 +876,8 @@ app's state, left in place.
   the fixed root pays `--top-bar` as padding, published before xterm is built, so the pty is sized once.
   Below 1024px a second bar would cost a phone's terminal too much: the header has Home and the New
   actions itself. The header is (there only) Home, the title over
-  "project, machine" (and from `xl` the question it is blocked on), the state, then Notes with its count,
+  "project, machine" (and from `xl` the question it is blocked on), the state (nothing, not even
+  the dot, for Working and Your turn: the terminal shows it), then Notes with its count,
   Git graph and Docs by name; below `lg` those two and both New actions are one More menu (RIC-642: all as
   buttons, a phone's header ran past its right edge) and the state sits under the title. `syncGeometry`
   always publishes the size,

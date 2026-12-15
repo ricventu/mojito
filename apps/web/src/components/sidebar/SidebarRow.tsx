@@ -2,8 +2,8 @@ import { Link } from "react-router";
 import { StateBadge } from "@/components/StateBadge";
 import type { BoardSession } from "@/lib/board";
 import { sessionHref } from "@/lib/host";
-import { stateLook } from "@/lib/sessionState";
-import { dotSaysState, sessionName } from "@/lib/sidebar";
+import { dotSaysState, stateLook } from "@/lib/sessionState";
+import { sessionName } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 
 interface Props {

@@ -3,7 +3,7 @@ import { StateBadge } from "@/components/StateBadge";
 import type { BoardSession } from "@/lib/board";
 import { closingTail, rowMessage, sinceLabel } from "@/lib/homeSessions";
 import { sessionHref } from "@/lib/host";
-import { stateLook } from "@/lib/sessionState";
+import { dotSaysState, stateLook } from "@/lib/sessionState";
 import { sessionName } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +18,14 @@ const NARROW_ALERT_CHARS = 120;
 /**
  * A live session on Home: one link to its terminal, saying what it is, what claude last told the
  * human (its end: the question) or what it is blocked on, where it runs and whose move it is. Wide,
- * those are columns; narrower they stack, the state staying on the name's line. `machine` is named
+ * those are columns; narrower they stack, the state (the dot alone when it says enough) staying on the
+ * name's line. `machine` is named
  * once there is more than one.
  */
 export function SessionRow({ session, title, machine }: { session: BoardSession; title: string; machine: string | null }) {
   const message = rowMessage(session);
   const since = sinceLabel(session);
+  const quiet = dotSaysState(session);
   const isTicket = session.kind === "ticket" && session.ticket !== null;
   return (
     <li className="border-b last:border-b-0">
@@ -49,7 +51,11 @@ export function SessionRow({ session, title, machine }: { session: BoardSession;
               sessionName(session)
             )}
           </span>
-          <StateBadge session={session} className="shrink-0 @4xl/sessions:col-start-4 @4xl/sessions:row-start-1 @4xl/sessions:justify-self-start @4xl/sessions:text-sm" />
+          {quiet ? (
+            <span className="sr-only">{stateLook(session).word}</span>
+          ) : (
+            <StateBadge session={session} className="shrink-0 @4xl/sessions:col-start-4 @4xl/sessions:row-start-1 @4xl/sessions:justify-self-start @4xl/sessions:text-sm" />
+          )}
         </span>
         {message && (
           // The end of the message always fits; the clamp only guards against a word that will not wrap.
@@ -65,7 +71,11 @@ export function SessionRow({ session, title, machine }: { session: BoardSession;
             </span>
             {machine && <span className="shrink-0 @4xl/sessions:truncate">{machine}</span>}
           </span>
-          {since && <span className="shrink-0 @4xl/sessions:col-start-4 @4xl/sessions:row-start-2">{since}</span>}
+          {since && (
+            <span className={cn("shrink-0 @4xl/sessions:col-start-4", quiet ? "@4xl/sessions:row-start-1 @4xl/sessions:self-center" : "@4xl/sessions:row-start-2")}>
+              {since}
+            </span>
+          )}
         </span>
       </Link>
     </li>

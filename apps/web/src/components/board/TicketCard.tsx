@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { canMarkDone } from "@/lib/board";
 import { labelColor } from "@/lib/labels";
 import { priorityInfo, ticketPriority } from "@/lib/priority";
+import { dotSaysState } from "@/lib/sessionState";
 import { safeHref } from "@/lib/url";
 import { cn } from "@/lib/utils";
 
@@ -73,7 +74,7 @@ export function TicketCard({ ticket, session, selected, showStatus = true, onOpe
         {/* The session's state has one place on every card, top right: scanning a column reads
             one line, however many labels a card carries. */}
         <span className="flex min-w-0 items-center justify-end gap-1.5">
-          {session && <StateBadge session={session} className="-my-1" />}
+          {session && <StateBadge session={session} className={dotSaysState(session) ? undefined : "-my-1"} />}
           {onDone && canMarkDone(ticket.statusName) && (
             <Button
               variant="outline"

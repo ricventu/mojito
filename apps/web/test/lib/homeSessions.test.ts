@@ -132,11 +132,15 @@ describe("rowMessage", () => {
 describe("sinceLabel", () => {
   const now = new Date(2026, 11, 15, 10, 0).getTime();
 
-  it("says since when a session waits for the human", () => {
+  it("says since when a session is blocked on the human", () => {
     const at = new Date(2026, 11, 14, 21, 50).getTime();
-    expect(sinceLabel(session("a", { state: "idle", lastEventAt: at }), now)).toBe("since yesterday 21:50");
+    expect(sinceLabel(session("a", { state: "needs-input", lastEventAt: at }), now)).toBe("since yesterday 21:50");
     expect(sinceLabel(session("a", { state: "needs-input", lastEventAt: now }), now)).toBe("since 10:00");
-    expect(sinceLabel(session("a", { state: "idle", lastEventAt: new Date(2026, 11, 13, 9, 5).getTime() }), now)).toBe("since Sun 09:05");
+  });
+
+  it("is the time alone for an idle one, which shows no word", () => {
+    expect(sinceLabel(session("a", { state: "idle", lastEventAt: new Date(2026, 11, 14, 21, 50).getTime() }), now)).toBe("Yesterday 21:50");
+    expect(sinceLabel(session("a", { state: "idle", lastEventAt: new Date(2026, 11, 13, 9, 5).getTime() }), now)).toBe("Sun 09:05");
   });
 
   it("says nothing of one at work, nor of a shell", () => {
