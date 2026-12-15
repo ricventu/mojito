@@ -15,6 +15,7 @@ import { WaitingPill } from "@/components/WaitingPill";
 import { usePeers } from "@/hooks/usePeers";
 import { PAGES, type PageId } from "@/lib/pages";
 import { peerHref } from "@/lib/peers";
+import type { CurrentSession } from "@/lib/sidebar";
 import { getToken, subscribeToken } from "@/lib/token";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,10 @@ interface Props {
   /** The page's project and host, preselected by New ticket and New session. */
   project?: string | null;
   host?: string | null;
+  /** Where Home goes: the terminal returns to Home's last filters. */
+  homeHref?: string;
+  /** The session on screen (the terminal), left out of the waiting pill. */
+  session?: CurrentSession;
   /** Off where the page's own header stands for it below `sm` (Git graph, Docs). */
   phone?: boolean;
   /** The page's own header row: one sticky block, not two. */
@@ -31,12 +36,13 @@ interface Props {
 }
 
 /**
- * The bar every page but the terminal starts with: where one is, where one can go, by name, and the
- * two things one can start. Narrow, the names fold into a menu (by the bar's own width); on a phone
- * the two actions go there too, or on Home to the foot. It pays the insets of the edges it touches
- * and publishes its height as `--top-bar`, where sticky things and the ticket inspector stop.
+ * The bar every page starts with (the terminal from `lg` only): where one is, where one can go, by
+ * name, and the two things one can start. Narrow, the names fold into a menu (by the bar's own
+ * width); on a phone the two actions go there too, or on Home to the foot. It pays the insets of the
+ * edges it touches and publishes its height as `--top-bar`, where sticky things, the ticket inspector
+ * and the terminal start.
  */
-export function TopBar({ current, project = null, host = null, phone = true, children }: Props) {
+export function TopBar({ current, project = null, host = null, homeHref = "/", session, phone = true, children }: Props) {
   const newTicket = useNewTicket();
   const newSession = useNewSession();
   const bar = useRef<HTMLElement>(null);
@@ -66,7 +72,7 @@ export function TopBar({ current, project = null, host = null, phone = true, chi
           {PAGES.map((page) => (
             <Link
               key={page.id}
-              to={page.href}
+              to={page.id === "home" ? homeHref : page.href}
               aria-current={page.id === current ? "page" : undefined}
               className={cn(
                 "inline-flex h-8 items-center rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-10",
@@ -78,7 +84,7 @@ export function TopBar({ current, project = null, host = null, phone = true, chi
           ))}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          {!home && <WaitingPill />}
+          {!home && <WaitingPill except={session} />}
           {/* The bar's one primary action: the accent's. */}
           <Button size="sm" onClick={() => newTicket(project)} className="max-sm:hidden">
             <Plus size={14} /> New ticket
