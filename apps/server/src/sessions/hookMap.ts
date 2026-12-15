@@ -1,5 +1,6 @@
 import type { EndReason, SessionState } from "@mojito/shared";
 import { closingText } from "./closingText";
+import { STALL_ALERT } from "./startupStall";
 
 export type HookEventName =
   | "SessionStart"
@@ -55,6 +56,8 @@ export interface HookPayload {
   sessionId?: string;
   /** Stop: the end of claude's closing message (`last_assistant_message`) as plain text. */
   lastMessage?: string;
+  /** PreToolUse and PermissionRequest of AskUserQuestion: the first question asked, as plain text. */
+  question?: string;
 }
 
 // What a conversation id may look like before it is kept and handed back to `claude --resume`
@@ -76,6 +79,14 @@ function countBackgroundAgents(tasks: unknown): number | undefined {
   }).length;
 }
 
+/** The first question of an AskUserQuestion call (`tool_input.questions[0].question`); null when it has none. */
+function firstQuestion(input: unknown): string | null {
+  const questions = (input as { questions?: unknown } | null | undefined)?.questions;
+  const first: unknown = Array.isArray(questions) ? questions[0] : null;
+  const text = (first as { question?: unknown } | null | undefined)?.question;
+  return typeof text === "string" ? closingText(text) : null;
+}
+
 export function hookPayload(body: unknown): HookPayload {
   if (!body || typeof body !== "object" || Array.isArray(body)) return {};
   const b = body as Record<string, unknown>;
@@ -88,6 +99,8 @@ export function hookPayload(body: unknown): HookPayload {
   if (typeof b.session_id === "string" && CLAUDE_SESSION_ID.test(b.session_id)) out.sessionId = b.session_id;
   const closing = typeof b.last_assistant_message === "string" ? closingText(b.last_assistant_message) : null;
   if (closing !== null) out.lastMessage = closing;
+  const question = b.tool_name === "AskUserQuestion" ? firstQuestion(b.tool_input) : null;
+  if (question !== null) out.question = question;
   return out;
 }
 
@@ -113,6 +126,12 @@ export function isNoiseHook(event: HookEventName, payload: HookPayload): boolean
   return false;
 }
 
+const PERMISSION_ALERT = "claude is asking for a permission";
+const WAITING_ALERT = "claude is waiting for you";
+const QUESTION_ALERT = "claude is asking you a question";
+/** The alerts that say nothing of what is asked: any other one is a question's own text. */
+const GENERIC_ALERTS = new Set([PERMISSION_ALERT, WAITING_ALERT, QUESTION_ALERT, STALL_ALERT]);
+
 /**
  * What a Claude Code hook says about a session. `ended` is final as far as hooks go: a session
  * that has ended never comes back through one (a relaunch is a new row), so a late SessionStart
@@ -122,9 +141,18 @@ export function isNoiseHook(event: HookEventName, payload: HookPayload): boolean
  * running — no Stop follows it to say so. A Stop while a background agent is still at work is not idle
  * either: the turn is over, the work is not, and its report will start the next turn. Shown idle,
  * such a session looks finished — one was closed mid-verification that way.
+ * A question's alert is its own text, and stays until it is answered: claude fires a PermissionRequest
+ * with it and a permission Notification six seconds later (captured on 2.1.347), neither of which says
+ * more than "claude is waiting".
  */
-export function mapHook(event: HookEventName, current: SessionState, payload: HookPayload = {}): HookOutcome {
+export function mapHook(
+  event: HookEventName,
+  current: SessionState,
+  payload: HookPayload = {},
+  currentAlert: string | null = null,
+): HookOutcome {
   if (current === "ended") return { state: "ended", alert: null };
+  const asked = current === "needs-input" && currentAlert !== null && !GENERIC_ALERTS.has(currentAlert) ? currentAlert : null;
   switch (event) {
     case "SessionStart":
       return { state: payload.source === "clear" || payload.source === "resume" ? "idle" : "running", alert: null };
@@ -132,12 +160,12 @@ export function mapHook(event: HookEventName, current: SessionState, payload: Ho
     case "PostToolUse":
       return { state: "running", alert: null };
     case "PermissionRequest":
-      return { state: "needs-input", alert: "claude is asking for a permission" };
+      return { state: "needs-input", alert: payload.question ?? asked ?? PERMISSION_ALERT };
     case "Notification":
-      return { state: "needs-input", alert: "claude is waiting for you" };
+      return { state: "needs-input", alert: asked ?? WAITING_ALERT };
     case "PreToolUse":
       // Only AskUserQuestion is hooked for PreToolUse (hookSettings matcher).
-      return { state: "needs-input", alert: "claude is asking you a question" };
+      return { state: "needs-input", alert: payload.question ?? QUESTION_ALERT };
     case "Stop":
       return { state: (payload.backgroundAgents ?? 0) > 0 ? "running" : "idle", alert: null };
     case "SessionEnd":

@@ -240,6 +240,42 @@ describe("handleHook", () => {
     expect(sessions.get("mj-RIC-1")?.lastMessage).toBe("Ready?");
   });
 
+  // As claude 2.1.347 sends it: PreToolUse and PermissionRequest together, both with the question,
+  // then a Notification six seconds later ("Claude needs your permission").
+  const ask = { tool_name: "AskUserQuestion", tool_input: { questions: [{ question: "Which  database?" }] } };
+
+  it.each(["PreToolUse", "PermissionRequest"])("shows the question claude asks, from its %s", (event) => {
+    const { sessions, deps } = setup(meta());
+    handleHook("mj-RIC-1", event, deps, ask);
+    expect(sessions.get("mj-RIC-1")).toMatchObject({ state: "needs-input", alert: "Which database?" });
+  });
+
+  it.each([
+    ["PermissionRequest", { tool_name: "Bash", tool_input: { command: "ls" } }],
+    ["Notification", { notification_type: "permission_prompt", message: "Claude needs your permission" }],
+  ])("a %s after it does not replace the question", (event, body) => {
+    const { sessions, deps } = setup(meta());
+    handleHook("mj-RIC-1", "PreToolUse", deps, ask);
+    handleHook("mj-RIC-1", event, deps, body);
+    expect(sessions.get("mj-RIC-1")?.alert).toBe("Which database?");
+  });
+
+  it("a question replaces a generic alert, the startup stall's included", () => {
+    const { sessions, deps } = setup(meta({ state: "needs-input", alert: "open the terminal and answer" }));
+    handleHook("mj-RIC-1", "PermissionRequest", deps, { tool_name: "Bash" });
+    expect(sessions.get("mj-RIC-1")?.alert).toBe("claude is asking for a permission");
+    handleHook("mj-RIC-1", "PreToolUse", deps, ask);
+    expect(sessions.get("mj-RIC-1")?.alert).toBe("Which database?");
+  });
+
+  it("falls back to the plain alert, and the answer clears it", () => {
+    const { sessions, deps } = setup(meta());
+    handleHook("mj-RIC-1", "PreToolUse", deps, { tool_name: "AskUserQuestion", tool_input: { questions: "?" } });
+    expect(sessions.get("mj-RIC-1")?.alert).toBe("claude is asking you a question");
+    handleHook("mj-RIC-1", "PostToolUse", deps, ask);
+    expect(sessions.get("mj-RIC-1")).toMatchObject({ state: "running", alert: null });
+  });
+
   it("swallows a failure instead of throwing", () => {
     const { deps } = setup(meta());
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});

@@ -65,7 +65,7 @@ export function handleHook(id: string, event: string, deps: HookDeps, body?: unk
     if (isNoiseHook(event, payload)) return;
     const before = deps.sessions.get(id);
     if (!before || before.state === "ended") return;
-    const next = mapHook(event, before.state, payload);
+    const next = mapHook(event, before.state, payload, before.alert);
     // A new conversation id (the first hook, a `/clear`) is news too: it is what Resume needs.
     const newId = payload.sessionId !== undefined && payload.sessionId !== before.claudeSessionId;
     const message = nextMessage(event, payload, before);
