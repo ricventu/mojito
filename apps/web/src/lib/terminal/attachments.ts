@@ -41,13 +41,20 @@ export function pastedAttachments(data: { files: ArrayLike<File>; getData(type: 
   return data.getData("text/plain") ? [] : Array.from(data.files);
 }
 
-/** Uploads the files, then pastes their paths at claude's input line; nothing is pasted when either step refuses. */
+/** How far an attachment is: its upload under way, or its path at claude's prompt. */
+export type AttachStatus = "uploading" | "attached";
+
+/**
+ * Uploads the files, then pastes their paths at claude's input line; nothing is pasted when either
+ * step refuses. `onStatus` hears nothing of a set refused before the upload, nor of a failure.
+ */
 export async function attachFiles(
   files: File[],
-  io: { upload(files: File[]): Promise<string[]>; paste(text: string): void },
+  io: { upload(files: File[]): Promise<string[]>; paste(text: string): void; onStatus?(status: AttachStatus): void },
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const check = validateAttachments(files);
   if (!check.ok) return check;
+  io.onStatus?.("uploading");
   let paths: string[];
   try {
     paths = await io.upload(files);
@@ -58,7 +65,34 @@ export async function attachFiles(
   }
   // The trailing space ends the last path, so what is typed next is not read as part of it.
   io.paste(`${paths.join(" ")} `);
+  io.onStatus?.("attached");
   return { ok: true };
+}
+
+/** Does the preview draw the file itself? Anything else shows its name. */
+export const isPreviewable = (file: { type: string }): boolean => (IMAGE_TYPES as readonly string[]).includes(file.type);
+
+/**
+ * One preview toast's life. Once closed — by the page (`close`) or by itself, its ✕ or its time
+ * (`closed`) — it is never shown again: sonner takes the id of a dismissed toast for a new one, so a
+ * preview closed during the upload would come back as "Attached".
+ */
+export function previewHandle(toast: { show(status: AttachStatus): void; dismiss(): void }) {
+  let open = true;
+  return {
+    status(status: AttachStatus): void {
+      if (open) toast.show(status);
+    },
+    close(): void {
+      if (!open) return;
+      // Before the dismiss, which sonner answers with `closed`.
+      open = false;
+      toast.dismiss();
+    },
+    closed(): void {
+      open = false;
+    },
+  };
 }
 
 /**

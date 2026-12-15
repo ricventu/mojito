@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { MAX_IMAGE_BYTES } from "@/lib/images";
-import { attachFiles, pastedAttachments, validateAttachments } from "@/lib/terminal/attachments";
+import { attachFiles, isPreviewable, pastedAttachments, previewHandle, validateAttachments } from "@/lib/terminal/attachments";
 
 const file = (name: string, type: string, size = 3) => new File([new Uint8Array(size)], name, { type });
 const clipboard = (files: File[], text = "") => ({ files, getData: (t: string) => (t === "text/plain" ? text : "") });
@@ -90,5 +90,66 @@ describe("pastedAttachments", () => {
   it("is a text paste when it carries text: spreadsheet cells keep pasting the cells, whatever comes beside them", () => {
     expect(pastedAttachments(clipboard([file("cells.png", "image/png")], "a\tb"))).toEqual([]);
     expect(pastedAttachments(clipboard([file("image.pdf", "application/pdf")], "a\tb"))).toEqual([]);
+  });
+});
+
+describe("attachFiles' progress", () => {
+  it("says uploading before the upload and attached after the paste", async () => {
+    const log: string[] = [];
+    await attachFiles([file("a.png", "image/png")], {
+      upload: async () => (log.push("upload"), ["/s/a.png"]),
+      paste: () => void log.push("paste"),
+      onStatus: (s) => void log.push(s),
+    });
+    expect(log).toEqual(["uploading", "upload", "paste", "attached"]);
+  });
+
+  it("says nothing for a refused set, and never attached when the upload fails", async () => {
+    const onStatus = vi.fn();
+    const upload = vi.fn(async () => { throw new Error("no"); });
+    await attachFiles([file("a.zip", "application/zip")], { upload, paste: vi.fn(), onStatus });
+    expect(onStatus).not.toHaveBeenCalled();
+    await attachFiles([file("a.png", "image/png")], { upload, paste: vi.fn(), onStatus });
+    expect(onStatus.mock.calls).toEqual([["uploading"]]);
+  });
+});
+
+describe("isPreviewable", () => {
+  it("is the images a session takes, never a PDF, typed or not", () => {
+    expect(isPreviewable(file("a.webp", "image/webp"))).toBe(true);
+    expect(isPreviewable(file("a.pdf", "application/pdf"))).toBe(false);
+    expect(isPreviewable(file("a.pdf", ""))).toBe(false);
+  });
+});
+
+describe("previewHandle", () => {
+  const setup = () => {
+    const toast = { show: vi.fn(), dismiss: vi.fn() };
+    return { toast, handle: previewHandle(toast) };
+  };
+  it("shows each status while open", () => {
+    const { toast, handle } = setup();
+    handle.status("uploading");
+    handle.status("attached");
+    expect(toast.show.mock.calls).toEqual([["uploading"], ["attached"]]);
+  });
+  it("never comes back once closed, by us or by the human", () => {
+    for (const how of ["close", "closed"] as const) {
+      const { toast, handle } = setup();
+      handle.status("uploading");
+      handle[how]();
+      handle.status("attached");
+      expect(toast.show).toHaveBeenCalledTimes(1);
+    }
+  });
+  it("dismisses once, and not a toast already gone", () => {
+    const a = setup();
+    a.handle.close();
+    a.handle.close();
+    expect(a.toast.dismiss).toHaveBeenCalledTimes(1);
+    const b = setup();
+    b.handle.closed();
+    b.handle.close();
+    expect(b.toast.dismiss).not.toHaveBeenCalled();
   });
 });
