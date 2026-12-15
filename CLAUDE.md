@@ -105,7 +105,9 @@ app's state, left in place.
   sticky for hooks. Read from the body: SessionEnd `reason: "clear"` or `"resume"` is ignored (a
   `/clear` or a `/resume` must not end a live session; verified on 2.1.318) and the SessionStart
   `source: "clear"` after it maps to idle, as does `source: "resume"` (a resumed claude waits at
-  its prompt); every hook's `session_id` (a
+  its prompt) and `source: "startup"` (one launched with a prompt fires UserPromptSubmit 40 ms later; a
+  bare one stayed green until its first Stop); `source: "compact"` keeps an idle session idle, as no Stop
+  follows a `/compact` (both verified on 2.1.347); every hook's `session_id` (a
   plain id only — it reaches a shell command) is kept as `claudeSessionId`, a change emitted;
   Notification maps to
   needs-input only for blocking types (`permission_prompt`, `elicitation_dialog`, …) — the

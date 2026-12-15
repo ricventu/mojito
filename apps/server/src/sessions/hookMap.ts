@@ -132,13 +132,19 @@ const QUESTION_ALERT = "claude is asking you a question";
 /** The alerts that say nothing of what is asked: any other one is a question's own text. */
 const GENERIC_ALERTS = new Set([PERMISSION_ALERT, WAITING_ALERT, QUESTION_ALERT, STALL_ALERT]);
 
+/** The SessionStart sources that leave claude at an empty prompt. */
+const AT_PROMPT = new Set(["startup", "clear", "resume"]);
+
 /**
  * What a Claude Code hook says about a session. `ended` is final as far as hooks go: a session
  * that has ended never comes back through one (a relaunch is a new row), so a late SessionStart
  * or an idle Notification must not resurrect it — only the boot-time reconcile does, for a row
  * whose tmux is demonstrably alive. Only needs-input carries an alert; every other state clears it.
- * The SessionStart of a `/clear` or a `--resume` leaves claude at its prompt, waiting: idle, not
- * running — no Stop follows it to say so. A Stop while a background agent is still at work is not idle
+ * A SessionStart leaves claude at its prompt, waiting: idle, not running — no Stop follows it to say
+ * so, and one launched with a prompt fires UserPromptSubmit right after it (40 ms, 2.1.347). A
+ * compaction's changes nothing: automatic, it comes mid-turn; by `/compact`, on an idle session, with
+ * no Stop after it either. With no source it reads as running, as it always did.
+ * A Stop while a background agent is still at work is not idle
  * either: the turn is over, the work is not, and its report will start the next turn. Shown idle,
  * such a session looks finished — one was closed mid-verification that way.
  * A question's alert is its own text, and stays until it is answered: claude fires a PermissionRequest
@@ -155,7 +161,7 @@ export function mapHook(
   const asked = current === "needs-input" && currentAlert !== null && !GENERIC_ALERTS.has(currentAlert) ? currentAlert : null;
   switch (event) {
     case "SessionStart":
-      return { state: payload.source === "clear" || payload.source === "resume" ? "idle" : "running", alert: null };
+      return { state: AT_PROMPT.has(payload.source ?? "") || (payload.source === "compact" && current === "idle") ? "idle" : "running", alert: null };
     case "UserPromptSubmit":
     case "PostToolUse":
       return { state: "running", alert: null };

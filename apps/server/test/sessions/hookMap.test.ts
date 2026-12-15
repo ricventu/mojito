@@ -42,7 +42,17 @@ describe("mapHook", () => {
 
   it("the SessionStart of a /clear leaves the session idle, waiting at an empty prompt", () => {
     expect(mapHook("SessionStart", "running", { source: "clear" })).toEqual({ state: "idle", alert: null });
-    expect(mapHook("SessionStart", "idle", { source: "startup" })).toEqual({ state: "running", alert: null });
+  });
+
+  it("a fresh claude is idle at its prompt until one is submitted", () => {
+    expect(mapHook("SessionStart", "starting", { source: "startup" })).toEqual({ state: "idle", alert: null });
+    expect(mapHook("SessionStart", "needs-input", { source: "startup" })).toEqual({ state: "idle", alert: null });
+    expect(mapHook("UserPromptSubmit", "idle")).toEqual({ state: "running", alert: null });
+  });
+
+  it("a compaction leaves the session as it was: working mid-turn, idle after a /compact", () => {
+    expect(mapHook("SessionStart", "running", { source: "compact" })).toEqual({ state: "running", alert: null });
+    expect(mapHook("SessionStart", "idle", { source: "compact" })).toEqual({ state: "idle", alert: null });
   });
 });
 

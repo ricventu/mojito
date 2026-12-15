@@ -4,7 +4,7 @@ import type { EventBus } from "../events/bus";
 /**
  * How long a launch may sit at "starting" before Mojito stops believing it is merely booting.
  * Claude Code fires SessionStart within a couple of seconds of coming up; if a boot really is
- * that slow, the SessionStart that finally arrives maps straight back to "running".
+ * that slow, the SessionStart that finally arrives clears the alert.
  */
 export const STALL_GRACE_MS = 20_000;
 
