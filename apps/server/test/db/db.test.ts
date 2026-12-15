@@ -14,7 +14,7 @@ describe("migrate", () => {
     migrate(db);
     migrate(db);
     const rows = db.prepare("SELECT version FROM schema_migrations").all();
-    expect(rows).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }, { version: 6 }, { version: 7 }, { version: 8 }, { version: 9 }]);
+    expect(rows).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }, { version: 6 }, { version: 7 }, { version: 8 }, { version: 9 }, { version: 10 }]);
   });
   it("drops the brainstorming column and its stored default (v2)", () => {
     const db = openDb(":memory:");
@@ -54,6 +54,7 @@ describe("migrate", () => {
       { version: 7 },
       { version: 8 },
       { version: 9 },
+      { version: 10 },
     ]);
     expect(new SessionsRepo(db).get("mj-RIC-1")).toEqual(session({ state: "idle", lastEventAt: 2, title: null }));
   });
@@ -130,6 +131,7 @@ const session = (over: Partial<SessionMeta> = {}): SessionMeta => ({
   title: null,
   endReason: null,
   claudeSessionId: null,
+  lastMessage: null,
   ...over,
 });
 
@@ -141,6 +143,15 @@ describe("SessionsRepo", () => {
     expect(repo.patch("mj-RIC-1", { endReason: "oom" })?.endReason).toBe("oom");
     expect(repo.patch("mj-RIC-1", { title: "x" })?.endReason).toBe("oom");
     expect(repo.patch("mj-RIC-1", { state: "idle", endReason: "gone" })?.endReason).toBeNull();
+  });
+
+  it("keeps claude's closing message through insert, patch and other patches", () => {
+    const repo = new SessionsRepo(openDb(":memory:"));
+    repo.insert(session({ lastMessage: "Ready?" }));
+    expect(repo.get("mj-RIC-1")?.lastMessage).toBe("Ready?");
+    expect(repo.patch("mj-RIC-1", { lastMessage: "Done." })?.lastMessage).toBe("Done.");
+    expect(repo.patch("mj-RIC-1", { state: "running" })?.lastMessage).toBe("Done.");
+    expect(repo.patch("mj-RIC-1", { lastMessage: null })?.lastMessage).toBeNull();
   });
 
   it("round-trips, including nulls", () => {

@@ -16,6 +16,7 @@ interface Row {
   title: string | null;
   end_reason: SessionMeta["endReason"];
   claude_session_id: string | null;
+  last_message: string | null;
 }
 
 const toMeta = (r: Row): SessionMeta => ({
@@ -33,6 +34,7 @@ const toMeta = (r: Row): SessionMeta => ({
   title: r.title,
   endReason: r.end_reason ?? null,
   claudeSessionId: r.claude_session_id ?? null,
+  lastMessage: r.last_message ?? null,
 });
 
 export class SessionsRepo {
@@ -52,12 +54,12 @@ export class SessionsRepo {
     this.db
       .prepare(
         `INSERT OR REPLACE INTO sessions
-           (id, kind, project, ticket, cwd, model, effort, state, alert, created_at, last_event_at, title, end_reason, claude_session_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, kind, project, ticket, cwd, model, effort, state, alert, created_at, last_event_at, title, end_reason, claude_session_id, last_message)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         m.id, m.kind, m.project, m.ticket, m.cwd, m.model, m.effort, m.state, m.alert,
-        m.createdAt, m.lastEventAt, m.title, m.endReason ?? null, m.claudeSessionId ?? null,
+        m.createdAt, m.lastEventAt, m.title, m.endReason ?? null, m.claudeSessionId ?? null, m.lastMessage ?? null,
       );
   }
 
@@ -67,7 +69,7 @@ export class SessionsRepo {
    */
   patch(
     id: string,
-    p: Partial<Pick<SessionMeta, "state" | "alert" | "lastEventAt" | "title" | "endReason" | "claudeSessionId" | "project">>,
+    p: Partial<Pick<SessionMeta, "state" | "alert" | "lastEventAt" | "title" | "endReason" | "claudeSessionId" | "lastMessage" | "project">>,
   ): SessionMeta | null {
     const sets: string[] = [];
     const values: unknown[] = [];
@@ -79,6 +81,7 @@ export class SessionsRepo {
     const endReason = p.state !== undefined && p.state !== "ended" ? null : p.endReason;
     if (endReason !== undefined) (sets.push("end_reason = ?"), values.push(endReason));
     if (p.claudeSessionId !== undefined) (sets.push("claude_session_id = ?"), values.push(p.claudeSessionId));
+    if (p.lastMessage !== undefined) (sets.push("last_message = ?"), values.push(p.lastMessage));
     if (sets.length > 0) this.db.prepare(`UPDATE sessions SET ${sets.join(", ")} WHERE id = ?`).run(...values, id);
     return this.get(id);
   }

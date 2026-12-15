@@ -94,6 +94,7 @@ const row = (over: Partial<SessionMeta>): SessionMeta => ({
   title: null,
   endReason: null,
   claudeSessionId: null,
+  lastMessage: null,
   ...over,
 });
 
@@ -125,6 +126,7 @@ describe("launchTicket", () => {
       title: null,
       endReason: null,
       claudeSessionId: null,
+      lastMessage: null,
     };
     expect(res).toEqual({ ok: true, session: expected });
     expect(deps.newSession).toHaveBeenCalledTimes(1);
@@ -318,12 +320,12 @@ describe("launchTicket", () => {
 
   it("replaces an ended row for the same id", async () => {
     const { deps, sessions } = setup();
-    sessions.insert(row({ state: "ended" }));
+    sessions.insert(row({ state: "ended", lastMessage: "old" }));
     const res = await launchTicket(body(), deps);
     expect(res.ok).toBe(true);
     expect(deps.hasSession).not.toHaveBeenCalled();
     expect(sessions.list()).toHaveLength(1);
-    expect(sessions.get("mj-RIC-1")).toMatchObject({ state: "starting", model: "opus", effort: "high", createdAt: 1000 });
+    expect(sessions.get("mj-RIC-1")).toMatchObject({ state: "starting", model: "opus", effort: "high", createdAt: 1000, lastMessage: null });
   });
 
   it("arms the startup stall watch", async () => {
@@ -356,6 +358,7 @@ describe("launchFree", () => {
       title: null,
       endReason: null,
       claudeSessionId: null,
+      lastMessage: null,
     };
     expect(res).toEqual({ ok: true, session: expected });
     const settingsPath = "/state/hooks/mj-web-a1b2c3.json";
@@ -467,6 +470,7 @@ describe("launchGitResolve", () => {
       title: null,
       endReason: null,
       claudeSessionId: null,
+      lastMessage: null,
     };
     expect(res).toEqual({ ok: true, session: expected, alreadyOpen: false });
     expect(deps.newSession).toHaveBeenCalledWith(
@@ -522,6 +526,7 @@ describe("launchCommand (Clean)", () => {
       title: null,
       endReason: null,
       claudeSessionId: null,
+      lastMessage: null,
     };
     expect(res).toEqual({ ok: true, session: expected, alreadyOpen: false });
     expect(deps.newSession).toHaveBeenCalledWith(
@@ -583,7 +588,7 @@ describe("launchCommand (Clean)", () => {
 describe("resumeSession", () => {
   const SID = "5739e507-0697-4ba0-b5c7-60239b8c95a3";
   const ended = (over: Partial<SessionMeta> = {}) =>
-    row({ state: "ended", endReason: "oom", claudeSessionId: SID, title: "webapp26", ...over });
+    row({ state: "ended", endReason: "oom", claudeSessionId: SID, title: "webapp26", lastMessage: "Shall I go on?", ...over });
 
   it("starts claude on its own conversation under the same id, from the session's directory", async () => {
     const { deps, sessions, events, linear, files } = setup();

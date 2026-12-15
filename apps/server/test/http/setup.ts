@@ -42,6 +42,7 @@ export const meta = (over: Partial<SessionMeta> = {}): SessionMeta => ({
   title: null,
   endReason: null,
   claudeSessionId: null,
+  lastMessage: null,
   ...over,
 });
 

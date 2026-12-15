@@ -21,6 +21,7 @@ const meta = (over: Partial<SessionMeta> = {}): SessionMeta => ({
   title: null,
   endReason: null,
   claudeSessionId: null,
+  lastMessage: null,
   ...over,
 });
 
@@ -199,6 +200,44 @@ describe("handleHook", () => {
     const ticket = setup(meta());
     handleHook("mj-RIC-1", "Notification", ticket.deps);
     expect(ticket.refresh).not.toHaveBeenCalled();
+  });
+
+  it("keeps the end of claude's closing message and tells the clients", () => {
+    const { sessions, events, deps } = setup(meta());
+    handleHook("mj-RIC-1", "Stop", deps, { last_assistant_message: "Done.\n\nWhich one do you want?" });
+    expect(sessions.get("mj-RIC-1")).toMatchObject({ state: "idle", lastMessage: "Done. Which one do you want?" });
+    expect(events).toHaveLength(1);
+  });
+
+  it("keeps it while the next turn works, and when a Stop carries none", () => {
+    const { sessions, deps } = setup(meta({ lastMessage: "Ready?" }));
+    handleHook("mj-RIC-1", "UserPromptSubmit", deps);
+    handleHook("mj-RIC-1", "Stop", deps, {});
+    expect(sessions.get("mj-RIC-1")?.lastMessage).toBe("Ready?");
+  });
+
+  it("records it from a Stop that leaves a background agent at work", () => {
+    const { sessions, events, deps } = setup(meta());
+    const background_tasks = [{ id: "a1", type: "subagent", status: "running" }];
+    handleHook("mj-RIC-1", "Stop", deps, { background_tasks, last_assistant_message: "Checking." });
+    expect(sessions.get("mj-RIC-1")).toMatchObject({ state: "running", lastMessage: "Checking." });
+    expect(events).toHaveLength(1);
+  });
+
+  it.each([
+    ["a /clear", { source: "clear", session_id: "b" }, null],
+    ["a /resume of another conversation", { source: "resume", session_id: "b" }, null],
+    ["its own conversation resumed", { source: "resume", session_id: "a" }, "Ready?"],
+  ])("after %s", (_label, body, expected) => {
+    const { sessions, deps } = setup(meta({ claudeSessionId: "a", lastMessage: "Ready?" }));
+    handleHook("mj-RIC-1", "SessionStart", deps, body);
+    expect(sessions.get("mj-RIC-1")?.lastMessage).toBe(expected);
+  });
+
+  it("a Resume keeps it even if claude comes back under a new id", () => {
+    const { sessions, deps } = setup(meta({ state: "starting", claudeSessionId: "a", lastMessage: "Ready?" }));
+    handleHook("mj-RIC-1", "SessionStart", deps, { source: "resume", session_id: "b" });
+    expect(sessions.get("mj-RIC-1")?.lastMessage).toBe("Ready?");
   });
 
   it("swallows a failure instead of throwing", () => {

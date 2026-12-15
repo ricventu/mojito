@@ -1,4 +1,5 @@
 import type { EndReason, SessionState } from "@mojito/shared";
+import { closingText } from "./closingText";
 
 export type HookEventName =
   | "SessionStart"
@@ -52,6 +53,8 @@ export interface HookPayload {
   backgroundAgents?: number;
   /** Every event: claude's id for the conversation (`session_id`), when it is a plain id. */
   sessionId?: string;
+  /** Stop: the end of claude's closing message (`last_assistant_message`) as plain text. */
+  lastMessage?: string;
 }
 
 // What a conversation id may look like before it is kept and handed back to `claude --resume`
@@ -83,6 +86,8 @@ export function hookPayload(body: unknown): HookPayload {
   const agents = countBackgroundAgents(b.background_tasks);
   if (agents !== undefined) out.backgroundAgents = agents;
   if (typeof b.session_id === "string" && CLAUDE_SESSION_ID.test(b.session_id)) out.sessionId = b.session_id;
+  const closing = typeof b.last_assistant_message === "string" ? closingText(b.last_assistant_message) : null;
+  if (closing !== null) out.lastMessage = closing;
   return out;
 }
 

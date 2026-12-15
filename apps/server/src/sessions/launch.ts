@@ -173,6 +173,7 @@ export async function launchTicket(body: LaunchTicketBody, deps: LaunchDeps): Pr
       title: null,
       endReason: null,
       claudeSessionId: null,
+      lastMessage: null,
     };
     record(deps, session, true);
     watchStartupStall(id, stallDeps(deps));
@@ -222,6 +223,7 @@ export async function launchFree(body: LaunchFreeBody, deps: LaunchDeps): Promis
     title: null,
     endReason: null,
     claudeSessionId: null,
+    lastMessage: null,
   };
 
   if (body.kind === "shell") {
@@ -340,6 +342,7 @@ async function launchProjectSession(
       title: null,
       endReason: null,
       claudeSessionId: null,
+      lastMessage: null,
     };
     record(deps, session, true);
     watchStartupStall(id, stallDeps(deps));

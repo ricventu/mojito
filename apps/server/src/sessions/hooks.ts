@@ -1,9 +1,9 @@
-import type { SessionKind } from "@mojito/shared";
+import type { SessionKind, SessionMeta } from "@mojito/shared";
 import type { SessionsRepo } from "../db/sessions";
 import type { EventBus } from "../events/bus";
 import type { TicketCache } from "../tickets/cache";
 import { PREFIX } from "../tmux/tmux";
-import { hookPayload, isHookEvent, isNoiseHook, mapHook } from "./hookMap";
+import { hookPayload, isHookEvent, isNoiseHook, mapHook, type HookEventName, type HookPayload } from "./hookMap";
 
 const TICKET_ID = /^[A-Z][A-Z0-9]*-\d+$/;
 
@@ -30,6 +30,24 @@ export interface HookDeps {
 }
 
 /**
+ * The closing message the row should hold after this hook; undefined leaves it as it is. A Stop
+ * brings a new one. It goes with its conversation: a `/clear` or a `/resume` of another one drops
+ * it, but not Mojito's own Resume (the row is `starting`), which comes back to the same one.
+ */
+function nextMessage(event: HookEventName, payload: HookPayload, before: SessionMeta): string | null | undefined {
+  if (event === "Stop") return payload.lastMessage;
+  if (event !== "SessionStart") return undefined;
+  if (payload.source === "clear") return null;
+  const moved =
+    payload.source === "resume" &&
+    before.state !== "starting" &&
+    before.claudeSessionId !== null &&
+    payload.sessionId !== undefined &&
+    payload.sessionId !== before.claudeSessionId;
+  return moved ? null : undefined;
+}
+
+/**
  * Apply one Claude Code hook to its session. Never throws: it runs behind an endpoint whose
  * `curl` ends in `|| true`, and a bad hook must not be able to fail claude or the server.
  * Unknown ids and unknown events are ignored, and so is any event for an `ended` session and
@@ -50,13 +68,16 @@ export function handleHook(id: string, event: string, deps: HookDeps, body?: unk
     const next = mapHook(event, before.state, payload);
     // A new conversation id (the first hook, a `/clear`) is news too: it is what Resume needs.
     const newId = payload.sessionId !== undefined && payload.sessionId !== before.claudeSessionId;
-    const changed = next.state !== before.state || next.alert !== before.alert || newId;
+    const message = nextMessage(event, payload, before);
+    const newMessage = message !== undefined && message !== before.lastMessage;
+    const changed = next.state !== before.state || next.alert !== before.alert || newId || newMessage;
     const session = deps.sessions.patch(id, {
       state: next.state,
       alert: next.alert,
       lastEventAt: deps.now(),
       ...(next.endReason ? { endReason: next.endReason } : {}),
       ...(newId ? { claudeSessionId: payload.sessionId } : {}),
+      ...(newMessage ? { lastMessage: message } : {}),
     });
     if (changed && session) deps.bus.emit({ type: "session.updated", session });
     // The session moves its own ticket in Linear; a finished turn is when that may have happened.
