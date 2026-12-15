@@ -41,8 +41,7 @@ function useScrollToCommands() {
 export function SettingsPage() {
   useScrollToCommands();
   return (
-    // It starts after a docked session sidebar (AppShell).
-    <div className="ml-[var(--dock-width)] min-h-dvh">
+    <div className="min-h-dvh">
       <TopBar current="settings" />
       <main className="pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
         <div className="@container mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4">

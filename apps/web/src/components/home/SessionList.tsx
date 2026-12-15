@@ -1,6 +1,6 @@
 import type { PeerSnapshot, SessionMeta, TicketSummary } from "@mojito/shared";
 import { looseKey, type BoardSession } from "@/lib/board";
-import { offlineLine, ticketTitle } from "@/lib/homeSessions";
+import { machineName, offlineLine, ticketTitle } from "@/lib/homeSessions";
 import { EndedSessions } from "./EndedSessions";
 import { SessionRow } from "./SessionRow";
 
@@ -35,7 +35,7 @@ export function SessionList({ sessions, ended, tickets, peers }: Props) {
               key={looseKey(s)}
               session={s}
               title={ticketTitle(s, tickets, peers)}
-              machine={peers.length > 0 ? (s.host ?? "this machine") : null}
+              machine={machineName(s, peers)}
             />
           ))}
         </ul>

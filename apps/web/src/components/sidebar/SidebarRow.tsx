@@ -1,22 +1,19 @@
 import { Link } from "react-router";
-import type { SessionMeta } from "@mojito/shared";
+import { StateBadge } from "@/components/StateBadge";
+import type { BoardSession } from "@/lib/board";
+import { sessionHref } from "@/lib/host";
 import { stateLook } from "@/lib/sessionState";
+import { sessionName } from "@/lib/sidebar";
 import { cn } from "@/lib/utils";
 
 interface Props {
-  session: SessionMeta;
-  /** Where the row goes: this app's terminal for the session, on this instance or through a peer's relay. */
-  to: string;
-  label: { primary: string; secondary: string };
+  session: BoardSession;
+  /** A ticket session's ticket title; "" for any other. */
+  title: string;
+  /** Where it runs; null with one machine. */
+  machine: string | null;
   current: boolean;
-  /** Replace the history entry instead of pushing one (picking from a terminal). */
-  replace: boolean;
-  /** A plain click on the row; a modified click opens a new tab and leaves the page alone. */
-  onPick(): void;
 }
-
-const ROW_LINK =
-  "flex min-w-0 items-center gap-2.5 rounded-md px-2 py-1.5 text-left outline-none hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 /**
  * The open session: a filled row and a bar on its left edge, in the foreground colour. The fill
@@ -27,44 +24,34 @@ const CURRENT_ROW =
   "bg-accent text-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-foreground";
 
 /**
- * One live session: its state dot and label are a link to its terminal (so Cmd/middle-click
- * and a long-press work as on any link). A peer's session is the same row: its terminal opens
- * in this client, through the relay.
+ * One live session, a link to its terminal. It replaces the history entry: however many sessions
+ * one goes through, Back is still where one came from.
  */
-export function SidebarRow({ session, to, label, current, replace, onPick }: Props) {
-  const look = stateLook(session);
-  const { primary, secondary } = label;
-  const body = (
-    <>
-      <span aria-hidden className={cn("size-2 shrink-0 rounded-full", look.dot)} />
-      <span className="sr-only">{look.word}:</span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span
-          className={cn(
-            "truncate text-sm",
-            current ? "font-semibold" : "font-medium",
-            session.kind === "ticket" && session.ticket && "font-mono",
-          )}
-        >
-          {primary}
-        </span>
-        {secondary && <span className="truncate text-xs text-muted-foreground">{secondary}</span>}
-      </span>
-    </>
-  );
-
+export function SidebarRow({ session, title, machine, current }: Props) {
+  const isTicket = session.kind === "ticket" && session.ticket !== null;
   return (
-    <li className={cn("relative flex flex-col rounded-md", current && CURRENT_ROW)}>
+    <li className={cn("relative rounded-md", current && CURRENT_ROW)}>
       <Link
-        to={to}
-        replace={replace}
-        onClick={(e) => {
-          if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) onPick();
-        }}
+        to={sessionHref(session.host ?? null, session.id)}
+        replace
         aria-current={current ? "page" : undefined}
-        className={ROW_LINK}
+        className="flex min-w-0 items-baseline gap-2.5 rounded-md px-2 py-1.5 outline-none hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        {body}
+        <span aria-hidden className={cn("size-2 shrink-0 rounded-full", stateLook(session).dot)} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          {/* The state shares the name's line only: a ticket's title has the row's whole width. */}
+          <span className="flex min-w-0 items-baseline gap-2">
+            <span
+              title={isTicket ? title || undefined : sessionName(session)}
+              className={cn("min-w-0 flex-1 truncate text-sm font-medium", isTicket && "font-mono")}
+            >
+              {isTicket ? session.ticket : sessionName(session)}
+            </span>
+            <StateBadge session={session} className="shrink-0" />
+          </span>
+          {title && <span className="truncate text-xs text-muted-foreground">{title}</span>}
+          {machine && <span className="truncate text-xs text-muted-foreground">{machine}</span>}
+        </span>
       </Link>
     </li>
   );

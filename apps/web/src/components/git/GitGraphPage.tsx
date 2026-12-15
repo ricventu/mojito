@@ -46,7 +46,7 @@ function HostGate({ project }: { project: string }) {
   const back = useBackOr();
   if (host.kind === "loading" || host.kind === "unknown") {
     return (
-      <div className="ml-[var(--dock-width)] flex min-h-dvh flex-col">
+      <div className="flex min-h-dvh flex-col">
         <TopBar phone={false}>
           <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
@@ -151,8 +151,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
   };
 
   return (
-    // It starts after a docked session sidebar (AppShell), which pays the left inset there.
-    <div className={cn("ml-[var(--dock-width)] flex min-h-dvh flex-col", beside && "pr-(--commit-panel)")}>
+    <div className={cn("flex min-h-dvh flex-col", beside && "pr-(--commit-panel)")}>
       {/* Sticky, so Back and Reload stay in reach down a long log: the bar above pays the top inset. */}
       <TopBar project={project} host={host} phone={false}>
         <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2 max-sm:pt-2">

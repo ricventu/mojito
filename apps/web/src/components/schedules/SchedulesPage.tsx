@@ -45,8 +45,7 @@ export function SchedulesPage() {
   };
 
   return (
-    // It starts after a docked session sidebar (AppShell), which pays the left inset there.
-    <div className="ml-[var(--dock-width)] flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col">
       <TopBar current="schedules">
         <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2">
           <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(boardHref())}>

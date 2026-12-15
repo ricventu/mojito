@@ -1,13 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Outlet, useMatch, useNavigate, useSearchParams } from "react-router";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Outlet, useMatch, useNavigate } from "react-router";
 import { CommandPalette } from "@/components/CommandPalette";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { NewSessionSheet } from "@/components/sheets/NewSessionSheet";
 import { NewTicketSheet } from "@/components/sheets/NewTicketSheet";
-import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { usePeers } from "@/hooks/usePeers";
 import { keyboardTaken, moveCardFocus, useShortcuts } from "@/hooks/useShortcuts";
-import { useSidebar, type SidebarState } from "@/hooks/useSidebar";
 import { useWaiting } from "@/hooks/useWaiting";
 import { boardHref } from "@/lib/boardReturn";
 import type { PaletteItem } from "@/lib/palette";
@@ -15,9 +13,6 @@ import { appTitle, newlyWaiting, waitingKey, type WaitingSession } from "@/lib/p
 import { sessionName } from "@/lib/sidebar";
 
 interface Shell {
-  sidebar: SidebarState;
-  /** The terminal says when the mobile keyboard is up: a docked sidebar steps aside meanwhile. */
-  setKeyboardUp(up: boolean): void;
   /** Opens the New ticket sheet, with `project` preselected when this instance maps it. */
   newTicket(project?: string | null): void;
   /** Opens the New session sheet, with `project` (and `host`, a peer's name) preselected. */
@@ -35,13 +30,10 @@ function useShell(): Shell {
   return shell;
 }
 
-/** The session sidebar's state, for a page's toggle button. */
-export const useAppSidebar = (): SidebarState => useShell().sidebar;
-
-/** Opens the New ticket sheet: the board, the sidebar and every page header share one. */
+/** Opens the New ticket sheet: every page shares one. */
 export const useNewTicket = (): Shell["newTicket"] => useShell().newTicket;
 
-/** Opens the New session sheet: the board, the sidebar and every page header share one. */
+/** Opens the New session sheet: every page shares one. */
 export const useNewSession = (): Shell["newSession"] => useShell().newSession;
 
 /** The ticket the palette asked the board to open, and how the board says it took it. */
@@ -49,18 +41,6 @@ export const usePendingTicket = (): Pick<Shell, "pendingTicket" | "takeTicket"> 
   const { pendingTicket, takeTicket } = useShell();
   return { pendingTicket, takeTicket };
 };
-
-/**
- * Hides a docked sidebar while `up`, from the commit that raised the keyboard (a layout
- * effect: the terminal's box changes once, never a frame with both).
- */
-export function useKeyboardUp(up: boolean): void {
-  const { setKeyboardUp } = useShell();
-  useLayoutEffect(() => {
-    setKeyboardUp(up);
-    return () => setKeyboardUp(false);
-  }, [up, setKeyboardUp]);
-}
 
 /** What a screen reader hears when a session starts waiting: its ticket or name, and where. */
 const waitingPhrase = ({ session, host }: WaitingSession): string =>
@@ -87,15 +67,10 @@ function WaitingAnnouncer({ waiting }: { waiting: WaitingSession[] }) {
 }
 
 /**
- * Every page's frame: the session sidebar, drawn once so a pinned one stays put from page to
- * page. Docked, it is a fixed column that sets `--dock-width` (index.css), and each page starts
- * after it; otherwise an overlay. The row of the terminal on screen is highlighted, and picking
- * a row from a terminal replaces the history entry (Back keeps meaning "the board"). It also
- * holds the New ticket and New session sheets, which every page can open.
+ * What every page shares: the New ticket and New session sheets, the palette and the keyboard, the
+ * tab's title and the announcer. It draws nothing of its own around the page.
  */
 export function AppShell() {
-  const sidebar = useSidebar();
-  const [keyboardUp, setKeyboardUp] = useState(false);
   // `{ project }` preselects one; `{}` opens it with none.
   const [ticketSheet, setTicketSheet] = useState<{ project?: string } | null>(null);
   const newTicket = useCallback((project?: string | null) => setTicketSheet({ project: project ?? undefined }), []);
@@ -113,8 +88,6 @@ export function AppShell() {
   const [pendingTicket, setPendingTicket] = useState<string | null>(null);
   const takeTicket = useCallback(() => setPendingTicket(null), []);
   const terminal = useMatch("/session/:id");
-  const [params] = useSearchParams();
-  const current = terminal ? { host: params.get("host"), id: terminal.params.id ?? "" } : undefined;
 
   const navigate = useNavigate();
   const [palette, setPalette] = useState(false);
@@ -156,8 +129,8 @@ export function AppShell() {
   };
 
   return (
-    <ShellContext.Provider value={{ sidebar, setKeyboardUp, newTicket, newSession, pendingTicket, takeTicket }}>
-      {/* The first stop for Tab: past the sidebar and the toolbar, to the page's own content. */}
+    <ShellContext.Provider value={{ newTicket, newSession, pendingTicket, takeTicket }}>
+      {/* The first stop for Tab: past the bar, to the page's own content. */}
       <a
         href="#main"
         onClick={(e) => {
@@ -170,9 +143,6 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      {!(keyboardUp && sidebar.docked) && (
-        <SessionSidebar sidebar={sidebar} current={current} replace={terminal !== null} />
-      )}
       <Outlet />
       <WaitingAnnouncer waiting={waiting} />
       {palette && <CommandPalette onClose={() => setPalette(false)} onPick={pick} />}

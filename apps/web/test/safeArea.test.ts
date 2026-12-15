@@ -94,23 +94,18 @@ describe("surfaces that touch an edge pay for it", () => {
     expect(code(file)).not.toContain("var(--sat)");
   });
 
-  // The docked sidebar is one fixed column for every page (AppShell): it touches the top,
-  // left and bottom edges itself, and every page starts after it (`--dock-width`).
+  // The terminal's docked sidebar is a fixed column: it touches the top, left and bottom edges
+  // itself, and the terminal starts after it (`--dock-width`).
   it.each(["var(--sat)", "var(--sal)", "var(--sab)"])("the docked sidebar spends %s", (token) => {
     const docked = code("src/components/sidebar/SessionSidebar.tsx").match(/<aside[^>]*className="([^"]*)"/);
     expect(docked?.[1]).toContain(`[${token}]`);
   });
 
-  it.each([
-    "src/components/home/Home.tsx",
-    "src/components/terminal/TerminalPage.tsx",
-    "src/components/git/GitGraphPage.tsx",
-    "src/components/docs/DocsPage.tsx",
-    "src/components/settings/SettingsPage.tsx",
-    "src/components/docker/DockerPage.tsx",
-    "src/components/schedules/SchedulesPage.tsx",
-  ])("%s starts after a docked sidebar", (file) => {
-    expect(code(file)).toContain("[var(--dock-width)]");
+  it("the terminal starts after the docked sidebar, and no other page knows it", () => {
+    expect(code("src/components/terminal/TerminalPage.tsx")).toContain("[var(--dock-width)]");
+    for (const page of ["home/Home", "git/GitGraphPage", "docs/DocsPage", "settings/SettingsPage", "docker/DockerPage", "schedules/SchedulesPage"]) {
+      expect(code(`src/components/${page}.tsx`), page).not.toContain("--dock-width");
+    }
   });
 
   // The "terminated" panel mounts no accessory bar, so on a touch screen nothing else

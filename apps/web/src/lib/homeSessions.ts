@@ -58,6 +58,11 @@ export function ticketTitle(s: BoardSession, tickets: Pick<TicketSummary, "ident
   );
 }
 
+/** The machine a session runs on, named once there is more than one; null otherwise. */
+export function machineName(s: BoardSession, peers: PeerSnapshot[]): string | null {
+  return peers.length > 0 ? (s.host ?? "this machine") : null;
+}
+
 /** Which machines are missing from the list; null when none is. */
 export function offlineLine(peers: PeerSnapshot[]): string | null {
   const off = peers.filter((p) => !p.online).map((p) => p.name);

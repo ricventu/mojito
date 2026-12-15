@@ -83,8 +83,7 @@ export function Home() {
   const only = filters.projects.length === 1 && projectList.some((p) => p.name === filters.projects[0]) ? filters.projects[0] : undefined;
 
   return (
-    // A docked sidebar (AppShell) is fixed on the left and pays its own insets; the page starts after it.
-    <div className={cn("min-h-dvh overflow-x-clip pb-[var(--sab)] pl-[var(--dock-width)]", PHONE_ACTIONS_SPACE)}>
+    <div className={cn("min-h-dvh overflow-x-clip pb-[var(--sab)]", PHONE_ACTIONS_SPACE)}>
       <TopBar current="home" project={only} />
       <main className="@container mx-auto flex max-w-[120rem] flex-col gap-4 px-4 pt-4 pr-[max(1rem,var(--sar))] pb-6 pl-[max(1rem,var(--sal))] lg:pr-[max(1.5rem,var(--sar))] lg:pl-[max(1.5rem,var(--sal))]">
         <h1 className="sr-only">Home</h1>

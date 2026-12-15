@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { ProjectRow, SessionMeta, TicketSummary } from "@mojito/shared";
-import { groupBoard } from "@/lib/board";
-import { isCurrent, sessionCount, sessionLabel, sessionName, sidebarGroups } from "@/lib/sidebar";
-
-const project = (name: string): ProjectRow => ({ name, path: `/repos/${name}`, teamKey: "RIC" });
+import type { PeerSnapshot, SessionMeta, TicketSummary } from "@mojito/shared";
+import { byProject } from "@/lib/board";
+import { liveEverywhere } from "@/lib/homeSessions";
+import { isCurrent, sessionLabel, sessionName } from "@/lib/sidebar";
 
 function session(id: string, over: Partial<SessionMeta> = {}): SessionMeta {
   return {
@@ -38,92 +37,27 @@ function ticket(identifier: string): TicketSummary {
   };
 }
 
-const ids = (groups: { sessions: SessionMeta[] }[]) => groups.flatMap((g) => g.sessions.map((s) => s.id));
-
-describe("sidebarGroups", () => {
-  it("excludes ended sessions", () => {
-    const groups = sidebarGroups(
-      [project("Alpha")],
-      [session("mj-a-111111"), session("mj-a-222222", { state: "ended" })],
-    );
-    expect(ids(groups)).toEqual(["mj-a-111111"]);
-  });
-
-  it("groups configured projects alphabetically, General last", () => {
-    const groups = sidebarGroups(
-      [project("Beta"), project("Alpha")],
-      [
-        session("mj-1", { project: null }),
-        session("mj-2", { project: "Beta" }),
-        session("mj-3", { project: "Alpha" }),
-      ],
-    );
-    expect(groups.map((g) => g.project)).toEqual(["Alpha", "Beta", null]);
-  });
-
-  it("orders groups exactly as the board orders its sections", () => {
-    const names = ["beta", "Alpha", "émile", "Zeta", "alpha2"];
-    const projects = names.map(project);
-    const sessions = [...names, null].map((p, i) => session(`mj-${i}`, { project: p }));
-    expect(sidebarGroups(projects, sessions).map((g) => g.project)).toEqual(
-      [...groupBoard(projects, []).map((s) => s.project), null],
-    );
-  });
-
-  it("an unmapped project goes to General", () => {
-    const groups = sidebarGroups([project("Alpha")], [session("mj-1", { project: "Gone" })]);
-    expect(groups).toEqual([{ project: null, sessions: [expect.objectContaining({ id: "mj-1" })] }]);
-  });
-
-  it("orders a group newest first, ties by id", () => {
-    const groups = sidebarGroups(
-      [project("Alpha")],
-      [
-        session("mj-b", { createdAt: 5 }),
-        session("mj-old", { createdAt: 1 }),
-        session("mj-a", { createdAt: 5 }),
-        session("mj-new", { createdAt: 9 }),
-      ],
-    );
-    expect(ids(groups)).toEqual(["mj-new", "mj-a", "mj-b", "mj-old"]);
-  });
-
-  it("a state change does not move a row", () => {
-    const base = [
-      session("mj-1", { createdAt: 3 }),
-      session("mj-2", { createdAt: 2 }),
-      session("mj-3", { createdAt: 1 }),
-    ];
-    const before = ids(sidebarGroups([project("Alpha")], base));
-    const flipped = base.map((s) =>
-      s.id === "mj-3" ? { ...s, state: "needs-input" as const, lastEventAt: 99 } : s,
-    );
-    expect(ids(sidebarGroups([project("Alpha")], flipped))).toEqual(before);
-  });
-
-  it("drops a group with no live session", () => {
-    expect(sidebarGroups([project("Alpha"), project("Beta")], [session("mj-1")]).map((g) => g.project)).toEqual([
-      "Alpha",
-    ]);
-  });
-
-  it("does not mutate its input", () => {
-    const input = [session("mj-1", { createdAt: 1 }), session("mj-2", { createdAt: 2 })];
-    sidebarGroups([project("Alpha")], input);
-    expect(input.map((s) => s.id)).toEqual(["mj-1", "mj-2"]);
-  });
+const peer = (name: string, sessions: SessionMeta[]): PeerSnapshot => ({
+  name,
+  url: `https://${name}.t.ts.net`,
+  online: true,
+  sessions,
+  projects: [],
+  ticketTitles: {},
 });
 
-describe("sessionCount", () => {
-  it("counts every group's sessions", () => {
-    const groups = sidebarGroups(
-      [project("Alpha"), project("Beta")],
-      [session("mj-1", { project: "Alpha" }), session("mj-2", { project: "Beta" }), session("mj-3", { project: null })],
+describe("the terminal's sidebar", () => {
+  it("groups every machine's sessions under one project, General last, newest first", () => {
+    const rows = liveEverywhere(
+      [session("a", { project: "Beta", createdAt: 1 }), session("b", { project: null, createdAt: 5 })],
+      [peer("mac", [session("c", { project: "Beta", createdAt: 2 }), session("d", { project: "Alpha", createdAt: 3 })])],
     );
-    expect(sessionCount(groups)).toBe(3);
-    expect(sessionCount([])).toBe(0);
+    expect(byProject(rows).map((g) => [g.project, g.sessions.map((s) => s.id)])).toEqual([
+      ["Alpha", ["d"]],
+      ["Beta", ["c", "a"]],
+      [null, ["b"]],
+    ]);
   });
-
 });
 
 describe("sessionLabel", () => {
@@ -181,16 +115,8 @@ describe("sessionLabel: a named session", () => {
   });
 });
 
-describe("a peer's sessions", () => {
-  it("group by the peer's project names alone", () => {
-    const groups = sidebarGroups([{ name: "Ios" }], [session("mj-RIC-7", { project: "Ios" }), session("mj-x", { project: null })]);
-    expect(groups.map((g) => [g.project, ids([g])])).toEqual([
-      ["Ios", ["mj-RIC-7"]],
-      [null, ["mj-x"]],
-    ]);
-  });
-
-  it("take their titles from the peer's ticket titles", () => {
+describe("a peer's session", () => {
+  it("takes its title from the peer's ticket titles", () => {
     const s = session("mj-RIC-7", { kind: "ticket", ticket: "RIC-7" });
     expect(sessionLabel(s, [{ identifier: "RIC-7", title: "Ship it" }])).toEqual({ primary: "RIC-7", secondary: "Ship it" });
   });

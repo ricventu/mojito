@@ -1,77 +1,40 @@
-import { useEffect, useReducer, useState } from "react";
+import { useCallback, useState } from "react";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { isDocked, sidebarReducer, type SidebarModel } from "@/lib/sidebarState";
 
-/**
- * localStorage key of the sidebar's pin: a preference of this browser, shared by its tabs. Absent
- * means pinned: the sidebar is the one list of live sessions, so a desktop shows it until the
- * human closes it ("0").
- */
-export const SIDEBAR_PIN_KEY = "mojito-sidebar-pinned";
-/** Where a pinned sidebar docks; below it the pin is not offered and a remembered one is ignored. */
-export const SIDEBAR_DOCK_QUERY = "(min-width: 1024px)";
+/** localStorage key: "0" is hidden, anything else (absent too) shown. It once held the pin, and means the same. */
+const SIDEBAR_KEY = "mojito-sidebar-pinned";
 
-export interface SidebarState {
-  open: boolean;
-  /** Open as a column beside the page rather than an overlay. */
-  docked: boolean;
-  canPin: boolean;
-  pinned: boolean;
-  /** A docked sidebar closes and unpins; otherwise it flips `open`. */
-  toggle(): void;
-  /** Closes; a docked sidebar is unpinned too, so a reload does not bring it back. */
-  close(): void;
-  /** Pinning the overlay docks it; unpinning a docked sidebar closes it. */
-  setPinned(p: boolean): void;
-}
-
-function readPinned(): boolean {
+function readVisible(): boolean {
   try {
-    return localStorage.getItem(SIDEBAR_PIN_KEY) !== "0";
+    return localStorage.getItem(SIDEBAR_KEY) !== "0";
   } catch {
     return true;
   }
 }
 
-function writePinned(p: boolean): void {
-  try {
-    localStorage.setItem(SIDEBAR_PIN_KEY, p ? "1" : "0");
-  } catch {
-    // Not remembered: the pin lasts until this page goes away.
-  }
-}
-
-function initialModel(): SidebarModel {
-  const pinned = readPinned();
-  const canPin = typeof window !== "undefined" && window.matchMedia(SIDEBAR_DOCK_QUERY).matches;
-  return { open: pinned && canPin, pinned };
+export interface SidebarState {
+  /** The human's choice on this device. */
+  visible: boolean;
+  /** Whether the window has room for it at all. */
+  wide: boolean;
+  show(): void;
+  hide(): void;
 }
 
 /**
- * The live-session sidebar: storage and the media query around `sidebarReducer`. A pinned
- * sidebar starts open, read synchronously in the initialiser, so it docks on the first
- * render: the terminal's pty is not resized once for the bare page and again for the column.
+ * Whether the terminal's sidebar is shown. The choice is read in the state's initialiser, so the
+ * first render is the final layout: the pty is not resized twice.
  */
 export function useSidebar(): SidebarState {
-  const canPin = useMediaQuery(SIDEBAR_DOCK_QUERY);
-  const [model, dispatch] = useReducer(sidebarReducer, undefined, initialModel);
-  // Adjusted during render, not in an effect: a docked sidebar crossing the breakpoint must
-  // not commit one frame as a modal overlay over the terminal before it closes.
-  const [seenCanPin, setSeenCanPin] = useState(canPin);
-  if (seenCanPin !== canPin) {
-    setSeenCanPin(canPin);
-    dispatch({ type: "canPinChanged", canPin });
-  }
-
-  useEffect(() => writePinned(model.pinned), [model.pinned]);
-
-  return {
-    open: model.open,
-    docked: isDocked(model, canPin),
-    canPin,
-    pinned: model.pinned,
-    toggle: () => dispatch({ type: "toggle", canPin }),
-    close: () => dispatch({ type: "close", canPin }),
-    setPinned: (pinned) => dispatch({ type: "setPinned", pinned, canPin }),
-  };
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const [visible, setVisible] = useState(readVisible);
+  const set = useCallback((next: boolean) => {
+    setVisible(next);
+    try {
+      localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
+    } catch {
+      // Not remembered: it lasts until this page goes away.
+    }
+  }, []);
+  return { visible, wide, show: () => set(true), hide: () => set(false) };
 }

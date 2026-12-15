@@ -36,7 +36,7 @@ function HostGate({ project }: { project: string }) {
   const back = useBackOr();
   if (host.kind === "loading" || host.kind === "unknown") {
     return (
-      <div className="ml-[var(--dock-width)] flex min-h-dvh flex-col">
+      <div className="flex min-h-dvh flex-col">
         <TopBar phone={false}>
           <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
@@ -85,9 +85,8 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
   }, [path]);
 
   return (
-    // It starts after a docked session sidebar (AppShell), which pays the left inset there.
     // From `lg` the page is one screen tall and its panes scroll; a phone scrolls the page (iOS).
-    <div className="ml-[var(--dock-width)] flex min-h-dvh flex-col lg:h-dvh">
+    <div className="flex min-h-dvh flex-col lg:h-dvh">
       {/* Sticky, so Back and Reload stay in reach down a long document: the bar above pays the top inset. */}
       <TopBar project={project} host={host} phone={false}>
         <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 pb-2 max-sm:pt-2">

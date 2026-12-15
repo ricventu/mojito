@@ -20,7 +20,7 @@ function decide(error: unknown): "reload" | "show" {
 /**
  * The router's error boundary. A lazy chunk that vanished in a deploy reloads the page once
  * (chunkReload.ts); any other error, or a chunk still missing after that reload, is shown with
- * a way back to the board — a full load, so a stale client picks up the new build.
+ * a way back to Home — a full load, so a stale client picks up the new build.
  */
 export function RouteError() {
   const error = useRouteError();
@@ -38,7 +38,7 @@ export function RouteError() {
         {error instanceof Error ? error.message : "Unexpected error while loading the page."}
       </p>
       <a href="/" className="text-sm font-medium underline underline-offset-2">
-        Back to the board
+        Back to Home
       </a>
     </div>
   );

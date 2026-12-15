@@ -43,6 +43,11 @@ export function waitingEverywhere(local: SessionMeta[], peers: PeerSnapshot[]): 
 /** A waiting session's key across hosts: ids are unique per instance only. */
 export const waitingKey = (w: WaitingSession): string => `${w.host ?? ""}/${w.session.id}`;
 
+/** Those waiting besides the session on screen: what the terminal's Home button marks with a dot. */
+export function othersWaiting(waiting: WaitingSession[], current: { host: string | null; id: string }): WaitingSession[] {
+  return waiting.filter((w) => w.host !== current.host || w.session.id !== current.id);
+}
+
 /** The sessions in `now` that were not waiting in `before` (keys of `waitingKey`): what to announce. */
 export function newlyWaiting(before: ReadonlySet<string>, now: WaitingSession[]): WaitingSession[] {
   return now.filter((w) => !before.has(waitingKey(w)));
@@ -100,11 +105,6 @@ export function freeLaunchHosts(project: string | null, self: string, selfProjec
     { name: self, peer: null, unavailable: missing(selfProjects) },
     ...peers.map((p) => ({ name: p.name, peer: p, unavailable: p.online ? missing(p.projects) : "offline" })),
   ];
-}
-
-/** Whether a session on another instance is asking for input. */
-export function waitingPeers(peers: PeerSnapshot[]): boolean {
-  return peers.some((p) => p.sessions.some((s) => s.state === "needs-input"));
 }
 
 /**

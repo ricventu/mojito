@@ -8,12 +8,12 @@ import {
   launchHosts,
   newlyWaiting,
   offlineRisk,
+  othersWaiting,
   peerHref,
   peerSessionForTicket,
   replacePeer,
   waitingEverywhere,
   waitingKey,
-  waitingPeers,
   withPeerSession,
 } from "@/lib/peers";
 
@@ -122,14 +122,16 @@ describe("freeLaunchHosts", () => {
   });
 });
 
-describe("waitingPeers", () => {
-  it("is true when a peer has a session asking for input", () => {
-    expect(waitingPeers([peer("mac", [], { sessions: [session("mj-a", { state: "needs-input" })] })])).toBe(true);
-  });
+describe("othersWaiting", () => {
+  const waiting = [
+    { session: session("mj-a", { state: "needs-input" }), host: null },
+    { session: session("mj-a", { state: "needs-input" }), host: "mac" },
+  ];
 
-  it("is false for a peer with none waiting, and for no peers", () => {
-    expect(waitingPeers([peer("mac", [], { sessions: [session("mj-a")] })])).toBe(false);
-    expect(waitingPeers([])).toBe(false);
+  it("leaves out the session on screen, not its namesake on another machine", () => {
+    expect(othersWaiting(waiting, { host: null, id: "mj-a" })).toEqual([waiting[1]]);
+    expect(othersWaiting(waiting, { host: "mac", id: "mj-a" })).toEqual([waiting[0]]);
+    expect(othersWaiting(waiting, { host: null, id: "mj-b" })).toEqual(waiting);
   });
 });
 

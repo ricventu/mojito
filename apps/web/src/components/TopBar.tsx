@@ -3,7 +3,6 @@ import { ChevronDown, Plus, SquareTerminal } from "lucide-react";
 import { Link } from "react-router";
 import { useNewSession, useNewTicket } from "@/components/AppShell";
 import { PagesMenu } from "@/components/PagesMenu";
-import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -62,7 +61,6 @@ export function TopBar({ current, project = null, host = null, phone = true, chi
       className="@container/bar sticky top-0 z-10 border-b bg-background pt-[var(--sat)] pr-[var(--sar)] pl-[var(--sal)]"
     >
       <div className={cn("mx-auto flex max-w-[120rem] items-center gap-2 px-4 py-2 lg:px-6", !phone && "max-sm:hidden")}>
-        <SidebarToggle />
         <Brand />
         <nav aria-label="Pages" className="hidden items-center gap-1 @4xl/bar:flex">
           {PAGES.map((page) => (
