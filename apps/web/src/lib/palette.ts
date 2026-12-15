@@ -2,6 +2,7 @@ import type { PeerSnapshot, SessionMeta, TicketSummary } from "@mojito/shared";
 import { docsHref } from "@/lib/docs/url";
 import { gitHref } from "@/lib/git/url";
 import { sessionHref } from "@/lib/host";
+import { PAGES } from "@/lib/pages";
 import { sessionLabel } from "@/lib/sidebar";
 import type { Stateful } from "@/lib/sessionState";
 
@@ -9,6 +10,7 @@ export type PaletteAction =
   | { kind: "go"; href: string }
   | { kind: "new-ticket" }
   | { kind: "new-session" }
+  | { kind: "shortcuts" }
   | { kind: "ticket"; identifier: string };
 
 /** One row of the Cmd-K palette. `id` is unique; `search` is what a query is matched against. */
@@ -37,13 +39,6 @@ interface Input {
   projects: string[];
 }
 
-const PAGES = [
-  { label: "Board", href: "/" },
-  { label: "Services", href: "/docker" },
-  { label: "Schedules", href: "/schedules" },
-  { label: "Settings", href: "/settings" },
-] as const;
-
 function sessionItem(s: SessionMeta, host: string | null, tickets: Input["tickets"]): PaletteItem {
   const { primary, secondary } = sessionLabel(s, tickets);
   const hint = [secondary, s.project ?? "General", host].filter((part) => part !== null && part !== "").join(" · ");
@@ -61,7 +56,7 @@ function sessionItem(s: SessionMeta, host: string | null, tickets: Input["ticket
 /**
  * Everything the palette offers, in the order it lists them with no query: live sessions first
  * (newest first, this instance's then each online peer's — the reason to open it is usually to get
- * back to one), then the two creations, the pages, and each project's Git graph and Docs. Once
+ * back to one), then the two creations and the shortcuts list, the pages, and each project's Git graph and Docs. Once
  * something is typed, the board's tickets come after the sessions (`queryOnly`): Enter opens the
  * ticket's sheet. A ticket with a live session here is left out: its session row is the way in.
  */
@@ -89,6 +84,7 @@ export function paletteItems({ sessions, tickets, peers, projects }: Input): Pal
       }),
     { id: "new-ticket", group: "Actions", label: "New ticket", hint: "", search: "new ticket create", action: { kind: "new-ticket" } },
     { id: "new-session", group: "Actions", label: "New session", hint: "", search: "new session terminal claude", action: { kind: "new-session" } },
+    { id: "shortcuts", group: "Actions", label: "Keyboard shortcuts", hint: "", search: "keyboard shortcuts keys help", action: { kind: "shortcuts" } },
     ...PAGES.map((p) => ({ id: `page:${p.href}`, group: "Pages" as const, label: p.label, hint: "", search: p.label, action: { kind: "go" as const, href: p.href } })),
     ...projects.flatMap((project) => [
       { id: `git:${project}`, group: "Projects" as const, label: `${project} · Git graph`, hint: "", search: `${project} git graph`, action: { kind: "go" as const, href: gitHref(project) } },

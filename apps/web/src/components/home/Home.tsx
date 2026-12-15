@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { TicketSummary } from "@mojito/shared";
 import { useNewSession, useNewTicket, usePendingTicket } from "@/components/AppShell";
-import { PHONE_ACTIONS_SPACE, Toolbar } from "@/components/board/Toolbar";
 import { TicketSheet } from "@/components/sheets/TicketSheet";
+import { TopBar } from "@/components/TopBar";
 import { useBoardFilters } from "@/hooks/useBoardFilters";
 import { usePeers } from "@/hooks/usePeers";
 import { useProjects } from "@/hooks/useProjects";
@@ -15,6 +15,7 @@ import { linearBanner, refreshBanner } from "@/lib/board";
 import { endedLoose, liveEverywhere } from "@/lib/homeSessions";
 import { cn } from "@/lib/utils";
 import { Banner, errorText, LoadError } from "./notices";
+import { PHONE_ACTIONS_SPACE, PhoneActions } from "./PhoneActions";
 import { SessionList } from "./SessionList";
 import { Tickets } from "./Tickets";
 
@@ -84,8 +85,9 @@ export function Home() {
   return (
     // A docked sidebar (AppShell) is fixed on the left and pays its own insets; the page starts after it.
     <div className={cn("min-h-dvh overflow-x-clip pb-[var(--sab)] pl-[var(--dock-width)]", PHONE_ACTIONS_SPACE)}>
-      <Toolbar onNewTicket={() => onNewTicket(only)} onNewSession={() => onNewSession(only)} />
+      <TopBar current="home" project={only} />
       <main className="@container mx-auto flex max-w-[120rem] flex-col gap-4 px-4 pt-4 pr-[max(1rem,var(--sar))] pb-6 pl-[max(1rem,var(--sal))] lg:pr-[max(1.5rem,var(--sar))] lg:pl-[max(1.5rem,var(--sal))]">
+        <h1 className="sr-only">Home</h1>
         {banner && <Banner text={banner} />}
         {stale?.error && <Banner text={refreshBanner(errorText(stale.error, "error"), stale.dataUpdatedAt)} onRetry={retry} />}
         {tasksError && <Banner text={`Background tasks unavailable: ${errorText(tasksError, "error")}.`} onRetry={retry} />}
@@ -115,6 +117,7 @@ export function Home() {
           />
         </div>
       </main>
+      <PhoneActions onNewTicket={() => onNewTicket(only)} onNewSession={() => onNewSession(only)} />
       {openTicket && <TicketSheet ticket={openTicket} onClose={() => setSelectedTicket(null)} />}
     </div>
   );

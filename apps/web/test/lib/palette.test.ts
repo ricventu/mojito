@@ -52,7 +52,8 @@ describe("paletteItems", () => {
       "On box",
       "New ticket",
       "New session",
-      "Board",
+      "Keyboard shortcuts",
+      "Home",
       "Services",
       "Schedules",
       "Settings",
@@ -61,6 +62,7 @@ describe("paletteItems", () => {
     ]);
     expect(items[0]).toMatchObject({ hint: "Fix login · Web", action: { kind: "go", href: "/session/mj-RIC-1" } });
     expect(items[2]).toMatchObject({ hint: "Web · box", session: { state: "idle" }, action: { kind: "go", href: "/session/mj-p?host=box" } });
+    expect(items[5]).toMatchObject({ id: "shortcuts", group: "Actions", action: { kind: "shortcuts" } });
     expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
   });
 });

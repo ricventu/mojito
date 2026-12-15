@@ -3,9 +3,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, FileDiff, Loader2, RotateCw, TriangleAlert } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import type { GraphCommit } from "@mojito/shared";
-import { NewActions } from "@/components/NewActions";
-import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
+import { PagesMenu } from "@/components/PagesMenu";
+import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
+import { WaitingPill } from "@/components/WaitingPill";
 import { fetchRemote, useBackOr, useGitGraph } from "@/hooks/useGitGraph";
 import { useHost } from "@/hooks/useHost";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -45,17 +46,17 @@ function HostGate({ project }: { project: string }) {
   const back = useBackOr();
   if (host.kind === "loading" || host.kind === "unknown") {
     return (
-      <main className="ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
-        <div className="border-b pt-[var(--sat)]">
-          <header className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 py-2">
-            <SidebarToggle />
+      <div className="ml-[var(--dock-width)] flex min-h-dvh flex-col">
+        <TopBar phone={false}>
+          <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
               {project}
               <span className="font-normal text-muted-foreground"> · git</span>
             </h1>
-          </header>
-        </div>
-        <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-1 flex-col">
+            <PagesMenu actions className="sm:hidden" />
+          </div>
+        </TopBar>
+        <main className="mx-auto flex w-full max-w-5xl min-w-0 flex-1 flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
           <Centered>
             {host.kind === "loading" ? (
               <Loader2 size={20} className="animate-spin text-muted-foreground" aria-label="Loading" />
@@ -68,8 +69,8 @@ function HostGate({ project }: { project: string }) {
               </>
             )}
           </Centered>
-        </div>
-      </main>
+        </main>
+      </div>
     );
   }
   return <GraphView host={hostOf(host)} project={project} />;
@@ -151,16 +152,10 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
 
   return (
     // It starts after a docked session sidebar (AppShell), which pays the left inset there.
-    <main
-      className={cn(
-        "ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]",
-        beside && "pr-(--commit-panel)",
-      )}
-    >
-      {/* Sticky, so Back and Reload stay in reach down a long log: it pays the top inset itself. */}
-      <div className="sticky top-0 z-10 border-b bg-background pt-[var(--sat)]">
-        <header className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 py-2">
-          <SidebarToggle />
+    <div className={cn("ml-[var(--dock-width)] flex min-h-dvh flex-col", beside && "pr-(--commit-panel)")}>
+      {/* Sticky, so Back and Reload stay in reach down a long log: the bar above pays the top inset. */}
+      <TopBar project={project} host={host} phone={false}>
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
           <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(boardHref())}>
             <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
           </Button>
@@ -178,8 +173,10 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
               className={cn((fetching || (graph.isFetching && !graph.isFetchingNextPage)) && "animate-spin")}
             />
           </Button>
-          <NewActions project={project} host={host} />
-        </header>
+          {/* A phone has no bar above this row: what it would hold stands here. */}
+          <WaitingPill className="sm:hidden" />
+          <PagesMenu project={project} host={host} actions className="sm:hidden" />
+        </div>
         {fetchError && (
           <p className="mx-auto flex w-full max-w-5xl items-start gap-1.5 px-4 pb-2 text-xs text-muted-foreground">
             <TriangleAlert size={14} className="mt-px shrink-0 text-warning" aria-hidden />
@@ -225,76 +222,78 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
             )}
           </div>
         )}
-      </div>
+      </TopBar>
 
-      <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-1 flex-col">
-        {graph.isPending ? (
-          <Centered>
-            <Loader2 size={20} className="animate-spin text-muted-foreground" aria-label="Loading" />
-          </Centered>
-        ) : !graph.data ? (
-          graph.error instanceof ApiError && graph.error.status === 404 ? (
+      <main className="flex min-w-0 flex-1 flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
+        <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-1 flex-col">
+          {graph.isPending ? (
             <Centered>
-              <p className="text-sm">Unknown project</p>
-              <Button variant="secondary" size="sm" onClick={() => back(boardHref())}>
-                <ArrowLeft size={16} /> Back
-              </Button>
+              <Loader2 size={20} className="animate-spin text-muted-foreground" aria-label="Loading" />
+            </Centered>
+          ) : !graph.data ? (
+            graph.error instanceof ApiError && graph.error.status === 404 ? (
+              <Centered>
+                <p className="text-sm">Unknown project</p>
+                <Button variant="secondary" size="sm" onClick={() => back(boardHref())}>
+                  <ArrowLeft size={16} /> Back
+                </Button>
+              </Centered>
+            ) : (
+              <Centered>
+                <p className="max-w-md text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+                  {graph.error?.message ?? "Could not read the graph"}
+                </p>
+                <Button variant="secondary" size="sm" disabled={fetching} onClick={() => void reload()}>
+                  <RotateCw size={16} /> Reload
+                </Button>
+              </Centered>
+            )
+          ) : commits.length === 0 ? (
+            <Centered>
+              <p className="text-sm text-muted-foreground">No commits yet.</p>
             </Centered>
           ) : (
-            <Centered>
-              <p className="max-w-md text-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-                {graph.error?.message ?? "Could not read the graph"}
-              </p>
-              <Button variant="secondary" size="sm" disabled={fetching} onClick={() => void reload()}>
-                <RotateCw size={16} /> Reload
-              </Button>
-            </Centered>
-          )
-        ) : commits.length === 0 ? (
-          <Centered>
-            <p className="text-sm text-muted-foreground">No commits yet.</p>
-          </Centered>
-        ) : (
-          <>
-            <ol className="flex flex-col py-1">
-              {commits.map((c, i) => (
-                <li key={c.hash}>
-                  <CommitRow
-                    commit={c}
-                    row={layout.rows[i]!}
-                    cols={cols}
-                    height={rowHeight}
-                    narrow={narrow}
-                    href={gitHref(project, { host, ticket, branch, commit: c.hash })}
-                    current={c.hash === view.commit}
-                    // Beside an open commit, another one takes its place: closing still lands on the graph.
-                    replace={beside}
-                    inChain={chain.has(c.hash)}
-                    dimmed={chain.size > 0 && !chain.has(c.hash)}
-                    highlightBranch={highlight?.branch ?? null}
-                  />
-                </li>
-              ))}
-            </ol>
-            {graph.isFetchNextPageError ? (
-              <div className="flex justify-center py-3">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={graph.isFetchingNextPage}
-                  onClick={() => void graph.fetchNextPage()}
-                >
-                  <RotateCw size={16} /> Retry
-                </Button>
-              </div>
-            ) : (
-              graph.hasNextPage && (
-                <Sentinel loading={graph.isFetchingNextPage} onVisible={graph.fetchNextPage} />
-              )
-            )}
-          </>
-        )}
-      </div>
+            <>
+              <ol className="flex flex-col py-1">
+                {commits.map((c, i) => (
+                  <li key={c.hash}>
+                    <CommitRow
+                      commit={c}
+                      row={layout.rows[i]!}
+                      cols={cols}
+                      height={rowHeight}
+                      narrow={narrow}
+                      href={gitHref(project, { host, ticket, branch, commit: c.hash })}
+                      current={c.hash === view.commit}
+                      // Beside an open commit, another one takes its place: closing still lands on the graph.
+                      replace={beside}
+                      inChain={chain.has(c.hash)}
+                      dimmed={chain.size > 0 && !chain.has(c.hash)}
+                      highlightBranch={highlight?.branch ?? null}
+                    />
+                  </li>
+                ))}
+              </ol>
+              {graph.isFetchNextPageError ? (
+                <div className="flex justify-center py-3">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={graph.isFetchingNextPage}
+                    onClick={() => void graph.fetchNextPage()}
+                  >
+                    <RotateCw size={16} /> Retry
+                  </Button>
+                </div>
+              ) : (
+                graph.hasNextPage && (
+                  <Sentinel loading={graph.isFetchingNextPage} onVisible={graph.fetchNextPage} />
+                )
+              )}
+            </>
+          )}
+        </div>
+      </main>
       {sheetOpen && (
         <CommitSheet
           host={host}
@@ -311,7 +310,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
           beside={split}
         />
       )}
-    </main>
+    </div>
   );
 }
 

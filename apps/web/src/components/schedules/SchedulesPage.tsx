@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, Plus, RotateCw } from "lucide-react";
 import type { ScheduleView } from "@mojito/shared";
-import { NewActions } from "@/components/NewActions";
-import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
+import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
 import { useBackOr } from "@/hooks/useGitGraph";
 import { usePeers } from "@/hooks/usePeers";
@@ -47,10 +46,9 @@ export function SchedulesPage() {
 
   return (
     // It starts after a docked session sidebar (AppShell), which pays the left inset there.
-    <main className="ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
-      <div className="sticky top-0 z-10 border-b bg-background pt-[var(--sat)]">
-        <header className="mx-auto flex h-13 w-full max-w-5xl items-center gap-2 px-3">
-          <SidebarToggle />
+    <div className="ml-[var(--dock-width)] flex min-h-dvh flex-col">
+      <TopBar current="schedules">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2">
           <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(boardHref())}>
             <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
           </Button>
@@ -68,30 +66,31 @@ export function SchedulesPage() {
           <Button variant="outline" size="sm" className="shrink-0" aria-label="New schedule" onClick={() => setOpen({ kind: "new" })}>
             <Plus size={16} /> <span className="max-[480px]:sr-only">New schedule</span>
           </Button>
-          <NewActions />
-        </header>
-      </div>
-      <div className="mx-auto w-full max-w-5xl min-w-0 flex-1">
-        {!peers ? (
-          <p className="flex justify-center p-6 text-muted-foreground">
-            <Loader2 size={20} className="animate-spin" aria-label="Loading" />
-          </p>
-        ) : peers.peers.length === 0 ? (
-          <ScheduleHost host={null} band={null} online {...rowActions} />
-        ) : (
-          <>
-            <ScheduleHost host={null} band={peers.self} online {...rowActions} />
-            {peers.peers.map((p) => (
-              <ScheduleHost key={p.name} host={p.name} band={p.name} online={p.online} {...rowActions} />
-            ))}
-          </>
-        )}
-      </div>
+        </div>
+      </TopBar>
+      <main className="flex-1 pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
+        <div className="mx-auto w-full max-w-5xl min-w-0">
+          {!peers ? (
+            <p className="flex justify-center p-6 text-muted-foreground">
+              <Loader2 size={20} className="animate-spin" aria-label="Loading" />
+            </p>
+          ) : peers.peers.length === 0 ? (
+            <ScheduleHost host={null} band={null} online {...rowActions} />
+          ) : (
+            <>
+              <ScheduleHost host={null} band={peers.self} online {...rowActions} />
+              {peers.peers.map((p) => (
+                <ScheduleHost key={p.name} host={p.name} band={p.name} online={p.online} {...rowActions} />
+              ))}
+            </>
+          )}
+        </div>
+      </main>
       {open?.kind === "new" && <ScheduleSheet edit={null} onClose={() => setOpen(null)} />}
       {open?.kind === "edit" && (
         <ScheduleSheet edit={{ host: open.host, schedule: open.schedule }} onClose={() => setOpen(null)} />
       )}
       {open?.kind === "move" && <MoveScheduleSheet from={open.host} schedule={open.schedule} onClose={() => setOpen(null)} />}
-    </main>
+    </div>
   );
 }

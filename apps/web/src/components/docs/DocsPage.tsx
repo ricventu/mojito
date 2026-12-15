@@ -3,9 +3,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, RotateCw } from "lucide-react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import type { DocEntry } from "@mojito/shared";
-import { NewActions } from "@/components/NewActions";
-import { SidebarToggle } from "@/components/sidebar/SidebarToggle";
+import { PagesMenu } from "@/components/PagesMenu";
+import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/button";
+import { WaitingPill } from "@/components/WaitingPill";
 import { useDocFile, useDocList } from "@/hooks/useDocs";
 import { useHost } from "@/hooks/useHost";
 import { useBackOr } from "@/hooks/useGitGraph";
@@ -35,17 +36,17 @@ function HostGate({ project }: { project: string }) {
   const back = useBackOr();
   if (host.kind === "loading" || host.kind === "unknown") {
     return (
-      <main className="ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
-        <div className="border-b pt-[var(--sat)]">
-          <header className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 py-2">
-            <SidebarToggle />
+      <div className="ml-[var(--dock-width)] flex min-h-dvh flex-col">
+        <TopBar phone={false}>
+          <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
               {project}
               <span className="font-normal text-muted-foreground"> · docs</span>
             </h1>
-          </header>
-        </div>
-        <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col">
+            <PagesMenu actions className="sm:hidden" />
+          </div>
+        </TopBar>
+        <main className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
           {host.kind === "loading" ? (
             <Spinner />
           ) : (
@@ -56,8 +57,8 @@ function HostGate({ project }: { project: string }) {
               </Button>
             </Centered>
           )}
-        </div>
-      </main>
+        </main>
+      </div>
     );
   }
   return <DocsView host={hostOf(host)} project={project} />;
@@ -86,11 +87,10 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
   return (
     // It starts after a docked session sidebar (AppShell), which pays the left inset there.
     // From `lg` the page is one screen tall and its panes scroll; a phone scrolls the page (iOS).
-    <main className="ml-[var(--dock-width)] flex min-h-dvh flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)] lg:h-dvh">
-      {/* Sticky, so Back and Reload stay in reach down a long document: it pays the top inset itself. */}
-      <div className="sticky top-0 z-10 border-b bg-background pt-[var(--sat)]">
-        <header className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 py-2">
-          <SidebarToggle />
+    <div className="ml-[var(--dock-width)] flex min-h-dvh flex-col lg:h-dvh">
+      {/* Sticky, so Back and Reload stay in reach down a long document: the bar above pays the top inset. */}
+      <TopBar project={project} host={host} phone={false}>
+        <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
           <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(path ? docsHref(project, { host, ticket }) : boardHref())}>
             <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
           </Button>
@@ -108,51 +108,55 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
           <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Reload" onClick={reload}>
             <RotateCw size={16} className={cn(fetching && "animate-spin")} />
           </Button>
-          <NewActions project={project} host={host} />
-        </header>
+          {/* A phone has no bar above this row: what it would hold stands here. */}
+          <WaitingPill className="sm:hidden" />
+          <PagesMenu project={project} host={host} actions className="sm:hidden" />
+        </div>
         {label?.dir && <Dir className="mx-auto w-full max-w-7xl px-4 pb-2">{label.dir}</Dir>}
-      </div>
+      </TopBar>
 
       {/*
         * Below `@5xl` one pane: the document when one is open, else the list. From `@5xl` (by the
         * column's own width, which a docked sidebar narrows) the list stays beside the document.
         */}
-      <div className="@container mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col lg:min-h-0">
-        <div className="flex min-h-0 flex-1 flex-col @5xl:grid @5xl:grid-cols-[20rem_minmax(0,1fr)]">
-          <nav
-            aria-label="Documents"
-            className={cn("flex min-h-0 flex-col lg:overflow-y-auto @5xl:border-r", path !== null && "hidden @5xl:flex")}
-          >
-            {list.isPending ? (
-              <Spinner />
-            ) : !list.data ? (
-              <Failure error={list.error} path={null} onReload={reload} onBack={() => back(boardHref())} />
-            ) : list.data.docs.length === 0 ? (
-              <Centered>
-                <p className="text-sm text-muted-foreground">No markdown documents.</p>
-              </Centered>
-            ) : (
-              <DocLists groups={docGroups(list.data, ticket)} ticket={ticket} host={host} project={project} current={path} />
-            )}
-          </nav>
-          <div ref={pane} className={cn("flex min-h-0 flex-1 flex-col lg:overflow-y-auto", path === null && "hidden @5xl:flex")}>
-            {path === null ? (
-              <Centered>
-                <p className="text-sm text-muted-foreground">Pick a document</p>
-              </Centered>
-            ) : file.isPending ? (
-              <Spinner />
-            ) : file.data ? (
-              <article className="w-full max-w-3xl px-4 py-4 @5xl:px-8 @5xl:py-6">
-                <MarkdownView content={file.data.content} host={host} project={project} ticket={ticket} path={path} />
-              </article>
-            ) : (
-              <Failure error={file.error} path={path} onReload={reload} onBack={() => back(boardHref())} />
-            )}
+      <main className="flex min-w-0 flex-1 flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)] lg:min-h-0">
+        <div className="@container mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col lg:min-h-0">
+          <div className="flex min-h-0 flex-1 flex-col @5xl:grid @5xl:grid-cols-[20rem_minmax(0,1fr)]">
+            <nav
+              aria-label="Documents"
+              className={cn("flex min-h-0 flex-col lg:overflow-y-auto @5xl:border-r", path !== null && "hidden @5xl:flex")}
+            >
+              {list.isPending ? (
+                <Spinner />
+              ) : !list.data ? (
+                <Failure error={list.error} path={null} onReload={reload} onBack={() => back(boardHref())} />
+              ) : list.data.docs.length === 0 ? (
+                <Centered>
+                  <p className="text-sm text-muted-foreground">No markdown documents.</p>
+                </Centered>
+              ) : (
+                <DocLists groups={docGroups(list.data, ticket)} ticket={ticket} host={host} project={project} current={path} />
+              )}
+            </nav>
+            <div ref={pane} className={cn("flex min-h-0 flex-1 flex-col lg:overflow-y-auto", path === null && "hidden @5xl:flex")}>
+              {path === null ? (
+                <Centered>
+                  <p className="text-sm text-muted-foreground">Pick a document</p>
+                </Centered>
+              ) : file.isPending ? (
+                <Spinner />
+              ) : file.data ? (
+                <article className="w-full max-w-3xl px-4 py-4 @5xl:px-8 @5xl:py-6">
+                  <MarkdownView content={file.data.content} host={host} project={project} ticket={ticket} path={path} />
+                </article>
+              ) : (
+                <Failure error={file.error} path={path} onReload={reload} onBack={() => back(boardHref())} />
+              )}
+            </div>
           </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
 

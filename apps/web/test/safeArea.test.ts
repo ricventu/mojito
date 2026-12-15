@@ -47,19 +47,24 @@ describe("safe-area tokens", () => {
 
 describe("surfaces that touch an edge pay for it", () => {
   it.each([
-    ["src/components/board/Toolbar.tsx", "var(--sat)"],
+    // The bar every page but the terminal starts with; the pages pay the other edges themselves.
+    ["src/components/TopBar.tsx", "var(--sat)"],
+    ["src/components/TopBar.tsx", "var(--sar)"],
+    ["src/components/TopBar.tsx", "var(--sal)"],
+    ["src/components/home/PhoneActions.tsx", "var(--sab)"],
+    ["src/components/home/Home.tsx", "var(--sab)"],
+    ["src/components/home/Home.tsx", "var(--sar)"],
+    ["src/components/home/Home.tsx", "var(--sal)"],
     ["src/components/terminal/TerminalPage.tsx", "var(--sat)"],
     ["src/components/terminal/AccessoryBar.tsx", "var(--sab)"],
-    ["src/components/settings/SettingsPage.tsx", "var(--sat)"],
+    ["src/components/settings/SettingsPage.tsx", "var(--sab)"],
     ["src/components/sidebar/SessionSidebar.tsx", "var(--sat)"],
     ["src/components/sidebar/SessionSidebar.tsx", "var(--sal)"],
     ["src/components/sidebar/SessionSidebar.tsx", "var(--sab)"],
-    ["src/components/git/GitGraphPage.tsx", "var(--sat)"],
     ["src/components/git/GitGraphPage.tsx", "var(--sab)"],
     ["src/components/git/CommitSheet.tsx", "var(--sar)"],
     ["src/components/git/CommitSheet.tsx", "var(--sal)"],
     ["src/components/git/CommitSheet.tsx", "var(--sab)"],
-    ["src/components/docs/DocsPage.tsx", "var(--sat)"],
     ["src/components/docs/DocsPage.tsx", "var(--sar)"],
     ["src/components/docs/DocsPage.tsx", "var(--sab)"],
     ["src/components/docs/DocsPage.tsx", "var(--sal)"],
@@ -67,16 +72,26 @@ describe("surfaces that touch an edge pay for it", () => {
     ["src/components/terminal/NotesSheet.tsx", "var(--sat)"],
     ["src/components/terminal/NotesSheet.tsx", "var(--sar)"],
     ["src/components/terminal/NotesSheet.tsx", "var(--sab)"],
-    ["src/components/docker/DockerPage.tsx", "var(--sat)"],
     ["src/components/docker/DockerPage.tsx", "var(--sar)"],
     ["src/components/docker/DockerPage.tsx", "var(--sab)"],
     ["src/components/docker/DockerPage.tsx", "var(--sal)"],
-    ["src/components/schedules/SchedulesPage.tsx", "var(--sat)"],
     ["src/components/schedules/SchedulesPage.tsx", "var(--sar)"],
     ["src/components/schedules/SchedulesPage.tsx", "var(--sab)"],
     ["src/components/schedules/SchedulesPage.tsx", "var(--sal)"],
   ])("%s spends %s", (file, token) => {
     expect(code(file)).toContain(token);
+  });
+
+  it.each([
+    "src/components/home/Home.tsx",
+    "src/components/settings/SettingsPage.tsx",
+    "src/components/docker/DockerPage.tsx",
+    "src/components/schedules/SchedulesPage.tsx",
+    "src/components/git/GitGraphPage.tsx",
+    "src/components/docs/DocsPage.tsx",
+  ])("%s leaves the status bar to the top bar", (file) => {
+    expect(code(file)).toContain("<TopBar");
+    expect(code(file)).not.toContain("var(--sat)");
   });
 
   // The docked sidebar is one fixed column for every page (AppShell): it touches the top,

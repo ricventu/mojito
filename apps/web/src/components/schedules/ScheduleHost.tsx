@@ -70,7 +70,7 @@ export function ScheduleHost({ host, band, online, onEdit, onMove }: Props) {
       {band ? (
         <h2
           className={cn(
-            "sticky top-[calc(var(--sat)+3.25rem)] z-[5] flex h-9 items-center gap-2 border-y bg-muted px-4 text-xs font-semibold tracking-wide uppercase",
+            "sticky top-[var(--top-bar)] z-[5] flex h-9 items-center gap-2 border-y bg-muted px-4 text-xs font-semibold tracking-wide uppercase",
             !online && "text-muted-foreground",
           )}
         >

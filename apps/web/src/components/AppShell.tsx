@@ -22,8 +22,6 @@ interface Shell {
   newTicket(project?: string | null): void;
   /** Opens the New session sheet, with `project` (and `host`, a peer's name) preselected. */
   newSession(project?: string | null, host?: string | null): void;
-  /** Opens the keyboard shortcuts list. */
-  showShortcuts(): void;
   /** A ticket the palette asked the board to open; the board takes it (`takeTicket`) once its tickets are in. */
   pendingTicket: string | null;
   takeTicket(): void;
@@ -45,9 +43,6 @@ export const useNewTicket = (): Shell["newTicket"] => useShell().newTicket;
 
 /** Opens the New session sheet: the board, the sidebar and every page header share one. */
 export const useNewSession = (): Shell["newSession"] => useShell().newSession;
-
-/** Opens the keyboard shortcuts list (`?`). */
-export const useShowShortcuts = (): Shell["showShortcuts"] => useShell().showShortcuts;
 
 /** The ticket the palette asked the board to open, and how the board says it took it. */
 export const usePendingTicket = (): Pick<Shell, "pendingTicket" | "takeTicket"> => {
@@ -115,7 +110,6 @@ export function AppShell() {
     document.title = appTitle(self, waiting.length);
   }, [self, waiting.length]);
   const [shortcuts, setShortcuts] = useState(false);
-  const showShortcuts = useCallback(() => setShortcuts(true), []);
   const [pendingTicket, setPendingTicket] = useState<string | null>(null);
   const takeTicket = useCallback(() => setPendingTicket(null), []);
   const terminal = useMatch("/session/:id");
@@ -153,6 +147,7 @@ export function AppShell() {
     if (action.kind === "go") navigate(action.href);
     else if (action.kind === "new-ticket") newTicket();
     else if (action.kind === "new-session") newSession();
+    else if (action.kind === "shortcuts") setShortcuts(true);
     else {
       // The ticket sheet is the board's: go there (with its last filters) and let it open it.
       setPendingTicket(action.identifier);
@@ -161,7 +156,7 @@ export function AppShell() {
   };
 
   return (
-    <ShellContext.Provider value={{ sidebar, setKeyboardUp, newTicket, newSession, showShortcuts, pendingTicket, takeTicket }}>
+    <ShellContext.Provider value={{ sidebar, setKeyboardUp, newTicket, newSession, pendingTicket, takeTicket }}>
       {/* The first stop for Tab: past the sidebar and the toolbar, to the page's own content. */}
       <a
         href="#main"
