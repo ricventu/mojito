@@ -46,7 +46,7 @@ const ticket = (identifier: string, project: string | null = "Alpha"): TicketSum
 const project = (name: string): ProjectRow => ({ name, path: `/repos/${name}`, teamKey: "RIC" });
 
 describe("liveEverywhere", () => {
-  it("lists every live session, newest first across machines, whatever its state", () => {
+  it("lists every live session of a project, newest first across machines, whatever its state", () => {
     const here = [
       session("a", { createdAt: 1, state: "needs-input" }),
       session("b", { createdAt: 3, kind: "ticket", ticket: "RIC-1" }),
@@ -59,6 +59,17 @@ describe("liveEverywhere", () => {
       ["c", "mac"],
       ["a", undefined],
     ]);
+  });
+
+  it("keeps a project's sessions together, whichever machine runs them, General last", () => {
+    const here = [
+      session("f1", { project: "Factorybook", createdAt: 9 }),
+      session("g", { project: null, createdAt: 8 }),
+      session("m", { project: "Mojito", createdAt: 7 }),
+      session("f3", { project: "Factorybook", createdAt: 2 }),
+    ];
+    const box = peer("ai-tonic", { sessions: [session("f2", { project: "Factorybook", createdAt: 5 })] });
+    expect(liveEverywhere(here, [box]).map((s) => s.id)).toEqual(["f1", "f2", "f3", "m", "g"]);
   });
 
   it("keeps its order when a session changes state", () => {

@@ -1,17 +1,18 @@
 import type { PeerSnapshot, ProjectRow, SessionMeta, TicketSummary } from "@mojito/shared";
-import { startedLabel, type BoardSession } from "@/lib/board";
+import { byProject, startedLabel, type BoardSession } from "@/lib/board";
 
 /**
  * Every live session, this instance's and each online peer's (with its `host`): Home's list and
- * the terminal's sidebar. Newest first, by a date that never changes, so no row moves when a
- * session changes state. A peer's ended ones never show: their rows are the peer's own.
+ * the terminal's sidebar. A project's together, in board order with General last, then newest
+ * first: nothing that changes while a session lives, so no row moves when one changes state. A peer's ended ones never show: their rows are the peer's own.
  */
 export function liveEverywhere(local: SessionMeta[], peers: PeerSnapshot[]): BoardSession[] {
   const all: BoardSession[] = [
     ...local,
     ...peers.filter((p) => p.online).flatMap((p) => p.sessions.map((s) => ({ ...s, host: p.name }))),
   ];
-  return all.filter((s) => s.state !== "ended").sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+  const live = all.filter((s) => s.state !== "ended").sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+  return byProject(live).flatMap((g) => g.sessions);
 }
 
 /**

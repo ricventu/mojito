@@ -15,7 +15,7 @@ interface Props {
 
 /**
  * Home's first part: what each session is doing and which one waits for the human, before any
- * ticket. No filter touches it, and its order is creation time alone. The ended ones are one tap
+ * ticket. No filter touches it, and its order is by project, then creation time, never by state. The ended ones are one tap
  * away: expanded, 45 of them once buried everything below.
  */
 export function SessionList({ sessions, ended, tickets, peers }: Props) {

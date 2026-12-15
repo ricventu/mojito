@@ -99,7 +99,8 @@ Factorybook          Factorybook          Factorybook
 ```
 
 **Sessions.** Every live session, this instance's and online peers', ticket ones included.
-- Newest `createdAt` first across machines. Filters and search never touch this list.
+- A project's sessions together, alphabetical with General last; newest `createdAt` first inside,
+  across machines (changed 2026-12-15, after use: by date alone one project's rows were scattered). Filters and search never touch this list.
 - A row is one link to the terminal. It holds a state dot; the name (`sessionName`, or the ticket id in
   mono and its title); the message, two lines at most; the project; the machine (with peers only: the
   peer's name, or "this machine"); the state word, and "since <time>" from `lastEventAt` for Your turn
@@ -109,8 +110,10 @@ Factorybook          Factorybook          Factorybook
 - An offline peer adds one muted line: "ai-tonic is offline, its sessions are not shown."
 - "N ended sessions" starts closed. Open, it lists the same rows as the current board's Ended group, of
   any date: this instance's ended sessions, without those whose ticket has a card here (their Resume
-  is in the ticket's sheet). Newest first, with project and time, Resume, Remove (3 s Undo) and Remove
-  all (two taps), which deletes exactly the rows listed.
+  is in the ticket's sheet). Under their projects, newest first in each, five then "Show N
+  more" (changed 2026-12-15, after use:
+  as one list by date nothing could be found), with time, Resume, Remove (3 s Undo) and Remove
+  all (two taps), which deletes every one, its count in the second tap.
 
 **Tickets.**
 - Search, Filter and the favourites sit in the section's heading. The url stays the only filter state.

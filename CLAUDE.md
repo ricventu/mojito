@@ -491,16 +491,19 @@ app's state, left in place.
   each session doing, and which one waits for me?" first, then "what is there to work on?". Two parts,
   loaded apart: one that fails says so in its own place, with Retry, and the other stays.
   **Sessions** (`lib/homeSessions.ts`, `SessionList`, `SessionRow`): every live one, this instance's and
-  online peers' (`liveEverywhere`; a live tmux never disappears from the UI), ticket ones included, newest
-  `createdAt` first, never reordered by state and never touched by filters. A row is one link to its
+  online peers' (`liveEverywhere`; a live tmux never disappears from the UI), ticket ones included, a project's
+  together (alphabetical, General last, as in the sidebar; by creation time alone they were scattered, by
+  the human's report), newest `createdAt` first inside, never reordered by state and never touched by filters. A row is one link to its
   terminal (`data-card-focus`): name, the message's end (`rowMessage`: the alert when blocked, else
   `lastMessage`, muted while working; `closingTail` keeps the last whole sentences that fit, never
   parting a question from what follows its colon), project, machine (only with peers: the peer's name or
   "this machine",
   `machineName`), the state's word and since when. An offline peer is one line. The ended ones
   (`endedLoose`: this instance's, without those whose ticket has a card here) sit closed under "N ended
-  sessions" — expanded, 45 of them buried the tickets — with Resume, Remove (`hooks/useRemoveSession.ts`:
-  off at once, a 3 s Undo toast, then the DELETE) and "Remove all" (two taps, exactly the rows listed).
+  sessions" — expanded, 45 of them buried the tickets — and open into a group per project, the `TODO_CAP`
+  latest then "Show N more" (as one list by date nothing could be found, by the human's report),
+  with Resume, Remove (`hooks/useRemoveSession.ts`:
+  off at once, a 3 s Undo toast, then the DELETE) and "Remove all" (two taps, the second says how many: every one, folded or not).
   **Tickets** (`Tickets`): the heading with `FilterBar`, the created-tickets strip, the **project line**,
   then the tickets by status and, in each, by project (`TicketGroup`; a semibold name and the space above
   it, no band; no name with one project picked). From `@5xl` a column per status, Todo → In Progress →

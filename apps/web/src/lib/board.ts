@@ -169,7 +169,7 @@ export interface SessionGroup<T extends SessionMeta = SessionMeta> {
 }
 
 /**
- * Sessions under their project, for the terminal's sidebar: projects in board order, General last,
+ * Sessions under their project, for Home's lists and the terminal's sidebar: projects in board order, General last,
  * each group keeping the order it was given.
  */
 export function byProject<T extends SessionMeta>(sessions: T[]): SessionGroup<T>[] {
@@ -179,7 +179,7 @@ export function byProject<T extends SessionMeta>(sessions: T[]): SessionGroup<T>
     .filter((g) => g.sessions.length > 0);
 }
 
-/** How many cards a capped group (`CAPPED_COLUMNS`) shows before "Show N more". */
+/** How many rows a capped group (`CAPPED_COLUMNS`, a project's ended sessions) shows before "Show N more". */
 export const TODO_CAP = 5;
 
 /**

@@ -4,7 +4,7 @@ interface Props {
   count: number;
 }
 
-/** A project's name over its group of tickets. The space above it, not a band, marks where a group starts. */
+/** A project's name over its group of tickets, or of ended sessions. The space above it, not a band, marks where a group starts. */
 export function ProjectGroupHeading({ project, count }: Props) {
   return (
     <h4 className="flex items-baseline gap-2">
