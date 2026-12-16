@@ -35,7 +35,7 @@ app's state, left in place.
   (`PeerSnapshot`, `PeersAnswer`), the folder picker's `DirEntry`/`DirList`, the Docker panel's
   (`DockerContainer`, `DockerAnswer`, `DockerTarget`, `DockerActionResult`, `isDockerId`,
   `isStackName`, `isLive`; `RemoveBody` in `api.ts`) and its dev servers' (`DevServer`,
-  `DevServersAnswer`, `DevServerStopResult`, `isPid`), the schedules' (`Schedule`, `ScheduleView`,
+  `DevServersAnswer`, `DevServerStopResult`, `isPid`), the machine's load (`MachineStatus`), the schedules' (`Schedule`, `ScheduleView`,
   `ScheduleRun`, `ScheduleOutcome`, `SchedulesAnswer`, `SCHEDULES_MAX`, `isScheduleId`,
   `canonicalDays`; `ScheduleBody` in `scheduleSchemas.ts`), the session notes' (`SessionNote`, `NoteKind`,
   `NotesAnswer`, `NoteAdded`, `NOTE_MAX_CHARS`, `NOTES_MAX`, `isNoteId`, `isHttpUrl`; `NoteBody` in
@@ -392,6 +392,14 @@ app's state, left in place.
   signals each listener plus its php/node ancestors **in the group only** — the chain stops at any
   other executable, so the shell or claude that shares a group with its server lives — SIGTERM,
   5 s, then SIGKILL (`forced`), 1 s more; EPERM is a 409. No Start (nothing knows how to), no Delete.
+- **Machine load** (spec `2026-12-16-machine-status-design.md`; `machine/`, `http/routes/machine.ts`):
+  `GET /api/machine` → `MachineStatus`, the whole machine's CPU, memory, disk and network for the
+  Services page. Nothing runs between requests: CPU and network are averages since the previous
+  reading (the page's poll), or over 500 ms when there is none under 15 s old; a reading under 1 s old is
+  answered again. A part that cannot be read is null, always a 200. macOS memory comes from `vm_stat` (anonymous less
+  purgeable + wired + compressed), never `os.freemem()`, near zero there whatever the load; network
+  counts `en*` there, the default route's interfaces on Linux — loopback, containers and Tailscale
+  would count twice. `env/runTool.ts` runs the system's tools for this and the dev servers.
 - **Git graph** (RIC-505, `git/graph.ts`, `ticketBranch.ts`, `defaultBranch.ts`, `commit.ts`,
   `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket&branch`,
   `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`, and the branch's **Changes**:
@@ -479,7 +487,7 @@ app's state, left in place.
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
   and view, the git graph/commit/diff, the branch compare and its diff, and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
-  Docker panel's list and actions and its dev servers' list and Stop (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
+  Docker panel's list and actions, its dev servers' list and Stop and the machine's load (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
   rows are forgotten on the peer): off the table is 404, so a client bug
   cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
   `.`/`..`/`/`); the literal segments are matched verbatim and only the `:param` slots are
@@ -789,7 +797,9 @@ app's state, left in place.
   `Collapsible`s showing the `workdir`) then "No stack". Actions per `containerActions`/
   `stackActions`; Delete opens `DeleteDockerDialog` (Home's sheet styles) with an unticked
   "Also delete volumes" listing `volumePlan` (a volume another container mounts says "in use, kept").
-  Titled "Services" (the route stays `/docker`): under each band
+  Titled "Services" (the route stays `/docker`): under each band the machine's load (`MachineLoad`,
+  `lib/machine.ts`, `hooks/useMachine.ts`, `machineKeys`; neutral bars, the warning tone only for a memory or
+  a disk from 90%, never for a busy CPU; disk leads with what is free), then
   "Containers" then "Dev servers" (`DevServers`, `DevServerRow`, `lib/devServers.ts`,
   `hooks/useDevServers.ts`, `devServerKeys` beside `dockerKeys`, same poll and no retry; an older
   peer's 404 reads "runs an older Mojito" in that group only). A row's folder is cut at the start

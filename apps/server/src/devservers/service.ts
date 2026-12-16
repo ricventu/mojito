@@ -1,14 +1,12 @@
-import { execFile } from "node:child_process";
 import { readlink } from "node:fs/promises";
 import { basename } from "node:path";
 import type { DevServer, DevServersAnswer, DevServerStopResult } from "@mojito/shared";
-import { spawnEnv } from "../env/childEnv";
+import { systemRunTool, type RunTool } from "../env/runTool";
 import { buildServers, parseCwds, parseListeners, parseLsofNames, parseProcesses, parseSsListeners } from "./scan";
 
 /** What the service needs from the machine: injected, so tests never signal a real process. */
 export interface DevSys {
-  /** Runs a command without a shell; a non-zero exit resolves with its code, a missing binary rejects with `ENOENT`. */
-  run(file: string, args: string[]): Promise<{ stdout: string; code: number | null }>;
+  run: RunTool;
   /** `process.kill`: throws `ESRCH` for a gone process, `EPERM` for another user's. */
   kill(pid: number, signal: NodeJS.Signals): void;
   alive(pid: number): boolean;
@@ -35,8 +33,6 @@ export interface DevServerService {
   stop(pid: number): Promise<DevServerStopResult>;
 }
 
-const RUN_TIMEOUT_MS = 5000;
-const MAX_BUFFER = 8 * 1024 * 1024;
 /** SIGTERM's grace, then SIGKILL's: both well under the peer relay's 30 s. */
 const TERM_GRACE_MS = 5000;
 const KILL_GRACE_MS = 1000;
@@ -166,19 +162,8 @@ export function devServerService(sys: DevSys): DevServerService {
 
 /** The real machine. */
 export function systemDevSys(home: string): DevSys {
-  const env = { ...spawnEnv(), LC_ALL: "C" };
   return {
-    run: (file, args) =>
-      new Promise((resolve, reject) => {
-        execFile(file, args, { env, timeout: RUN_TIMEOUT_MS, maxBuffer: MAX_BUFFER }, (err, stdout) => {
-          if (!err) return resolve({ stdout, code: 0 });
-          // Node kills the child on an overflow too: tell it apart from a timeout.
-          if (codeOf(err) === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") return reject(new Error(`${file} answered more than ${MAX_BUFFER / 1024 / 1024} MB`));
-          if (err.killed) return reject(new Error(`${file} did not answer within ${RUN_TIMEOUT_MS / 1000} s`));
-          if (typeof err.code === "number") return resolve({ stdout, code: err.code });
-          reject(err);
-        });
-      }),
+    run: systemRunTool(),
     kill: (pid, sig) => process.kill(pid, sig),
     alive: (pid) => {
       try {

@@ -6,6 +6,7 @@ import { groupContainers, hostListView } from "@/lib/docker";
 import { cn } from "@/lib/utils";
 import { ContainerRow } from "./ContainerRow";
 import { DevServers } from "./DevServers";
+import { MachineLoad } from "./MachineLoad";
 import { StackRow } from "./StackRow";
 
 interface Props {
@@ -19,7 +20,7 @@ interface Props {
 }
 
 /**
- * One instance's containers and dev servers under a band naming it, as the sidebar's hosts: sticky,
+ * One instance's load, containers and dev servers under a band naming it, as the sidebar's hosts: sticky,
  * uppercase, an offline peer its band alone, dimmed, and never asked.
  */
 export function DockerHost({ host, band, peerUrl, online }: Props) {
@@ -53,6 +54,7 @@ export function DockerHost({ host, band, peerUrl, online }: Props) {
       )}
       {online && (
         <>
+          <MachineLoad host={host} />
           <Containers host={host} list={list} />
           <DevServers host={host} peerUrl={peerUrl} list={servers} />
         </>

@@ -65,6 +65,11 @@ describe("matchRelay", () => {
     expect(matchRelay("GET", ["docker", "containers", "6500db1228e6", "stop"])).toBeNull();
   });
 
+  it("relays the machine's load, read only", () => {
+    expect(matchRelay("GET", ["machine"])).toBe("/api/machine");
+    expect(matchRelay("POST", ["machine"])).toBeNull();
+  });
+
   it("relays the dev servers' list and Stop, nothing else of theirs", () => {
     expect(matchRelay("GET", ["devservers"])).toBe("/api/devservers");
     expect(matchRelay("POST", ["devservers", "75921", "stop"])).toBe("/api/devservers/75921/stop");

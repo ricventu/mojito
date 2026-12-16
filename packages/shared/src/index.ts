@@ -14,6 +14,7 @@ export * from "./eventStream";
 export * from "./priority";
 export * from "./docker";
 export * from "./devServers";
+export * from "./machine";
 export * from "./schedules";
 export * from "./scheduleSchemas";
 export * from "./notes";

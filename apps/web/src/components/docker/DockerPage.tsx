@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { useBackOr } from "@/hooks/useGitGraph";
 import { usePeers } from "@/hooks/usePeers";
 import { boardHref } from "@/lib/boardReturn";
-import { devServerKeys, dockerKeys } from "@/lib/queryKeys";
+import { devServerKeys, dockerKeys, machineKeys } from "@/lib/queryKeys";
 import { cn } from "@/lib/utils";
 import { DockerHost } from "./DockerHost";
 
 /**
- * `/docker` (RIC-637): every instance's containers, grouped by stack, with Start, Stop and Delete,
- * then its dev servers (listening php/node processes) with Open and Stop. Titled "Services".
+ * `/docker` (RIC-637): every instance's load (CPU, memory, disk, network), its containers,
+ * grouped by stack, with Start, Stop and Delete, then its dev servers (listening php/node processes) with Open and Stop. Titled "Services".
  * This instance first, then each peer, each through `hostApi` (the relay for a peer).
  */
 export function DockerPage() {
@@ -27,6 +27,7 @@ export function DockerPage() {
       await Promise.all([
         qc.refetchQueries({ queryKey: dockerKeys.all, type: "active" }),
         qc.refetchQueries({ queryKey: devServerKeys.all, type: "active" }),
+        qc.refetchQueries({ queryKey: machineKeys.all, type: "active" }),
       ]);
     } finally {
       setReloading(false);

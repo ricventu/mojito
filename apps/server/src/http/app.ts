@@ -25,6 +25,8 @@ import { dockerRoutes } from "./routes/docker";
 import type { DockerService } from "../docker/service";
 import { devServerRoutes } from "./routes/devServers";
 import type { DevServerService } from "../devservers/service";
+import { machineRoutes } from "./routes/machine";
+import type { MachineService } from "../machine/service";
 import { fsRoutes } from "./routes/fs";
 import { gitGraphRoutes, type GitReader } from "./routes/gitGraph";
 import { healthRoutes } from "./routes/health";
@@ -68,6 +70,8 @@ export interface AppDeps {
   docker?: DockerService;
   /** The Docker page's dev servers. Default: this machine (`lsof` + `ps`). */
   devServers?: DevServerService;
+  /** This machine's load, on the same page. Default: read from the system (`machineService`). */
+  machine?: MachineService;
   /** The other instances (`MOJITO_PEERS`); none when absent. */
   peers?: PeerRegistry;
   /** The fetch a launch on a peer goes through. Default: the global one. */
@@ -110,6 +114,7 @@ export function createApp(deps: AppDeps): Hono {
   app.route("/api", noteRoutes(deps));
   app.route("/api", dockerRoutes(deps));
   app.route("/api", devServerRoutes(deps));
+  app.route("/api", machineRoutes(deps));
   app.route("/api", settingsRoutes(deps));
   app.route("/api", ticketRoutes(deps));
   app.route("/api", sessionRoutes(deps));

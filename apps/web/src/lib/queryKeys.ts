@@ -67,6 +67,12 @@ export const devServerKeys = {
   list: (host: string | null) => ["devservers", host ?? ""] as const,
 };
 
+/** Each host's load on the same page: polled like `dockerKeys`, outside `qk` for the same reason. */
+export const machineKeys = {
+  all: ["machine"] as const,
+  status: (host: string | null) => ["machine", host ?? ""] as const,
+};
+
 /**
  * Every node's commands, one list per host, for the sync comparison: outside `qk` like `gitKeys` (a
  * snapshot, not refetched under the reader by the reconnect sweep). The write paths invalidate it.
