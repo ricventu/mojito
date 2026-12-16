@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLEAN_PROMPT } from "@mojito/shared";
+import { AUDIT_PROMPT, CLEAN_PROMPT } from "@mojito/shared";
 import { WORKTREE_INSTRUCTION, buildGitResolvePrompt, buildTicketPrompt } from "../../src/sessions/prompt";
 
 describe("buildTicketPrompt", () => {
@@ -51,5 +51,15 @@ describe("CLEAN_PROMPT", () => {
     expect(CLEAN_PROMPT).toMatch(/never --force/);
     expect(CLEAN_PROMPT).toMatch(/never force-push/i);
     expect(CLEAN_PROMPT).toContain("worktree prune");
+  });
+});
+
+describe("AUDIT_PROMPT", () => {
+  it("runs unattended, tests every change, and leaves the decisions and the merge to the human", () => {
+    expect(AUDIT_PROMPT).toMatch(/do not stop to ask/);
+    expect(AUDIT_PROMPT).toMatch(/full test suite/);
+    expect(AUDIT_PROMPT).toMatch(/Do not apply a major upgrade/);
+    expect(AUDIT_PROMPT).toMatch(/Never merge it/);
+    expect(AUDIT_PROMPT).toMatch(/do not .*force-push/);
   });
 });

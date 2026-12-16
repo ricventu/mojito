@@ -79,8 +79,31 @@ export const CLEAN_PROMPT = [
   "Other Claude sessions may be working in this same checkout: never switch its branch, never stash, reset or discard changes, and never force-push. If something is unclear, ask me rather than guess.",
 ].join("\n");
 
+/**
+ * The dependency audit: one prompt for every project, written to run unattended (a schedule), so
+ * it never asks: what needs a decision is left out and reported. What is particular to a project
+ * (bootstrap, test commands, pinned package managers, what never to run) stays in that
+ * repository's own instructions, which it reads first, never here.
+ */
+export const AUDIT_PROMPT = [
+  "Audit this project's dependencies, update the vulnerable or outdated ones, run the full test suite on the updated code and open a merge request (a pull request on GitHub). This may run on a schedule with nobody watching: do not stop to ask. Leave out anything that needs a decision and list it in the report; if I answer it afterwards, carry on from there on the same branch.",
+  "1. Read the repository's instructions (CLAUDE.md, AGENTS.md, README, and those of each package or app). They say how to bootstrap a worktree, which package managers and versions to use, how to run the tests and what never to touch: where they are more specific than these steps, follow them.",
+  "2. Run `git fetch origin` and start a git worktree of your own from the latest default branch (origin/HEAD), on a branch named chore/deps-audit-YYYY-MM-DD (add a suffix if it is taken). Set it up with the project's own bootstrap command if it has one, otherwise install the dependencies. Change nothing in the main checkout.",
+  "3. Find every package or app in the repository, each with its manifest, lockfile and package manager, and audit all of them with the matching tool (`npm audit`, `pnpm audit`, `yarn audit`, `composer audit`, `pip-audit`, `cargo audit`, `govulncheck`, …). Keep each package manager at the version the project pins. Note each vulnerability's severity, package, and whether it is a direct or a transitive dependency, plus packages that are deprecated, unmaintained or far behind.",
+  "4. Update every package to its latest patch and minor release, and adapt the code where they need it. Hold one back only when the new version itself has a security advisory or a known problem recorded in a commit message or the project's instructions; say which in the report. An exact pin, or a version written in a doc or an earlier report, only records where a package was: it is not a reason to hold it back, so move it too, and keep it exact (use the package manager's add or install with the new version, since its update command leaves exact pins where they are). Where a framework matches its packages to its own version, update them with its installer (for Expo, `npx expo install`).",
+  "5. Do not apply a major upgrade (a 0.x minor counts as one, and so does a new SDK of a framework), even when it is the only fix for a vulnerability: read its changelog and list it in the report with its breaking changes, for a decision.",
+  "6. If nothing changed, skip to the report: no commit, no push, no merge request.",
+  "7. Commit each package or app on its own, in the repository's commit style.",
+  "8. Run the build, type-check and lint, then the full test suite: every test of every package or app, not only those that touch what changed, with the project's own command for all of them if it has one. Include the integration and end-to-end tests, except those the instructions call destructive, that would change the main checkout or stop something running outside your worktree, or that need something not available here; say which were left out and why. Fix the regressions the updates caused, commit the fixes, and run the full suite again until it passes, or until what still fails is clearly not caused by the updates.",
+  "9. Run the audits again to confirm what is resolved and what remains.",
+  "10. Push the branch and open a merge request into the default branch with the host's CLI (`glab` or `gh`), the report as its description. Never merge it, and never push to the default branch or to a release branch. If there is no remote or the CLI is not available, leave the branch as it is and say so.",
+  "Rules: no destructive operations (do not delete lockfiles, force-push, reset or discard changes, or remove packages in bulk). Do not force a vulnerability that cannot be fixed safely (no patched version, or a breaking change that needs a product decision): leave it and report it. Make no changes beyond what the updates need. If an earlier audit branch or merge request is still unmerged, mention it in the report, but start from the default branch anyway.",
+  "Report (in the merge request and as your last message): the vulnerabilities found, the packages updated (from version to version), the code changes made to adapt to them, the build and full test suite results (passed, failed and skipped, for each package or app), what remains unresolved and why, the upgrades that wait for a decision, and the merge request link.",
+].join("\n");
+
 export const DEFAULT_COMMANDS: readonly Command[] = [
   { id: "clean", name: "Clean", icon: "brush-cleaning", project: null, excluded: [], model: "sonnet", effort: "high", worktree: false, prompt: CLEAN_PROMPT },
+  { id: "audit", name: "Security audit and package updates", icon: "shield-check", project: null, excluded: [], model: "opus", effort: "high", worktree: true, prompt: AUDIT_PROMPT },
 ];
 
 const CUSTOM_ID = /^cmd-[0-9a-f]{6}$/;

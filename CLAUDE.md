@@ -261,7 +261,9 @@ app's state, left in place.
   and peers have none — and keeps it unique, plain-`sort()`ed, `[]` for a bound command; `commandsFor`
   honours it, so the run route 404s an excluded project; a project rename/removal renames/drops it
   there too), model, effort, `worktree` (RIC-622; `CommandSchema` defaults it to `false`, Clean
-  ships `false`)). The `commands` settings key stores only the **diff
+  ships `false`)). Two defaults ship, `clean` and `audit` (`AUDIT_PROMPT`: dependency audit, updates, full
+  tests, a merge request; it runs unattended, so it never asks, and what is particular to a project stays
+  in that repository's own instructions). The `commands` settings key stores only the **diff
   from `DEFAULT_COMMANDS`**: `items` (custom commands + edited copies of defaults) and `removed`
   (deleted default ids), normalized on every write (`normalizeCommands`: an item equal to its
   default is dropped, so it follows later changes to the shipped text). Two id namespaces: a plain

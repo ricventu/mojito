@@ -154,7 +154,7 @@ describe("duplicateDraft", () => {
     const copy = duplicateDraft(EMPTY_COMMANDS, { ...CLEAN });
     expect(copy).toMatchObject({ id: null, name: "Clean copy", prompt: CLEAN.prompt });
     const saved = saveDraft(EMPTY_COMMANDS, copy, () => "abcdef");
-    expect(effectiveCommands(saved).map((c) => c.id)).toEqual(["clean", "cmd-abcdef"]);
+    expect(effectiveCommands(saved).map((c) => c.id)).toEqual(["clean", "audit", "cmd-abcdef"]);
   });
 });
 
@@ -233,14 +233,14 @@ describe("commandGroups", () => {
       ]),
     );
     expect(commandGroups(effective).map((g) => [g.project, g.commands.map((c) => c.name)])).toEqual([
-      [null, ["Clean", "G1"]],
+      [null, ["Clean", "Security audit and package updates", "G1"]],
       ["Alpha", ["A1"]],
       ["beta", ["B1", "B2"]],
     ]);
   });
 
   it("omits All projects when no command is global", () => {
-    const effective = effectiveCommands(setting([custom({ project: "Web" })], ["clean"]));
+    const effective = effectiveCommands(setting([custom({ project: "Web" })], ["clean", "audit"]));
     expect(commandGroups(effective).map((g) => g.project)).toEqual(["Web"]);
   });
 });
@@ -280,7 +280,7 @@ describe("draftError", () => {
     const s = setting([{ ...CLEAN, name: "Tidy" }]);
     expect(draftError(s, draft({ name: "Clean" }))).toBeNull();
     const saved = saveDraft(s, draft({ name: "Clean" }), () => "abcdef");
-    expect(effectiveCommands(saved).map((c) => c.name)).toEqual(["Tidy", "Clean"]);
+    expect(effectiveCommands(saved).map((c) => c.name)).toEqual(["Tidy", "Security audit and package updates", "Clean"]);
     expect(draftError(s, draft({ name: "tidy" }))).toBe("A command named tidy already exists.");
   });
 

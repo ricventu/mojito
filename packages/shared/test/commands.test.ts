@@ -7,6 +7,7 @@ import {
   syncConflict,
   CommandSchema,
   CommandsSettingBody,
+  AUDIT_PROMPT,
   DEFAULT_COMMANDS,
   EMPTY_COMMANDS,
   commandsFor,
@@ -29,29 +30,39 @@ const custom = (over: Partial<Command> = {}): Command => ({
   project: null, excluded: [], model: "sonnet", effort: "high", worktree: false, ...over,
 });
 const clean = DEFAULT_COMMANDS[0];
+const audit = DEFAULT_COMMANDS.find((c) => c.id === "audit")!;
 
 describe("commands", () => {
   it("effectiveCommands: nothing stored answers the defaults", () =>
-    expect(effectiveCommands(EMPTY_COMMANDS)).toEqual([clean]));
+    expect(effectiveCommands(EMPTY_COMMANDS)).toEqual([clean, audit]));
   it("effectiveCommands: an edited default replaces it in place, customs follow in stored order", () => {
     const edited = { ...clean, model: "opus" as const };
     const b = custom({ id: "cmd-bbbbbb", name: "B" });
-    expect(effectiveCommands({ items: [b, edited, custom()], removed: [] })).toEqual([edited, b, custom()]);
+    expect(effectiveCommands({ items: [b, edited, custom()], removed: [] })).toEqual([edited, audit, b, custom()]);
   });
   it("effectiveCommands: a removed default is left out", () =>
-    expect(effectiveCommands({ items: [], removed: ["clean"] })).toEqual([]));
+    expect(effectiveCommands({ items: [], removed: ["clean"] })).toEqual([audit]));
+  it("the audit ships for every project, in a worktree, and fits the prompt cap", () => {
+    expect(audit).toMatchObject({ name: "Security audit and package updates", project: null, excluded: [], worktree: true, prompt: AUDIT_PROMPT });
+    expect(CommandSchema.safeParse(audit).success).toBe(true);
+  });
+  it("a custom command with the audit's name stays in force until it is removed, then the default shows", () => {
+    const mine = custom({ name: audit.name });
+    expect(effectiveCommands({ items: [mine], removed: [] })).toEqual([clean, mine]);
+    expect(effectiveCommands(EMPTY_COMMANDS)).toContainEqual(audit);
+  });
   it("effectiveCommands hides a default shadowed by a custom name", () =>
-    expect(effectiveCommands({ items: [custom({ name: "clean" })], removed: [] }).map((c) => c.id)).toEqual(["cmd-1a2b3c"]));
+    expect(effectiveCommands({ items: [custom({ name: "clean" })], removed: [] }).map((c) => c.id)).toEqual(["audit", "cmd-1a2b3c"]));
   it("effectiveCommands never hides an edited default by name: renamed Tidy and a custom Clean are both in force", () => {
     const tidy = { ...clean, name: "Tidy" };
     const mine = custom({ id: "cmd-abcdef", name: "Clean", icon: "zap" });
     const s = { items: [tidy, mine], removed: [] };
-    expect(effectiveCommands(s).map((c) => c.name)).toEqual(["Tidy", "Clean"]);
+    expect(effectiveCommands(s).map((c) => c.name)).toEqual(["Tidy", audit.name, "Clean"]);
     expect(CommandsSettingBody.safeParse(s).success).toBe(true);
     // A custom Tidy beside the edited Tidy is still a clash in force.
     expect(CommandsSettingBody.safeParse({ items: [tidy, custom({ name: "tidy" })], removed: [] }).success).toBe(false);
     // An edited default that keeps its shipped name is not hidden either: two Cleans in force are refused.
-    expect(effectiveCommands({ items: [{ ...clean, model: "opus" as const }, mine], removed: [] }).map((c) => c.id)).toEqual(["clean", "cmd-abcdef"]);
+    expect(effectiveCommands({ items: [{ ...clean, model: "opus" as const }, mine], removed: [] }).map((c) => c.id)).toEqual(["clean", "audit", "cmd-abcdef"]);
     expect(CommandsSettingBody.safeParse({ items: [{ ...clean, model: "opus" as const }, mine], removed: [] }).success).toBe(false);
   });
   it("default ids are plain words, unique, and never git (the git-resolve session's suffix)", () => {

@@ -63,11 +63,11 @@ describe("splitCommands", () => {
   it("holds the project's commands, Clean apart", () => {
     const { clean, others } = splitCommands(effective, "Web");
     expect(clean?.id).toBe("clean");
-    expect(others.map((c) => c.name)).toEqual(["Deps", "Web only"]);
+    expect(others.map((c) => c.name)).toEqual(["Security audit and package updates", "Deps", "Web only"]);
   });
 
   it("has no Clean once it is removed, or skipped on the project", () => {
-    expect(splitCommands(effectiveCommands({ items: [], removed: ["clean"] }), "Web")).toEqual({ clean: null, others: [] });
+    expect(splitCommands(effectiveCommands({ items: [], removed: ["clean", "audit"] }), "Web")).toEqual({ clean: null, others: [] });
     const skipped = effective.map((c) => (c.id === "clean" ? { ...c, excluded: ["Web"] } : c));
     expect(splitCommands(skipped, "Web").clean).toBeNull();
     expect(splitCommands(skipped, "Api").clean?.id).toBe("clean");
