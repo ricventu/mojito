@@ -371,7 +371,7 @@ Precise and quiet: compact, medium weight, colour only where it means something.
   field in place of the chips.
 
 ### Navigation
-- **Top bar:** Mojito and this machine's name (a menu of the others), the pages by name with the current
+- **Top bar:** Mojito and this machine's name (a menu of the others), the pages by icon and name, the current
   one on Raised Grey, then the waiting pill, New ticket (lime) and New session. Solid background, no
   blur. Where the names do not fit they fold into one Menu; on a phone Home's two actions sit in a bar on
   the bottom edge.

@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { PanelLeftClose } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePeers } from "@/hooks/usePeers";
 import { useSessions } from "@/hooks/useSessions";
@@ -36,7 +37,7 @@ export function SessionSidebar({ current, onHide }: Props) {
       <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-base font-semibold">Sessions</h2>
         <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={onHide}>
-          Hide
+          <PanelLeftClose size={16} /> Hide
         </Button>
       </div>
       <nav aria-label="Live sessions" className="min-h-0 flex-1 divide-y overflow-y-auto px-2">

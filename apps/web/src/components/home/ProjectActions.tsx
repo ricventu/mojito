@@ -1,7 +1,6 @@
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  ChevronDown,
   Ellipsis,
   FileText,
   GitGraph,
@@ -131,8 +130,8 @@ function ActionsMenu({ project, onRun, className }: Props & { className?: string
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" aria-label={`Actions for ${project}`} className={cn("text-muted-foreground", className)}>
-          {git.running !== null && <Loader2 size={14} className="animate-spin" />} Actions <ChevronDown size={14} />
+        <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${project}`} className={cn("text-muted-foreground", className)}>
+          {git.running !== null ? <Loader2 className="animate-spin" /> : <Ellipsis />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">

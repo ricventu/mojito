@@ -127,7 +127,7 @@ export function CommandsCard() {
         disabled={busy}
         onClick={() => (row.oneTap ? void runSync(syncWrites(row, hosts, row.command)) : setSyncing(row.id))}
       >
-        {row.oneTap ? addToLabel(row) : "Sync"}
+        <RefreshCw size={14} /> {row.oneTap ? addToLabel(row) : "Sync"}
       </Button>
     );
   }

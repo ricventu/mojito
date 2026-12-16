@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
-import { ChevronDown, Plus, SquareTerminal } from "lucide-react";
+import { ChevronDown, Monitor, Plus, SquareTerminal } from "lucide-react";
 import { Link } from "react-router";
 import { useNewSession, useNewTicket } from "@/components/AppShell";
 import { PagesMenu } from "@/components/PagesMenu";
@@ -75,11 +75,11 @@ export function TopBar({ current, project = null, host = null, homeHref = "/", s
               to={page.id === "home" ? homeHref : page.href}
               aria-current={page.id === current ? "page" : undefined}
               className={cn(
-                "inline-flex h-8 items-center rounded-md px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-10",
+                "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-10",
                 page.id === current ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              {page.label}
+              <page.Icon size={14} className="shrink-0" /> {page.label}
             </Link>
           ))}
         </nav>
@@ -124,11 +124,13 @@ function Brand() {
         {peers.map((peer) =>
           peer.online ? (
             <DropdownMenuItem key={peer.name} asChild>
-              <a href={peerHref(peer, "/", token)}>{peer.name}</a>
+              <a href={peerHref(peer, "/", token)}>
+                <Monitor size={16} /> {peer.name}
+              </a>
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem key={peer.name} disabled>
-              {peer.name} <span className="ml-auto pl-4 text-xs">offline</span>
+              <Monitor size={16} /> {peer.name} <span className="ml-auto pl-4 text-xs">offline</span>
             </DropdownMenuItem>
           ),
         )}

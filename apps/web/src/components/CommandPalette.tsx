@@ -1,11 +1,12 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
-import { Search } from "lucide-react";
+import { FileText, GitGraph, Keyboard, Plus, Search, SquareTerminal, Ticket, type LucideIcon } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { usePeers } from "@/hooks/usePeers";
 import { useProjects } from "@/hooks/useProjects";
 import { useSessions } from "@/hooks/useSessions";
 import { useTickets } from "@/hooks/useTickets";
 import { byProjectName } from "@/lib/board";
+import { PAGES } from "@/lib/pages";
 import { filterPalette, paletteItems, type PaletteItem } from "@/lib/palette";
 import { stateLook } from "@/lib/sessionState";
 import { cn } from "@/lib/utils";
@@ -115,6 +116,23 @@ export function CommandPalette({ onClose, onPick }: Props) {
   );
 }
 
+/** A row's icon, the one its action has elsewhere; none for a session, which has its state's dot. */
+function paletteIcon({ id, group, action }: PaletteItem): LucideIcon | null {
+  switch (action.kind) {
+    case "new-ticket":
+      return Plus;
+    case "new-session":
+      return SquareTerminal;
+    case "shortcuts":
+      return Keyboard;
+    case "ticket":
+      return Ticket;
+    case "go":
+      if (group === "Projects") return id.startsWith("git:") ? GitGraph : FileText;
+      return PAGES.find((p) => group === "Pages" && p.href === action.href)?.Icon ?? null;
+  }
+}
+
 function PaletteRow(props: {
   item: PaletteItem;
   index: number;
@@ -124,6 +142,7 @@ function PaletteRow(props: {
   onPick: () => void;
 }) {
   const { item, index, active, heading } = props;
+  const Icon = paletteIcon(item);
   return (
     <>
       {heading && (
@@ -148,6 +167,7 @@ function PaletteRow(props: {
             className={cn("size-2 shrink-0 rounded-full", stateLook(item.session).dot)}
           />
         )}
+        {Icon && <Icon size={16} className="shrink-0 text-muted-foreground" />}
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm">{item.label}</span>
           {item.hint && <span className="truncate text-xs text-muted-foreground">{item.hint}</span>}

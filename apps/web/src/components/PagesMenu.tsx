@@ -48,7 +48,7 @@ export function PagesMenu({ current, project = null, host = null, actions, class
         {PAGES.map((page) => (
           <DropdownMenuItem key={page.id} asChild>
             <Link to={page.href} aria-current={page.id === current ? "page" : undefined} className={cn(page.id === current && "bg-selection")}>
-              {page.label}
+              <page.Icon size={16} /> {page.label}
             </Link>
           </DropdownMenuItem>
         ))}

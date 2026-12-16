@@ -577,7 +577,7 @@ app's state, left in place.
   reach from All projects), as icons named by their tooltip, the human's choice for this row: New ticket and
   New session (both starting on the project), Git graph, Pull, Clean, then More — by name: Push, Docs, the
   other commands, Manage commands. A heading under `@lg` of its own width has them all, by name, in one
-  "Actions" menu (`HeadingActions`). With one project picked there are no headings and they stand on the
+  "…" menu (`HeadingActions`). With one project picked there are no headings and they stand on the
   project line. The same buttons are on the page several times, so what runs is read from the mutation cache
   (`gitSyncKey`): a Pull disables every copy; a Push spins on More, its item being gone with the menu.
   Pull / Push (`useGitSync`, `lib/gitSync.ts`) — a toast, or on a conflict the git session's terminal.
@@ -596,7 +596,7 @@ app's state, left in place.
 - **The top bar** (`TopBar`) starts every page, the terminal from 1024px only (see there): "Mojito" — with peers this machine's
   name too, a menu of the others, each a plain link to its own client (`peerHref`, `?token=` handoff, the
   **same tab**, so Back returns; in an installed web app another origin is out of scope, so the platform
-  may open the browser; not ours to fix) — the pages by name (`lib/pages.ts`), the amber "N waiting" pill
+  may open the browser; not ours to fix) — the pages, icon and name (`lib/pages.ts`), the amber "N waiting" pill
   (`WaitingPill`, off Home: it opens the longest waiting session), New ticket (the bar's one lime button)
   and New session, preselecting the page's project and host. Under 56rem of its own width the names fold
   into `PagesMenu`; below `sm` the two actions go there too, or on Home to a bar along the bottom edge
