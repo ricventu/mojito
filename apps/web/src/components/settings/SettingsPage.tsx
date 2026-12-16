@@ -8,6 +8,7 @@ import { DefaultsCard } from "./DefaultsCard";
 import { FavoritesCard } from "./FavoritesCard";
 import { ProjectsCard } from "./ProjectsCard";
 import { PromptsCard } from "./PromptsCard";
+import { SessionsCard } from "./SessionsCard";
 import { ThemeCard } from "./ThemeCard";
 
 /** The cards in page order, for the index beside them. */
@@ -17,6 +18,7 @@ const SECTIONS = [
   { id: "favourites", label: "Favourites", card: <FavoritesCard /> },
   { id: "defaults", label: "Defaults per status", card: <DefaultsCard /> },
   { id: "prompts", label: "Prompts", card: <PromptsCard /> },
+  { id: "sessions", label: "Sessions", card: <SessionsCard /> },
   { id: "theme", label: "Theme", card: <ThemeCard /> },
 ] as const;
 
@@ -37,7 +39,7 @@ function useScrollToCommands() {
   }, [hash, loaded]);
 }
 
-/** `/settings`: projects, commands, favourite filters, per-status launch defaults, prompts and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
+/** `/settings`: projects, commands, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
 export function SettingsPage() {
   useScrollToCommands();
   return (

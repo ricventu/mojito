@@ -158,6 +158,19 @@ app's state, left in place.
   session), `endReason` cleared, Linear untouched. 404 unknown, 400 a shell or a missing cwd (an
   adopted row has none), 409 no conversation id or live (with `sessionId`); the launch lock
   answers a double tap. Not relayed to peers: their snapshot holds live sessions only.
+- **Resume after a reboot** (`sessions/rebootResume.ts`, `env/bootId.ts`; spec
+  `2026-12-16-resume-after-reboot-design.md`): a restart of Mojito leaves its sessions alive, a reboot
+  kills tmux and all of them. A reboot is a boot id (`/proc/sys/kernel/random/boot_id`, `sysctl
+  kern.bootsessionuuid`) other than the stored one: `lastRun` = `{bootId, stoppedAt}`, an internal
+  `settings` key never served by the API, `stoppedAt` written on SIGTERM/SIGINT. Resumed through
+  `resumeSession`, which sends nothing (they reopen and wait, the human's choice): the rows the boot
+  reconcile ended, and those ended `other`/`gone` from 60 s before `stoppedAt` on, since in a clean
+  shutdown claude's SessionEnd may beat Mojito's stop; never `exited` or `oom`. Oldest first (a resume
+  sets a new `createdAt`), the next once the previous leaves `starting` or after 30 s. The round starts
+  when the server **listens**: claude's first hook needs it, and a start that fails to listen must not
+  use up the reboot; the new id is stored before the first resume, switch off included, so nothing is
+  ever caught up later. Switch: `Settings.resumeAfterReboot` (default true), each machine its own. One
+  log line each, `resume after reboot: <id> <outcome>`.
 - **Session names** (`sessions/titles.ts`, migration 004 `sessions.title`): `/rename` fires no
   hook, but claude sets the terminal title to `<glyph> <name>` — the `/rename` name, else its
   automatic title (`Claude Code` until it has one; kept across `/clear`). Every 5 s one
@@ -834,6 +847,7 @@ app's state, left in place.
   disabled "runs an older Mojito", `isOlderPeer`) as buttons, a disabled one with its reason and, when
   the node lacks the command, a "Sync in Settings" link (`/settings#commands`); notes (differs,
   another zone) under each.
+- Settings → Sessions (`SessionsCard`): the "Resume sessions after a reboot" switch, written at once, no Save.
 - Settings (`max-w-5xl`): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
   are `max-w-5xl` too (a dev server's path fits whole).
