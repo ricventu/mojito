@@ -19,14 +19,13 @@ type RunStore = Pick<SettingsRepo, "lastRun" | "setLastRun">;
  * by it). `cutOff` holds the ids the boot reconcile ended: still live when the machine went down.
  * Never one the human quit or the OOM killer took, nor one Resume could not reopen.
  */
-export function sessionsToResume(rows: SessionMeta[], cutOff: ReadonlySet<string>, stoppedAt: number | null): string[] {
+export function sessionsToResume(rows: SessionMeta[], cutOff: ReadonlySet<string>, stoppedAt: number | null): SessionMeta[] {
   const endedByShutdown = (s: SessionMeta) =>
     stoppedAt !== null && (s.endReason === "other" || s.endReason === "gone") && s.lastEventAt >= stoppedAt - STOP_WINDOW_MS;
   return rows
     .filter((s) => s.state === "ended" && s.kind !== "shell" && !!s.claudeSessionId && s.cwd !== "")
     .filter((s) => cutOff.has(s.id) || endedByShutdown(s))
-    .sort((a, b) => a.createdAt - b.createdAt)
-    .map((s) => s.id);
+    .sort((a, b) => a.createdAt - b.createdAt);
 }
 
 /**
@@ -58,7 +57,11 @@ export interface RebootResumeDeps {
   log(line: string): void;
 }
 
-async function resumeOne(id: string, deps: RebootResumeDeps): Promise<string> {
+async function resumeOne({ id, createdAt }: SessionMeta, deps: RebootResumeDeps): Promise<string> {
+  // The round takes a while: one the human resumed (and maybe quit), relaunched or removed since it
+  // was picked is theirs. Every new start sets a new `createdAt`.
+  const current = deps.sessions.get(id);
+  if (current?.state !== "ended" || current.createdAt !== createdAt) return "skipped: it changed meanwhile";
   try {
     const result = await deps.resume(id);
     if (result.ok) return "resumed";
@@ -87,11 +90,11 @@ async function waitStarted(id: string, deps: RebootResumeDeps): Promise<void> {
 export async function resumeAfterReboot(deps: RebootResumeDeps, bootId: string | null, cutOff: ReadonlySet<string>): Promise<void> {
   const previous = openRun(deps.settings, bootId);
   if (!previous || !deps.settings.get().resumeAfterReboot) return;
-  for (const id of sessionsToResume(deps.sessions.list(), cutOff, previous.stoppedAt)) {
+  for (const row of sessionsToResume(deps.sessions.list(), cutOff, previous.stoppedAt)) {
     if (deps.stopped()) return;
-    const outcome = await resumeOne(id, deps);
-    deps.log(`resume after reboot: ${id} ${outcome}`);
+    const outcome = await resumeOne(row, deps);
+    deps.log(`resume after reboot: ${row.id} ${outcome}`);
     if (deps.stopped()) return;
-    if (outcome === "resumed") await waitStarted(id, deps);
+    if (outcome === "resumed") await waitStarted(row.id, deps);
   }
 }

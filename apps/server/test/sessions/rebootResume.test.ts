@@ -64,7 +64,8 @@ describe("sessionsToResume", () => {
 
   it("orders them oldest first", () => {
     const rows = [row("mj-A-1", { createdAt: 30 }), row("mj-B-1", { createdAt: 10 }), row("mj-C-1", { createdAt: 20 })];
-    expect(sessionsToResume(rows, new Set(rows.map((r) => r.id)), null)).toEqual(["mj-B-1", "mj-C-1", "mj-A-1"]);
+    const picked = sessionsToResume(rows, new Set(rows.map((r) => r.id)), null);
+    expect(picked.map((s) => s.id)).toEqual(["mj-B-1", "mj-C-1", "mj-A-1"]);
   });
 });
 
@@ -194,6 +195,29 @@ describe("resumeAfterReboot", () => {
     });
     await resumeAfterReboot(deps, "b", CUT_OFF);
     expect(steps.slice(0, 2)).toEqual([`resume ${A}`, `resume ${B}`]);
+  });
+
+  it("leaves one the human resumed and quit while the round ran", async () => {
+    const { deps, sessions, resume, logs } = setup();
+    const { sleep } = deps;
+    deps.sleep = async (ms) => {
+      sessions.insert(row(B, { createdAt: 5_000_000, lastEventAt: 5_000_900, endReason: "exited" }));
+      await sleep(ms);
+    };
+    await resumeAfterReboot(deps, "b", CUT_OFF);
+    expect(resume.mock.calls).toEqual([[A]]);
+    expect(logs[1]).toBe(`resume after reboot: ${B} skipped: it changed meanwhile`);
+  });
+
+  it("leaves one removed before its turn", async () => {
+    const { deps, sessions, resume } = setup();
+    const { sleep } = deps;
+    deps.sleep = async (ms) => {
+      sessions.remove(B);
+      await sleep(ms);
+    };
+    await resumeAfterReboot(deps, "b", CUT_OFF);
+    expect(resume.mock.calls).toEqual([[A]]);
   });
 
   it("stops with Mojito, leaving the database alone", async () => {

@@ -166,7 +166,8 @@ app's state, left in place.
   `resumeSession`, which sends nothing (they reopen and wait, the human's choice): the rows the boot
   reconcile ended, and those ended `other`/`gone` from 60 s before `stoppedAt` on, since in a clean
   shutdown claude's SessionEnd may beat Mojito's stop; never `exited` or `oom`. Oldest first (a resume
-  sets a new `createdAt`), the next once the previous leaves `starting` or after 30 s. The round starts
+  sets a new `createdAt`), the next once the previous leaves `starting` or after 30 s; one resumed, relaunched or removed since
+  it was picked (its `createdAt` changed) is skipped. The round starts
   when the server **listens**: claude's first hook needs it, and a start that fails to listen must not
   use up the reboot; the new id is stored before the first resume, switch off included, so nothing is
   ever caught up later. Switch: `Settings.resumeAfterReboot` (default true), each machine its own. One
