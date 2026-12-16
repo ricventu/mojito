@@ -5,8 +5,8 @@
 export interface MachineStatus {
   /** Epoch ms of the reading. */
   at: number;
-  /** Busy share of all cores (0-100), averaged since the previous reading. */
-  cpu: { percent: number; cores: number } | null;
+  /** Busy share of all cores (0-100), averaged since the previous reading; the load averages over 1, 5 and 15 minutes. */
+  cpu: { percent: number; cores: number; load: [number, number, number] } | null;
   /** `used` leaves out what the system can reclaim at once (caches): what programs really hold. */
   memory: { used: number; total: number } | null;
   /** The volume HOME is on. `free` is what a program may still write, so `used + free` can be under `total`. */

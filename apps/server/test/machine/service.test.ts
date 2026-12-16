@@ -16,6 +16,7 @@ function mac(over: Partial<MachineSys> = {}) {
     platform: "darwin" as NodeJS.Platform,
     home: "/Users/me",
     cpus: vi.fn(() => [{ times: { user: now, nice: 0, sys: 0, idle: now * 3, irq: 0 } }]),
+    loadavg: () => [4.23, 4.96, 8.11],
     totalmem: () => 4096 * 1000,
     run: vi.fn(async (file: string) => ({ stdout: file === "netstat" ? NETSTAT(now * 10, now * 2) : VM_STAT, code: 0 })),
     readFile: vi.fn(async (): Promise<string> => {
@@ -36,7 +37,7 @@ describe("machineService", () => {
     const { sys } = mac();
     expect(await machineService(sys).read()).toEqual({
       at: 1_000_500,
-      cpu: { percent: 25, cores: 1 },
+      cpu: { percent: 25, cores: 1, load: [4.23, 4.96, 8.11] },
       memory: { used: 125 * 4096, total: 1000 * 4096 },
       disk: { used: 900 * 4096, free: 80 * 4096, total: 1000 * 4096 },
       network: { received: 10_000, sent: 2_000 },
@@ -82,7 +83,7 @@ describe("machineService", () => {
     });
     expect(await machineService(sys).read()).toEqual({
       at: 1_000_500,
-      cpu: { percent: 25, cores: 1 },
+      cpu: { percent: 25, cores: 1, load: [4.23, 4.96, 8.11] },
       memory: null,
       disk: null,
       network: null,

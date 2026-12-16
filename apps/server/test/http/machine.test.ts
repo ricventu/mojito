@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MachineStatus } from "@mojito/shared";
 import { setup } from "./setup";
 
-const status: MachineStatus = { at: 1, cpu: { percent: 12, cores: 8 }, memory: null, disk: null, network: null };
+const status: MachineStatus = { at: 1, cpu: { percent: 12, cores: 8, load: [1, 2, 3] }, memory: null, disk: null, network: null };
 
 describe("GET /api/machine", () => {
   it("passes the reading through", async () => {

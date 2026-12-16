@@ -20,6 +20,8 @@ const TIGHT_PERCENT = 90;
 /** One bar: `percent` is its fill, `tight` its warning. */
 export interface Gauge {
   value: string;
+  /** Said after the value, quieter. */
+  beside?: string;
   detail: string;
   percent: number;
   tight: boolean;
@@ -40,7 +42,9 @@ export function machineView({ cpu, memory, disk, network }: MachineStatus): Mach
   return {
     cpu: cpu && {
       value: `${Math.round(cpu.percent)}%`,
-      detail: cpu.cores === 1 ? "1 core" : `${cpu.cores} cores`,
+      beside: cpu.cores === 1 ? "of 1 core" : `of ${cpu.cores} cores`,
+      // Two decimals, as `uptime`: over 1, 5 and 15 minutes, to read against the cores.
+      detail: `Load ${cpu.load.map((n) => n.toFixed(2)).join(" ")}`,
       percent: Math.round(cpu.percent),
       tight: false,
     },
@@ -67,4 +71,13 @@ export function machineError(err: unknown, host: string | null): string {
     return `${host} runs an older Mojito, update it to see how loaded it is`;
   }
   return err instanceof Error ? err.message : "unknown error";
+}
+
+/**
+ * The failure to show, given the one shown before. A query that never got an answer drops its error
+ * each time it asks again; without holding it, a peer that always fails (an older Mojito) would swap its
+ * message for the empty readings at every poll.
+ */
+export function heldError(held: unknown, q: { data: MachineStatus | undefined; error: unknown }): unknown {
+  return q.error ?? (q.data ? null : held);
 }

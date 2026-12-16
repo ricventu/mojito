@@ -393,7 +393,7 @@ app's state, left in place.
   other executable, so the shell or claude that shares a group with its server lives — SIGTERM,
   5 s, then SIGKILL (`forced`), 1 s more; EPERM is a 409. No Start (nothing knows how to), no Delete.
 - **Machine load** (spec `2026-12-16-machine-status-design.md`; `machine/`, `http/routes/machine.ts`):
-  `GET /api/machine` → `MachineStatus`, the whole machine's CPU, memory, disk and network for the
+  `GET /api/machine` → `MachineStatus`, the whole machine's CPU (with its load averages), memory, disk and network for the
   Services page. Nothing runs between requests: CPU and network are averages since the previous
   reading (the page's poll), or over 500 ms when there is none under 15 s old; a reading under 1 s old is
   answered again. A part that cannot be read is null, always a 200. macOS memory comes from `vm_stat` (anonymous less
@@ -799,7 +799,8 @@ app's state, left in place.
   "Also delete volumes" listing `volumePlan` (a volume another container mounts says "in use, kept").
   Titled "Services" (the route stays `/docker`): under each band the machine's load (`MachineLoad`,
   `lib/machine.ts`, `hooks/useMachine.ts`, `machineKeys`; neutral bars, the warning tone only for a memory or
-  a disk from 90%, never for a busy CPU; disk leads with what is free), then
+  a disk from 90%, never for a busy CPU; disk leads with what is free; `heldError` keeps a failing peer's message between polls,
+  since a query with no data drops its error on each refetch), then
   "Containers" then "Dev servers" (`DevServers`, `DevServerRow`, `lib/devServers.ts`,
   `hooks/useDevServers.ts`, `devServerKeys` beside `dockerKeys`, same poll and no retry; an older
   peer's 404 reads "runs an older Mojito" in that group only). A row's folder is cut at the start

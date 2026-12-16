@@ -1,5 +1,5 @@
 import { readFile, statfs } from "node:fs/promises";
-import { cpus, totalmem, type CpuInfo } from "node:os";
+import { cpus, loadavg, totalmem, type CpuInfo } from "node:os";
 import type { MachineStatus } from "@mojito/shared";
 import { systemRunTool, type RunTool } from "../env/runTool";
 import { cpuTimes, parseDefaultInterfaces, parseMeminfo, parseNetDev, parseNetstat, parseVmStat, type CpuTimes, type Traffic } from "./parse";
@@ -9,6 +9,8 @@ export interface MachineSys {
   platform: NodeJS.Platform;
   home: string;
   cpus(): Pick<CpuInfo, "times">[];
+  /** Over 1, 5 and 15 minutes. */
+  loadavg(): number[];
   totalmem(): number;
   run: RunTool;
   readFile(path: string): Promise<string>;
@@ -84,7 +86,7 @@ export function machineService(sys: MachineSys): MachineService {
       await sys.sleep(FIRST_WINDOW_MS);
     }
     const [next, mem, dsk] = await Promise.all([counters(), orNull(memory), orNull(disk)]);
-    const status: MachineStatus = { at: next.at, cpu: cpuShare(base, next), memory: mem, disk: dsk, network: rates(base, next) };
+    const status: MachineStatus = { at: next.at, cpu: cpuLoad(base, next, sys.loadavg()), memory: mem, disk: dsk, network: rates(base, next) };
     last = { counters: next, status };
     return status;
   }
@@ -101,12 +103,12 @@ export function machineService(sys: MachineSys): MachineService {
   };
 }
 
-function cpuShare(from: Counters, to: Counters): MachineStatus["cpu"] {
+function cpuLoad(from: Counters, to: Counters, [one, five, fifteen]: number[]): MachineStatus["cpu"] {
   if (!from.cpu || !to.cpu) return null;
   const total = to.cpu.total - from.cpu.total;
   if (total <= 0) return null;
   const share = ((to.cpu.busy - from.cpu.busy) / total) * 100;
-  return { percent: Math.min(100, Math.max(0, share)), cores: to.cpu.cores };
+  return { percent: Math.min(100, Math.max(0, share)), cores: to.cpu.cores, load: [one, five, fifteen] };
 }
 
 /** Per interface, then summed: one that just came up brings its whole history, not a rate. */
@@ -131,6 +133,7 @@ export function systemMachineSys(home: string): MachineSys {
     platform: process.platform,
     home,
     cpus,
+    loadavg,
     totalmem,
     run: systemRunTool(),
     readFile: (path) => readFile(path, "utf8"),
