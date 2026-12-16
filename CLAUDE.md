@@ -709,7 +709,7 @@ app's state, left in place.
   under it) in full, never cut, machine (with peers). Working and Your turn are the dot alone
   (`dotSaysState`); Needs you, Starting and
   Shell keep their word, on the machine's line so that a state never re-wraps the name. It starts
-  under the top bar (`--top-bar`), which has New ticket and New session. Hide closes it and the header gains Sessions; the
+  under the top bar (`--top-bar`), which has New ticket and New session. Hide closes it and the header gains the icon that shows it again; the
   choice is this browser's (`localStorage` `mojito-sidebar-pinned`, the old pin's key: `"0"` hidden,
   anything else — absent included — shown), read in the `useState` initialiser so the first render is the
   final layout and the pty is not resized twice. No overlay, no pin: narrower, Home is the list. Rows are
@@ -901,7 +901,7 @@ app's state, left in place.
   actions itself. The header is (there only) Home, the title over
   "project, machine" (and from `xl` the question it is blocked on), the state (nothing, not even
   the dot, for Working and Your turn: the terminal shows it), then Notes with its count,
-  Git graph and Docs by name; below `lg` those two and both New actions are one More menu (RIC-642: all as
+  Git graph and Docs, icons named by their tooltip; below `lg` those two and both New actions are one More menu (RIC-642: all as
   buttons, a phone's header ran past its right edge) and the state sits under the title. `syncGeometry`
   always publishes the size,
   re-fit refused while the iOS keyboard is up; accessory bar (coarse pointers only), composer

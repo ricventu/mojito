@@ -304,8 +304,8 @@ export function TerminalPage() {
             // Tighter on a phone: the 40px touch targets would clip the title.
             <header className="flex items-center gap-1 border-b px-3 py-2 min-[420px]:gap-2">
               {sidebar.wide && !sidebar.visible && (
-                <Button variant="ghost" size="sm" className="shrink-0" onClick={sidebar.show}>
-                  <PanelLeft size={16} /> Sessions
+                <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Show sessions" onClick={sidebar.show}>
+                  <PanelLeft size={16} />
                 </Button>
               )}
               {!sidebar.wide && (
@@ -346,27 +346,28 @@ export function TerminalPage() {
               {host.kind !== "loading" && (
                 <Button
                   variant="ghost"
-                  size="sm"
+                  // With a count beside it the icon needs more than a square.
+                  size={noteCount > 0 ? "sm" : "icon-sm"}
                   className="shrink-0"
                   aria-label={noteCount ? `Notes (${noteCount})` : "Notes"}
+                  title={noteCount ? `Notes (${noteCount})` : "Notes"}
                   onClick={openNotes}
                 >
                   <NotebookPen size={16} />
-                  <span className="max-lg:hidden">Notes</span>
                   {noteCount > 0 && <span className="text-xs text-muted-foreground tabular-nums">{noteCount}</span>}
                 </Button>
               )}
               {gitTo && (
-                <Button asChild variant="ghost" size="sm" className="shrink-0 max-lg:hidden">
+                <Button asChild variant="ghost" size="icon-sm" className="shrink-0 max-lg:hidden" aria-label="Git graph">
                   <Link to={gitTo}>
-                    <GitGraph size={16} /> Git graph
+                    <GitGraph size={16} />
                   </Link>
                 </Button>
               )}
               {docsTo && (
-                <Button asChild variant="ghost" size="sm" className="shrink-0 max-lg:hidden">
+                <Button asChild variant="ghost" size="icon-sm" className="shrink-0 max-lg:hidden" aria-label="Docs">
                   <Link to={docsTo}>
-                    <FileText size={16} /> Docs
+                    <FileText size={16} />
                   </Link>
                 </Button>
               )}
