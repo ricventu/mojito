@@ -6,6 +6,7 @@ import { launchErrorAction, launchOptions, withLaunched } from "@/lib/launch";
 const settings: Settings = {
   statusDefaults: { Todo: { model: "sonnet", effort: "medium" } },
   prompts: DEFAULT_PROMPTS,
+  resumeAfterReboot: true,
   favorites: [],
   commands: EMPTY_COMMANDS,
 };

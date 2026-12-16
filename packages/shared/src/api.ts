@@ -60,6 +60,7 @@ export const SettingsBody = z.object({
   prompts: PromptsBody.optional(),
   favorites: FavoritesBody.optional(),
   commands: CommandsSettingBody.optional(),
+  resumeAfterReboot: z.boolean().optional(),
 });
 export type SettingsBody = z.infer<typeof SettingsBody>;
 

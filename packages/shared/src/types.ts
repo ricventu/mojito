@@ -23,6 +23,8 @@ export interface Settings {
   /** Always complete: a prompt never edited answers its default. */
   prompts: Prompts;
   favorites: Favorite[];
+  /** After a reboot of this machine its live claude sessions are resumed (the server's `rebootResume.ts`). */
+  resumeAfterReboot: boolean;
 }
 
 export interface ProjectRow {

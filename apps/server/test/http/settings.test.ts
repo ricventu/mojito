@@ -21,6 +21,38 @@ describe("/api/settings", () => {
     expect(settings.get()).toEqual(body);
   });
 
+  it("resumes after a reboot unless it is switched off, and keeps the rest", async () => {
+    const { req, settings } = setup();
+    expect(settings.get().resumeAfterReboot).toBe(true);
+    const res = await req("/api/settings", { method: "PUT", json: { resumeAfterReboot: false } });
+    expect(res.status).toBe(200);
+    expect(settings.get()).toEqual({ ...defaultSettings(), resumeAfterReboot: false });
+    await req("/api/settings", { method: "PUT", json: { favorites: [] } });
+    expect(settings.get().resumeAfterReboot).toBe(false);
+  });
+
+  it("refuses a resumeAfterReboot that is no boolean", async () => {
+    const { req } = setup();
+    expect((await req("/api/settings", { method: "PUT", json: { resumeAfterReboot: "no" } })).status).toBe(400);
+  });
+
+  it("keeps the last run to itself", async () => {
+    const { req, settings } = setup();
+    expect(settings.lastRun()).toBeNull();
+    settings.setLastRun({ bootId: "a", stoppedAt: 5 });
+    expect(settings.lastRun()).toEqual({ bootId: "a", stoppedAt: 5 });
+    expect(await (await req("/api/settings")).json()).toEqual(defaultSettings());
+  });
+
+  it("reads a corrupt last run as none", () => {
+    const { db, settings } = setup();
+    const put = db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('lastRun', ?)");
+    for (const value of ["{", "null", "[]", '{"bootId":3,"stoppedAt":1}', '{"bootId":"a","stoppedAt":"x"}']) {
+      put.run(value);
+      expect(settings.lastRun()).toBeNull();
+    }
+  });
+
   it("refuses an unknown model", async () => {
     const { req, settings } = setup();
     const res = await req("/api/settings", {

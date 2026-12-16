@@ -6,10 +6,16 @@ const STATUSES = ["Backlog", "Todo", "In Progress", "In Review"] as const;
 export function defaultSettings(): Settings {
   const statusDefaults: Record<string, StatusDefault> = {};
   for (const s of STATUSES) statusDefaults[s] = { model: "opus", effort: "high" };
-  return { statusDefaults, prompts: { ...DEFAULT_PROMPTS }, favorites: [], commands: EMPTY_COMMANDS };
+  return { statusDefaults, prompts: { ...DEFAULT_PROMPTS }, favorites: [], commands: EMPTY_COMMANDS, resumeAfterReboot: true };
 }
 
 const PROMPT_KEYS = Object.keys(DEFAULT_PROMPTS) as PromptKey[];
+
+/** The machine's boot id while Mojito last ran, and when it was told to stop (null: it was not, a power cut). */
+export interface LastRun {
+  bootId: string;
+  stoppedAt: number | null;
+}
 
 export class SettingsRepo {
   /** A corrupt favourites row is reported once, not on every read. */
@@ -59,7 +65,21 @@ export class SettingsRepo {
         console.warn(`settings: stored commands: dropped what no longer validates (${why})`);
       });
     }
+    const resumeAfterReboot = this.read("resumeAfterReboot");
+    if (typeof resumeAfterReboot === "boolean") out.resumeAfterReboot = resumeAfterReboot;
     return out;
+  }
+
+  /** Mojito's own bookkeeping beside the settings, never part of `get()`; null when absent or unreadable. */
+  lastRun(): LastRun | null {
+    const stored = this.read("lastRun") as Partial<LastRun> | null | undefined;
+    if (typeof stored?.bootId !== "string") return null;
+    const { bootId, stoppedAt } = stored;
+    return stoppedAt === null || typeof stoppedAt === "number" ? { bootId, stoppedAt } : null;
+  }
+
+  setLastRun(run: LastRun): void {
+    this.put("lastRun", run);
   }
 
   setCommands(commands: CommandsSetting): void {
@@ -68,17 +88,21 @@ export class SettingsRepo {
 
   /** Replaces each part `s` carries and keeps the others. */
   set(s: SettingsBody): void {
-    const put = this.db.prepare(
-      "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-    );
-    if (s.statusDefaults) put.run("statusDefaults", JSON.stringify(s.statusDefaults));
+    if (s.statusDefaults) this.put("statusDefaults", s.statusDefaults);
     if (s.prompts) {
       // Only the edits are stored: a prompt equal to its default keeps following the shipped
       // text when a later version changes it.
       const edited = Object.fromEntries(PROMPT_KEYS.flatMap((k) => (s.prompts![k] === DEFAULT_PROMPTS[k] ? [] : [[k, s.prompts![k]]])));
-      put.run("prompts", JSON.stringify(edited));
+      this.put("prompts", edited);
     }
-    if (s.favorites) put.run("favorites", JSON.stringify(s.favorites));
-    if (s.commands) put.run("commands", JSON.stringify(normalizeCommands(s.commands)));
+    if (s.favorites) this.put("favorites", s.favorites);
+    if (s.commands) this.put("commands", normalizeCommands(s.commands));
+    if (s.resumeAfterReboot !== undefined) this.put("resumeAfterReboot", s.resumeAfterReboot);
+  }
+
+  private put(key: string, value: unknown): void {
+    this.db
+      .prepare("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+      .run(key, JSON.stringify(value));
   }
 }
