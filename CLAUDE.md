@@ -739,7 +739,8 @@ app's state, left in place.
 - **Peers in the web** (`lib/peers.ts`, `hooks/usePeers.ts` under `qk.peers`, patched by
   `peers.updated`): sessions are listed together, whichever machine runs them, each row naming its
   machine; nothing is grouped by machine on Home or in the sidebar (bands there named every project
-  twice). A machine is named only once there are peers. Services and Schedules, whose things do belong to a
+  twice). A machine is named only once there are peers, behind the `Monitor` icon (`MachineName`: in the
+  same small grey, the bare name read as part of the project or title beside it). Services and Schedules, whose things do belong to a
   machine, keep a band per host. A peer's row is an in-app `<Link>` to `/session/<id>?host=<peer>` like a
   local one (`isCurrent` compares host **and** id); a peer's Home, Pull/Push and Settings are reached
   through the top bar's "Mojito" menu. The tickets stay local. What waits is counted everywhere

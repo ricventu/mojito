@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { MachineName } from "@/components/MachineName";
 import { StateBadge } from "@/components/StateBadge";
 import type { BoardSession } from "@/lib/board";
 import { sessionHref } from "@/lib/host";
@@ -48,8 +49,8 @@ export function SidebarRow({ session, title, machine, current }: Props) {
           {quiet && <span className="sr-only">{stateLook(session).word}</span>}
           {/* The word sits here, not beside the name: a state must not re-wrap the name. */}
           {(machine || !quiet) && (
-            <span className="flex min-w-0 items-baseline gap-2">
-              {machine && <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{machine}</span>}
+            <span className="mt-0.5 flex min-w-0 items-center gap-2">
+              {machine && <MachineName name={machine} className="flex-1" />}
               {/* The pill's padding is taken back, so the row keeps its height. */}
               {!quiet && <StateBadge session={session} className="-my-0.5 shrink-0" />}
             </span>

@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { MachineName } from "@/components/MachineName";
 import { StateBadge } from "@/components/StateBadge";
 import type { BoardSession } from "@/lib/board";
 import { closingTail, rowMessage, sinceLabel } from "@/lib/homeSessions";
@@ -65,11 +66,12 @@ export function SessionRow({ session, title, machine }: { session: BoardSession;
           </span>
         )}
         <span className="col-start-2 flex min-w-0 items-baseline justify-between gap-3 text-xs text-muted-foreground @4xl/sessions:contents">
-          <span className="flex min-w-0 gap-2 @4xl/sessions:col-start-3 @4xl/sessions:row-span-2 @4xl/sessions:row-start-1 @4xl/sessions:flex-col @4xl/sessions:gap-1">
-            <span className="min-w-0 truncate @4xl/sessions:line-clamp-2 @4xl/sessions:text-sm @4xl/sessions:whitespace-normal @4xl/sessions:text-foreground">
+          <span className="flex min-w-0 gap-3 @4xl/sessions:col-start-3 @4xl/sessions:row-span-2 @4xl/sessions:row-start-1 @4xl/sessions:flex-col @4xl/sessions:gap-1">
+            {/* Short of room, the machine is cut first: its start is enough to tell it. */}
+            <span className="max-w-3/5 shrink-0 truncate @4xl/sessions:line-clamp-2 @4xl/sessions:max-w-none @4xl/sessions:text-sm @4xl/sessions:whitespace-normal @4xl/sessions:text-foreground">
               {session.project ?? "General"}
             </span>
-            {machine && <span className="shrink-0 @4xl/sessions:truncate">{machine}</span>}
+            {machine && <MachineName name={machine} />}
           </span>
           {since && (
             <span className={cn("shrink-0 @4xl/sessions:col-start-4", quiet ? "@4xl/sessions:row-start-1 @4xl/sessions:self-center" : "@4xl/sessions:row-start-2")}>
