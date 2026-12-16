@@ -376,7 +376,7 @@ Precise and quiet: compact, medium weight, colour only where it means something.
   blur. Where the names do not fit they fold into one Menu; on a phone Home's two actions sit in a bar on
   the bottom edge.
 - **Project line:** All projects, then each project with open tickets, then a menu of the rest. With one
-  picked, its actions follow by name. Nothing appears on hover.
+  picked, its actions follow as icons. Nothing appears on hover.
 - **Session sidebar** (terminal only): sessions by project, newest first, each row a link with its state
   dot, name, machine and state word; a project is a 14px semibold heading, a hairline between projects.
   The open session is a filled row with a neutral bar on its left edge.
@@ -399,8 +399,6 @@ and a composer sit under it.
 - **Do** give every touch target 40px on coarse pointers and pay safe-area insets on every edge.
 - **Do** say state with a coloured word (a pill for "Needs you" alone), status with a filled pill, a label
   with an outline pill and a dot.
-- **Do** name pages and actions in words; an icon alone only where a word cannot fit, or in a project's row of
-  actions, repeated on every heading, where the tooltip names it.
 
 ### Don't:
 - **Don't** tint the neutrals towards mint or green; the greys stay achromatic.

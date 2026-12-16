@@ -598,8 +598,7 @@ app's state, left in place.
   **same tab**, so Back returns; in an installed web app another origin is out of scope, so the platform
   may open the browser; not ours to fix) — the pages by name (`lib/pages.ts`), the amber "N waiting" pill
   (`WaitingPill`, off Home: it opens the longest waiting session), New ticket (the bar's one lime button)
-  and New session, preselecting the page's project and host. Icons alone for pages and actions were what
-  made the app confusing, by the human's report: name them (a project's own actions are the exception). Under 56rem of its own width the names fold
+  and New session, preselecting the page's project and host. Under 56rem of its own width the names fold
   into `PagesMenu`; below `sm` the two actions go there too, or on Home to a bar along the bottom edge
   (`PhoneActions`, Home keeping `PHONE_ACTIONS_SPACE` free under it). A page's own header row is its child:
   one sticky block, whose height it publishes as `--top-bar`. Git graph and Docs drop the bar below `sm`
