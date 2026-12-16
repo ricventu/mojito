@@ -530,9 +530,8 @@ app's state, left in place.
   the human's report), newest `createdAt` first inside, never reordered by state and never touched by filters. A row is one link to its
   terminal (`data-card-focus`): name, the message's end (`rowMessage`: the alert when blocked, else
   `lastMessage`, muted while working; `closingTail` keeps the last whole sentences that fit, never
-  parting a question from what follows its colon), project, machine (only with peers: the peer's name or
-  "this machine",
-  `machineName`), the state's word and since when (an idle one the time alone: its state is the dot). An offline peer is one line. The ended ones
+  parting a question from what follows its colon), project, machine (only with peers: by name, this
+  one's too — `self`, never "this machine" — `machineName`), the state's word and since when (an idle one the time alone: its state is the dot). An offline peer is one line. The ended ones
   (`endedLoose`: this instance's, without those whose ticket has a card here) sit closed under "N ended
   sessions" — expanded, 45 of them buried the tickets — and open into a group per project, the `TODO_CAP`
   latest then "Show N more" (as one list by date nothing could be found, by the human's report),

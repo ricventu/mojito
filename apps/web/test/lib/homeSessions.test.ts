@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PeerSnapshot, ProjectRow, SessionMeta, TicketSummary } from "@mojito/shared";
 import { looseKey } from "@/lib/board";
-import { closingTail, endedLoose, liveEverywhere, offlineLine, rowMessage, sinceLabel, ticketTitle } from "@/lib/homeSessions";
+import { closingTail, endedLoose, liveEverywhere, machineName, offlineLine, rowMessage, sinceLabel, ticketTitle } from "@/lib/homeSessions";
 
 const session = (id: string, over: Partial<SessionMeta> = {}): SessionMeta => ({
   id,
@@ -159,6 +159,15 @@ describe("ticketTitle", () => {
     expect(ticketTitle(s, [], [mac])).toBe("From the Mac");
     expect(ticketTitle(s, [], [])).toBe("");
     expect(ticketTitle(session("a"), [ticket("RIC-1")], [])).toBe("");
+  });
+});
+
+describe("machineName", () => {
+  it("names every machine, this one too, only once there are peers", () => {
+    const mac = peer("mac");
+    expect(machineName(session("a"), "box", [mac])).toBe("box");
+    expect(machineName({ ...session("a"), host: "mac" }, "box", [mac])).toBe("mac");
+    expect(machineName(session("a"), "box", [])).toBeNull();
   });
 });
 

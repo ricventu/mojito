@@ -91,7 +91,7 @@ export function Home() {
         {stale?.error && <Banner text={refreshBanner(errorText(stale.error, "error"), stale.dataUpdatedAt)} onRetry={retry} />}
         {tasksError && <Banner text={`Background tasks unavailable: ${errorText(tasksError, "error")}.`} onRetry={retry} />}
         {sessions.data ? (
-          <SessionList sessions={running} ended={ended} tickets={ticketList} peers={peerList} />
+          <SessionList sessions={running} ended={ended} tickets={ticketList} self={peers.data?.self ?? ""} peers={peerList} />
         ) : sessions.error ? (
           <LoadError what="The sessions" error={sessions.error} onRetry={retry} />
         ) : (

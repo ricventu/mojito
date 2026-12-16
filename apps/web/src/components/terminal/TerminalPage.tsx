@@ -119,7 +119,8 @@ export function TerminalPage() {
   const newSession = useNewSession();
   // The peer's name; null for this instance and for a host not resolved yet (nothing uses it then).
   const hostName = hostOf(host);
-  const peers = usePeers().data?.peers ?? [];
+  const peersAnswer = usePeers().data;
+  const peers = peersAnswer?.peers ?? [];
   // Another session asking for the human shows in the top bar; without it, Home carries a dot.
   const elsewhere = othersWaiting(useWaiting(), { host: hostName, id }).length;
   // Keyed by host and id: the route reuses this component when one terminal links to another,
@@ -269,7 +270,7 @@ export function TerminalPage() {
 
   // The line under the title. A machine is named only where there is more than one.
   const machine =
-    host.kind === "peer" ? `${host.peer.name}${host.peer.online ? "" : ", offline"}` : peers.length > 0 ? "this machine" : null;
+    host.kind === "peer" ? `${host.peer.name}${host.peer.online ? "" : ", offline"}` : peersAnswer && peers.length > 0 ? peersAnswer.self : null;
   // Working and Your turn are not said here: the terminal below shows what claude is doing, and the word
   // could contradict it (a fresh session at its prompt, a turn over with a shell still at work).
   const stated = session && !dotSaysState(session) ? session : undefined;

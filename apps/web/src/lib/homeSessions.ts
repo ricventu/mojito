@@ -63,9 +63,9 @@ export function ticketTitle(s: BoardSession, tickets: Pick<TicketSummary, "ident
   );
 }
 
-/** The machine a session runs on, named once there is more than one; null otherwise. */
-export function machineName(s: BoardSession, peers: PeerSnapshot[]): string | null {
-  return peers.length > 0 ? (s.host ?? "this machine") : null;
+/** The machine a session runs on (`self` is this one's name), named once there is more than one; null otherwise. */
+export function machineName(s: BoardSession, self: string, peers: PeerSnapshot[]): string | null {
+  return peers.length > 0 ? (s.host ?? self) : null;
 }
 
 /** Which machines are missing from the list; null when none is. */

@@ -23,8 +23,8 @@ interface Props {
 export function SessionSidebar({ current, onHide }: Props) {
   const sessions = useSessions().data;
   const tickets = useTickets().data?.tickets ?? [];
-  const answer = usePeers().data?.peers;
-  const peers = useMemo(() => answer ?? [], [answer]);
+  const answer = usePeers().data;
+  const peers = useMemo(() => answer?.peers ?? [], [answer]);
   const groups = useMemo(() => byProject(liveEverywhere(sessions ?? [], peers)), [sessions, peers]);
 
   return (
@@ -50,7 +50,7 @@ export function SessionSidebar({ current, onHide }: Props) {
                   key={looseKey(s)}
                   session={s}
                   title={ticketTitle(s, tickets, peers)}
-                  machine={machineName(s, peers)}
+                  machine={machineName(s, answer?.self ?? "", peers)}
                   current={isCurrent(current, s.host ?? null, s.id)}
                 />
               ))}

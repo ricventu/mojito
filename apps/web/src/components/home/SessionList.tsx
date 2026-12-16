@@ -10,6 +10,8 @@ interface Props {
   /** This instance's ended ones without a ticket card (`endedLoose`). */
   ended: SessionMeta[];
   tickets: TicketSummary[];
+  /** This instance's name. */
+  self: string;
   peers: PeerSnapshot[];
 }
 
@@ -18,7 +20,7 @@ interface Props {
  * ticket. No filter touches it, and its order is by project, then creation time, never by state. The ended ones are one tap
  * away: expanded, 45 of them once buried everything below.
  */
-export function SessionList({ sessions, ended, tickets, peers }: Props) {
+export function SessionList({ sessions, ended, tickets, self, peers }: Props) {
   const offline = offlineLine(peers);
   return (
     <section aria-labelledby="home-sessions" className="@container/sessions flex flex-col gap-2">
@@ -35,7 +37,7 @@ export function SessionList({ sessions, ended, tickets, peers }: Props) {
               key={looseKey(s)}
               session={s}
               title={ticketTitle(s, tickets, peers)}
-              machine={machineName(s, peers)}
+              machine={machineName(s, self, peers)}
             />
           ))}
         </ul>
