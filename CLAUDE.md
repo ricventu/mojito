@@ -572,15 +572,16 @@ app's state, left in place.
   project (`pickProject`), again on it or All projects clears; it writes the same url filter as the sheet,
   where several can be picked (all lit); a picked one is always on the line, mapped or not — hidden, it
   could not be cleared. With exactly one picked, New ticket and New session start on it.
-- **A project's actions** (`ProjectActions`, spec `2026-12-15-project-heading-actions-design.md`) stand by name on
+- **A project's actions** (`ProjectActions`, spec `2026-12-15-project-heading-actions-design.md`) stand on
   every project heading over tickets, the Backlog's too (shown only for a picked project, they were out of
-  reach from All projects): Git graph, Pull, Push, Clean, then More — Docs, the other commands, Manage
-  commands. A heading under `@lg` of its own width has them all in one "Actions" menu (`HeadingActions`). With
-  one project picked there are no headings and they stand on the project line, on a phone as words alone (with
-  icons the last ran past the edge). The same buttons are on the page several times, so what runs is read
-  from the mutation cache (`gitSyncKey`): a Pull disables every copy.
+  reach from All projects), as icons named by their tooltip, the human's choice for this row: New ticket and
+  New session (both starting on the project), Git graph, Pull, Clean, then More — by name: Push, Docs, the
+  other commands, Manage commands. A heading under `@lg` of its own width has them all, by name, in one
+  "Actions" menu (`HeadingActions`). With one project picked there are no headings and they stand on the
+  project line. The same buttons are on the page several times, so what runs is read from the mutation cache
+  (`gitSyncKey`): a Pull disables every copy; a Push spins on More, its item being gone with the menu.
   Pull / Push (`useGitSync`, `lib/gitSync.ts`) — a toast, or on a conflict the git session's terminal.
-  Clean (`hooks/useProjectCommands.ts`, `splitCommands`) says beside its name how many linked
+  Clean (`hooks/useProjectCommands.ts`, `splitCommands`) says beside its icon how many linked
   worktrees there are (`worktreeLabel`; nothing at 0), `worktreeKey(project)` under `qk.worktrees` (re-read
   on reconnect) with a 30 s `refetchInterval` — worktrees come and go with sessions, which emit nothing
   about them. A command opens its
@@ -598,7 +599,7 @@ app's state, left in place.
   may open the browser; not ours to fix) — the pages by name (`lib/pages.ts`), the amber "N waiting" pill
   (`WaitingPill`, off Home: it opens the longest waiting session), New ticket (the bar's one lime button)
   and New session, preselecting the page's project and host. Icons alone for pages and actions were what
-  made the app confusing, by the human's report: name them. Under 56rem of its own width the names fold
+  made the app confusing, by the human's report: name them (a project's own actions are the exception). Under 56rem of its own width the names fold
   into `PagesMenu`; below `sm` the two actions go there too, or on Home to a bar along the bottom edge
   (`PhoneActions`, Home keeping `PHONE_ACTIONS_SPACE` free under it). A page's own header row is its child:
   one sticky block, whose height it publishes as `--top-bar`. Git graph and Docs drop the bar below `sm`

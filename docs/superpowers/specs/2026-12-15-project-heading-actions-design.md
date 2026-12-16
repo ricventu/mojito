@@ -44,3 +44,9 @@ Factorybook 11        Git graph  Pull  Push  Clean 3  More ⌄
 - `hooks/useProjectCommands.ts` (new, for `CommandsMenu`): the commands with Clean apart
   (`splitCommands`), and the worktree count, one query per project however many buttons show it.
 - `Tickets` holds the run sheet: a poll that moves a group's last ticket must not close it.
+
+## Changed on 2026-12-16, by the human
+
+The row is icons alone, each named by its tooltip: New ticket, New session, Git graph, Pull, Clean with its
+count, More. The menus keep icon and name. Push moved into More; New ticket and New session are new, and
+start on the heading's project.

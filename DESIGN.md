@@ -399,7 +399,8 @@ and a composer sit under it.
 - **Do** give every touch target 40px on coarse pointers and pay safe-area insets on every edge.
 - **Do** say state with a coloured word (a pill for "Needs you" alone), status with a filled pill, a label
   with an outline pill and a dot.
-- **Do** name pages and actions in words; an icon alone only where a word cannot fit.
+- **Do** name pages and actions in words; an icon alone only where a word cannot fit, or in a project's row of
+  actions, repeated on every heading, where the tooltip names it.
 
 ### Don't:
 - **Don't** tint the neutrals towards mint or green; the greys stay achromatic.

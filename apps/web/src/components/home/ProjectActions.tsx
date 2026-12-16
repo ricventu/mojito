@@ -1,6 +1,18 @@
-import { ArrowDownToLine, ArrowUpFromLine, ChevronDown, FileText, GitGraph, Loader2, Settings2 } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronDown,
+  Ellipsis,
+  FileText,
+  GitGraph,
+  Loader2,
+  Plus,
+  Settings2,
+  SquareTerminal,
+} from "lucide-react";
 import { Link } from "react-router";
 import type { Command } from "@mojito/shared";
+import { useNewSession, useNewTicket } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -23,53 +35,53 @@ interface Props {
   onRun: (project: string, command: Command) => void;
 }
 
-const GIT_OPS = [
-  { op: "pull", label: "Pull", Icon: ArrowDownToLine },
-  { op: "push", label: "Push", Icon: ArrowUpFromLine },
-] as const;
-
 /**
- * A project's actions as words in a row: Git graph, Pull, Push and Clean with the worktrees there are
- * to clean; Docs and the other commands behind More. On a phone the words drop their icons: with
- * them the last ran past the edge.
+ * A project's actions as icons in a row, each named by its tooltip: New ticket and New session on the
+ * project, Git graph, Pull and Clean with the worktrees there are to clean. Push, Docs and the other
+ * commands are behind More, by name.
  */
 export function ProjectActions({ project, onRun, className, muted = false }: Props & { className?: string; muted?: boolean }) {
+  const newTicket = useNewTicket();
+  const newSession = useNewSession();
   const git = useGitSync(project);
   const { clean, worktrees } = useProjectCommands(project);
   const toClean = worktreeLabel(worktrees);
-  const button = cn("shrink-0", muted && "text-muted-foreground");
+  const cleanLabel = clean && (toClean ? `${clean.name}, ${toClean}` : clean.name);
+  const icon = { variant: "ghost", size: "icon-sm", className: cn(muted && "text-muted-foreground") } as const;
   return (
     <div role="group" aria-label={`Actions for ${project}`} className={cn("flex items-center gap-1", className)}>
-      <Button asChild variant="ghost" size="sm" className={button}>
+      <Button {...icon} aria-label="New ticket" onClick={() => newTicket(project)}>
+        <Plus />
+      </Button>
+      <Button {...icon} aria-label="New session" onClick={() => newSession(project)}>
+        <SquareTerminal />
+      </Button>
+      <Button {...icon} asChild aria-label="Git graph">
         <Link to={gitHref(project)}>
-          <GitGraph size={14} className="max-sm:hidden" /> Git graph
+          <GitGraph />
         </Link>
       </Button>
-      {GIT_OPS.map(({ op, label, Icon }) => (
-        <Button key={op} variant="ghost" size="sm" className={button} disabled={git.running !== null} onClick={() => git.run(op)}>
-          {git.running === op ? <Loader2 size={14} className="animate-spin" /> : <Icon size={14} className="max-sm:hidden" />} {label}
-        </Button>
-      ))}
-      {clean && (
+      <Button {...icon} aria-label="Pull" disabled={git.running !== null} onClick={() => git.run("pull")}>
+        {git.running === "pull" ? <Loader2 className="animate-spin" /> : <ArrowDownToLine />}
+      </Button>
+      {clean && cleanLabel && (
         <Button
-          variant="ghost"
-          size="sm"
-          className={button}
-          aria-label={toClean ? `${clean.name}, ${toClean}` : undefined}
-          title={toClean ?? undefined}
+          {...icon}
+          // With a count beside it the icon needs more than a square.
+          size={toClean ? "sm" : "icon-sm"}
+          aria-label={cleanLabel}
+          title={cleanLabel}
           onClick={() => onRun(project, clean)}
         >
-          <span className="contents max-sm:hidden">
-            <CommandIconView icon={clean.icon} size={14} />
-          </span>
-          {clean.name}
+          <CommandIconView icon={clean.icon} size={16} />
           {toClean && <span className="text-xs font-normal text-muted-foreground tabular-nums">{worktrees}</span>}
         </Button>
       )}
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className={button}>
-            More <ChevronDown size={14} className="text-muted-foreground" />
+          <Button {...icon} aria-label="More">
+            {/* Push runs from in here: its progress shows on the button that stays. */}
+            {git.running === "push" ? <Loader2 className="animate-spin" /> : <Ellipsis />}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
@@ -82,9 +94,13 @@ export function ProjectActions({ project, onRun, className, muted = false }: Pro
 
 /** What the row keeps behind More. */
 function MoreItems({ project, onRun }: Props) {
+  const git = useGitSync(project);
   const { others } = useProjectCommands(project);
   return (
     <>
+      <DropdownMenuItem disabled={git.running !== null} onSelect={() => git.run("push")}>
+        <ArrowUpFromLine size={16} /> Push
+      </DropdownMenuItem>
       <DropdownMenuItem asChild>
         <Link to={docsHref(project)}>
           <FileText size={16} /> Docs
@@ -105,8 +121,10 @@ function MoreItems({ project, onRun }: Props) {
   );
 }
 
-/** The same actions, in the same order, behind one button: for a heading with no room for the words. */
+/** The same actions, in the same order and by name, behind one button: for a heading with no room for the row. */
 function ActionsMenu({ project, onRun, className }: Props & { className?: string }) {
+  const newTicket = useNewTicket();
+  const newSession = useNewSession();
   const git = useGitSync(project);
   const { clean, worktrees } = useProjectCommands(project);
   const toClean = worktreeLabel(worktrees);
@@ -118,16 +136,21 @@ function ActionsMenu({ project, onRun, className }: Props & { className?: string
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuItem onSelect={() => newTicket(project)}>
+          <Plus size={16} /> New ticket
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => newSession(project)}>
+          <SquareTerminal size={16} /> New session
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link to={gitHref(project)}>
             <GitGraph size={16} /> Git graph
           </Link>
         </DropdownMenuItem>
-        {GIT_OPS.map(({ op, label, Icon }) => (
-          <DropdownMenuItem key={op} disabled={git.running !== null} onSelect={() => git.run(op)}>
-            <Icon size={16} /> {label}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuItem disabled={git.running !== null} onSelect={() => git.run("pull")}>
+          <ArrowDownToLine size={16} /> Pull
+        </DropdownMenuItem>
         {clean && (
           <DropdownMenuItem onSelect={() => onRun(project, clean)}>
             <CommandIconView icon={clean.icon} /> {clean.name}
@@ -141,7 +164,7 @@ function ActionsMenu({ project, onRun, className }: Props & { className?: string
 }
 
 /**
- * The actions on a project's heading: words where the heading (`@container/heading`) has room for
+ * The actions on a project's heading: icons where the heading (`@container/heading`) has room for
  * them, else one menu. Both are rendered and CSS picks one.
  */
 export function HeadingActions(props: Props) {

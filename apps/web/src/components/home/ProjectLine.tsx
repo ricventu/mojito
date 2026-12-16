@@ -41,7 +41,7 @@ function Name({ pressed, onClick, children }: { pressed: boolean; onClick: () =>
 /**
  * The projects over the tickets, one line of names: the ones with something open, each with its
  * count, the others behind a menu. A name shows that project alone. With exactly one picked, what
- * can be done to it stands on the line, in words: its groups have no heading then, which holds them
+ * can be done to it stands on the line, as icons: its groups have no heading then, which holds them
  * otherwise. On a phone the names scroll sideways and the actions take a line of their own.
  */
 export function ProjectLine({ projects, tickets, selected, onSelect, onRun }: Props) {
