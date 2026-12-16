@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react";
 import { useDevServers } from "@/hooks/useDevServers";
 import { devServersView } from "@/lib/devServers";
 import { DevServerRow } from "./DevServerRow";
+import { GroupHeading } from "./GroupHeading";
 
 interface Props {
   host: string | null;
@@ -36,7 +37,7 @@ export function DevServers({ host, peerUrl, list }: Props) {
 
   return (
     <div className="px-2">
-      <h3 className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">Dev servers</h3>
+      <GroupHeading name="Dev servers" count={list.data?.available ? list.data.servers.length : null} />
       {body}
     </div>
   );

@@ -6,6 +6,7 @@ import { groupContainers, hostListView } from "@/lib/docker";
 import { cn } from "@/lib/utils";
 import { ContainerRow } from "./ContainerRow";
 import { DevServers } from "./DevServers";
+import { GroupHeading } from "./GroupHeading";
 import { MachineLoad } from "./MachineLoad";
 import { StackRow } from "./StackRow";
 
@@ -26,9 +27,6 @@ interface Props {
 export function DockerHost({ host, band, peerUrl, online }: Props) {
   const list = useDockerList(host, online);
   const servers = useDevServers(host, online);
-  const containers = list.data?.available ? list.data.containers.length : null;
-  const devServers = servers.data?.available ? servers.data.servers.length : null;
-  const count = containers === null && devServers === null ? null : (containers ?? 0) + (devServers ?? 0);
 
   return (
     <section aria-label={band ? `Services on ${band}` : "Services"} className="pb-4">
@@ -40,16 +38,7 @@ export function DockerHost({ host, band, peerUrl, online }: Props) {
           )}
         >
           <span className="min-w-0 truncate">{band}</span>
-          {online ? (
-            count !== null && (
-              <span className="ml-auto font-normal text-muted-foreground tabular-nums">
-                {count}
-                <span className="sr-only"> containers and dev servers</span>
-              </span>
-            )
-          ) : (
-            <span className="shrink-0 font-normal tracking-normal normal-case">· offline</span>
-          )}
+          {!online && <span className="shrink-0 font-normal tracking-normal normal-case">· offline</span>}
         </h2>
       )}
       {online && (
@@ -102,7 +91,7 @@ function Containers({ host, list }: { host: string | null; list: ReturnType<type
 
   return (
     <div className="px-2">
-      <h3 className="px-2 pt-3 pb-1 text-xs font-medium text-muted-foreground">Containers</h3>
+      <GroupHeading name="Containers" count={list.data?.available ? list.data.containers.length : null} />
       {body}
     </div>
   );
