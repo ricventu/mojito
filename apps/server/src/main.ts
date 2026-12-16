@@ -12,13 +12,15 @@ import { SchedulesRepo } from "./db/schedules";
 import { SessionsRepo } from "./db/sessions";
 import { SettingsRepo } from "./db/settings";
 import { TasksRepo } from "./db/tasks";
+import { readBootId } from "./env/bootId";
 import { registerEnvKeysAddedSince, snapshotEnvKeys } from "./env/childEnv";
 import { EventBus } from "./events/bus";
 import { createApp } from "./http/app";
 import { LinearClient } from "./linear/client";
 import { PeerLink } from "./peers/link";
 import { PeerRegistry } from "./peers/registry";
-import { defaultLaunchIo, type LaunchDeps } from "./sessions/launch";
+import { defaultLaunchIo, resumeSession, type LaunchDeps } from "./sessions/launch";
+import { closeRun, resumeAfterReboot } from "./sessions/rebootResume";
 import { reconcileSessions } from "./sessions/reconcile";
 import { EndWatch } from "./sessions/ends";
 import { oomKilledSince, paneScope } from "./sessions/oom";
@@ -78,6 +80,7 @@ async function main(): Promise<void> {
   // Why each session ends, logged one line each (ends.ts). Subscribed before the reconcile, so
   // the rows it ends are logged too.
   const ends = new EndWatch({ sessions, bus, now: Date.now, paneScope, oomKilledSince });
+  const bootId = await readBootId();
   const { ended, adopted, revived } = await reconcileSessions({
     sessions,
     listTmux: () => listSessions(PREFIX),
@@ -125,8 +128,26 @@ async function main(): Promise<void> {
     staticDir,
   });
 
+  let stopping = false;
+  // After a reboot, the sessions it cut off (sessions/rebootResume.ts). Started once the server
+  // listens: claude's first hook needs it, and a start that cannot listen must not use up the reboot.
+  const resumeCutOff = () =>
+    resumeAfterReboot(
+      {
+        settings,
+        sessions,
+        resume: (id) => resumeSession(id, launch),
+        stopped: () => stopping,
+        sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+        log: (line) => console.log(line),
+      },
+      bootId,
+      new Set(ended),
+    ).catch((err) => console.error("resuming the sessions after a reboot failed:", err));
+
   const server = serve({ fetch: app.fetch, port: cfg.port, hostname: cfg.host }, () => {
     console.log(`Mojito on http://${cfg.host}:${cfg.port}${staticDir ? "" : " (API only: no apps/web/dist)"}`);
+    void resumeCutOff();
   }) as Server;
   // A listen failure (EADDRINUSE: the port is taken, e.g. by the old app) would otherwise leave
   // a process that serves nothing yet keeps polling Linear and holding the database. Exit, so
@@ -146,10 +167,15 @@ async function main(): Promise<void> {
   // Stop serving and let go of the database; the tmux sessions are deliberately left alone —
   // they outlive the server, and the next boot reconciles with them. Dropping the sockets
   // only detaches the browser terminals (each pty is a `tmux attach` client).
-  let stopping = false;
   const shutdown = (signal: string) => {
     if (stopping) return;
     stopping = true;
+    try {
+      closeRun(settings, Date.now());
+    } catch (err) {
+      // A full disk must not leave the server half stopped.
+      console.error("noting when Mojito stopped failed:", err);
+    }
     console.log(`${signal}: shutting down`);
     peers.stop();
     tickets.stop();
