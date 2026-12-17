@@ -21,6 +21,9 @@ export const favoritesMutationKey = ["favorites"] as const;
 /** Every quick prompts write, queued the same way. */
 export const quickPromptsMutationKey = ["quick-prompts"] as const;
 
+/** Every touch keys order write (Settings → Touch keys), queued the same way. */
+export const touchKeysMutationKey = ["touch-keys"] as const;
+
 /** Every commands write (Settings → Commands), queued the same way. */
 export const commandsMutationKey = ["commands"] as const;
 

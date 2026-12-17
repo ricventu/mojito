@@ -2,7 +2,8 @@ import { Fragment, useRef, type ReactNode } from "react";
 import type { Terminal } from "@xterm/xterm";
 import { Copy, Paperclip, SquarePen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ACCESSORY_SLOTS, type AccessorySlot } from "@/lib/terminal/accessoryKeys";
+import { useTouchKeys } from "@/hooks/useTouchKeys";
+import { slotsInOrder, type AccessorySlot } from "@/lib/terminal/accessoryKeys";
 import { ATTACHMENT_ACCEPT } from "@/lib/terminal/attachments";
 import { cn } from "@/lib/utils";
 
@@ -21,9 +22,8 @@ interface Props {
 }
 
 /**
- * The touch key row under the terminal, in `ACCESSORY_SLOTS`' order: composer first, then the
- * quick prompts (the slots that never need a swipe — the row scrolls), the keys the human reaches for most, then
- * ←/→, copy, ⇧Tab and the file picker. Shown only on a coarse pointer; a desktop has a keyboard,
+ * The touch key row under the terminal, in the human's order (Settings → Touch keys, RIC-659; the
+ * shipped one is `ACCESSORY_SLOTS`'): the first ten or so never need a swipe — the row scrolls. Shown only on a coarse pointer; a desktop has a keyboard,
  * and pastes or drops its files on the terminal instead.
  *
  * Keys go through `term.input`, which fires `onData` exactly as a typed key does, so they
@@ -32,6 +32,7 @@ interface Props {
  */
 export function AccessoryBar({ term, onCompose, quickPrompts, onCopy, onAttach, keyboardOpen }: Props) {
   const picker = useRef<HTMLInputElement>(null);
+  const { order } = useTouchKeys();
 
   const slot = (s: AccessorySlot) => {
     switch (s.kind) {
@@ -106,7 +107,7 @@ export function AccessoryBar({ term, onCompose, quickPrompts, onCopy, onAttach, 
         keyboardOpen ? "pb-2" : "pb-[calc(0.5rem+var(--sab))]",
       )}
     >
-      {ACCESSORY_SLOTS.map(slot)}
+      {slotsInOrder(order).map(slot)}
       <input
         ref={picker}
         type="file"
