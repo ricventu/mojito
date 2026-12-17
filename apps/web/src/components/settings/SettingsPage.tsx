@@ -11,12 +11,14 @@ import { PromptsCard } from "./PromptsCard";
 import { QuickPromptsCard } from "./QuickPromptsCard";
 import { SessionsCard } from "./SessionsCard";
 import { ThemeCard } from "./ThemeCard";
+import { TouchKeysCard } from "./TouchKeysCard";
 
 /** The cards in page order, for the index beside them. */
 const SECTIONS = [
   { id: "projects", label: "Projects", card: <ProjectsCard /> },
   // Above Commands, which grows again once the peers' commands arrive: its hash would land too high.
   { id: "quick-prompts", label: "Quick prompts", card: <QuickPromptsCard /> },
+  { id: "touch-keys", label: "Touch keys", card: <TouchKeysCard /> },
   { id: "commands", label: "Commands", card: <CommandsCard /> },
   { id: "favourites", label: "Favourites", card: <FavoritesCard /> },
   { id: "defaults", label: "Defaults per status", card: <DefaultsCard /> },
@@ -44,7 +46,7 @@ function useScrollToSection() {
   }, [hash, loaded]);
 }
 
-/** `/settings`: projects, quick prompts, commands, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
+/** `/settings`: projects, quick prompts, touch keys, commands, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
 export function SettingsPage() {
   useScrollToSection();
   return (
