@@ -109,7 +109,8 @@ app's state, left in place.
   `{order, editedAt} | null` (null: never edited, the shipped `TOUCH_KEY_IDS` order), the order of the
   touch key row, and the one setting **synced automatically** between nodes, latest edit winning. A PUT
   (`TouchKeysBody`: every id once; a reset sends the shipped order) is dated by the server, and only when
-  the order changes: a save of the order in force must not win over a real edit elsewhere. Read leniently
+  the order changes (a save of the order in force must not win over a real edit elsewhere), and always after the
+  date the node already holds (one adopted from a peer whose clock runs ahead would outrank the newer edit). Read leniently
   (`readTouchKeys` → `completeOrder`): an unknown id (a newer node's) or a repeat is dropped, a key a later
   version adds goes right after its shipped predecessor. Each `PeerLink` (given `settings`) reads the peer's
   `/api/settings` after its open's reads and on the peer's `settings.updated`, and stores a **strictly**
@@ -959,7 +960,8 @@ app's state, left in place.
   The bar's order is the human's, from Settings → Touch keys (RIC-659, `useTouchKeys`, `slotsInOrder`);
   the shipped one is `lib/terminal/accessoryKeys.ts` (`ACCESSORY_SLOTS`, each slot with its `TouchKeyId`):
   Compose, Quick prompts, →, Tab, Esc, ^C, ⇧⏎, ⏎, ↑, ↓, then ←, Copy, ⇧Tab, Attach. Never learned from taps
-  (RIC-644): an order that moved by itself would move keys under the thumb.
+  (RIC-644): an order that moved by itself would move keys under the thumb. For the same reason the row
+  shows no key until the settings answer (`orderInForce`; it keeps its height, so the pty is not re-fit).
   Quick prompts (`QuickPromptsMenu`, RIC-660): a lightning button, in the header before Notes on a fine
   pointer, in the bar on a coarse one; never in a shell nor on the ended terminal. A pick is **inserted,
   never sent**, by the human's choice: `term.paste` of the text and a space (several lines stay one prompt,
