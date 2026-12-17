@@ -24,7 +24,8 @@ app's state, left in place.
 
 - `packages/shared` — types (`SessionMeta`, `TaskRecord`, `TicketSummary`, `BoardTickets`,
   `Settings`, `ProjectRow`, `Favorite`), zod request bodies (`LaunchBody`, `ProjectBody`, `SettingsBody`,
-  `PromptsBody`, `FavoritesBody`, `QuickPromptsBody`, `StatusBody`, `PriorityBody`, `CommandsSettingBody`), `PRIORITIES`/`isPriority`, `MojitoEvent`, `MODELS`/`EFFORTS`, `DEFAULT_PROMPTS`,
+  `PromptsBody`, `FavoritesBody`, `QuickPromptsBody`, `TouchKeysBody`, `StatusBody`, `PriorityBody`, `CommandsSettingBody`), `PRIORITIES`/`isPriority`, `MojitoEvent`, `MODELS`/`EFFORTS`, `DEFAULT_PROMPTS`,
+  the touch keys' (`TOUCH_KEY_IDS`, `TouchKeyId`, `TouchKeys`, `completeOrder`, `readTouchKeys`, `newerTouchKeys`, `sameOrder`),
   `SESSION_GONE_CODE` (4404), the git graph types (`GitGraphPage`, `GraphCommit`, `GraphRef`,
   `GraphHighlight`, `GraphBranch`, `CommitDetails`, `CommitFile`, `CommitDiff`, `BranchChanges`) and `isValidHash`/`isValidTicket`/`isValidBranchName`,
   `CommandResult`/`WorktreeCount`, the commands types (`Command`, `CommandsSetting`, `COMMAND_ICONS`,
@@ -104,6 +105,18 @@ app's state, left in place.
   starts a new one). A prompt is its text alone: trimmed, 1-4000 characters, no NUL, unique, at most 100
   (`QuickPromptsBody`); read leniently, entry by entry (`readQuickPrompts`), as the commands are and for
   the same reason. Ships empty; each node its own list, no sync.
+- **Touch keys** (RIC-659, spec `2026-12-17-touch-keys-design.md`) are the `touchKeys` settings key:
+  `{order, editedAt} | null` (null: never edited, the shipped `TOUCH_KEY_IDS` order), the order of the
+  touch key row, and the one setting **synced automatically** between nodes, latest edit winning. A PUT
+  (`TouchKeysBody`: every id once; a reset sends the shipped order) is dated by the server, and only when
+  the order changes: a save of the order in force must not win over a real edit elsewhere. Read leniently
+  (`readTouchKeys` → `completeOrder`): an unknown id (a newer node's) or a repeat is dropped, a key a later
+  version adds goes right after its shipped predecessor. Each `PeerLink` (given `settings`) reads the peer's
+  `/api/settings` after its open's reads and on the peer's `settings.updated`, and stores a **strictly**
+  newer order (`newerTouchKeys`) with its date as it came, then emits `settings.updated` here — equal
+  dates adopt nothing, so two nodes never answer each other forever. Best effort: an older peer has no
+  order, and a failing read neither logs nor takes the peer offline. Clock skew decides two edits made
+  seconds apart; accepted.
 - **Live state** comes only from Claude Code hooks (`hookSettings.ts` → curl to
   `<selfOrigin>/api/hook` — the configured host, loopback only for a wildcard bind — with
   `x-mojito-token` and claude's hook JSON as body; `hookMap.ts`, `hooks.ts`). `ended` is
@@ -864,6 +877,11 @@ app's state, left in place.
   blur (Enter is a new line) or with its ↑ ↓ (a tap blurs no field on some phones), Delete, a field that adds
   one at the end. An edit whose save failed stays typed (`rowDraft`). Above Commands, which grows once the
   peers' lists arrive and would push the card away from its hash.
+- Settings → Touch keys (`TouchKeysCard`, `hooks/useTouchKeys.ts`): the keys drawn as the bar draws them,
+  wrapped; tap one (it lifts, lime), then tap where it goes (`moveKey`: it takes that key's place) — two taps
+  for any move, no drag, saved at once (writes queued in one scope, the newest queued order shown). Reset
+  is two taps (`confirmTap`): it changes the row on every node. On every pointer: the order is the same
+  wherever it is edited.
 - Settings (`max-w-5xl`; `/settings#<section id>` scrolls to a card): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
   are `max-w-5xl` too (a dev server's path fits whole).
@@ -938,8 +956,10 @@ app's state, left in place.
   (`term.paste`, no CR — do not turn it into a paste box), buffer copy in a `<pre>` (`bufferText`
   joins back the rows claude word-wrapped at the pane width — tmux never sets xterm's wrap flag —
   and leaves its diff view as drawn).
-  The bar's order is `lib/terminal/accessoryKeys.ts` (`ACCESSORY_SLOTS`), the human's order of use,
-  fixed — never learned from taps (RIC-644): Compose, Quick prompts, →, Tab, Esc, ^C, ⇧⏎, ⏎, ↑, ↓, then ←, Copy, ⇧Tab, Attach.
+  The bar's order is the human's, from Settings → Touch keys (RIC-659, `useTouchKeys`, `slotsInOrder`);
+  the shipped one is `lib/terminal/accessoryKeys.ts` (`ACCESSORY_SLOTS`, each slot with its `TouchKeyId`):
+  Compose, Quick prompts, →, Tab, Esc, ^C, ⇧⏎, ⏎, ↑, ↓, then ←, Copy, ⇧Tab, Attach. Never learned from taps
+  (RIC-644): an order that moved by itself would move keys under the thumb.
   Quick prompts (`QuickPromptsMenu`, RIC-660): a lightning button, in the header before Notes on a fine
   pointer, in the bar on a coarse one; never in a shell nor on the ended terminal. A pick is **inserted,
   never sent**, by the human's choice: `term.paste` of the text and a space (several lines stay one prompt,
