@@ -20,3 +20,15 @@ export function editQuickPrompt(list: string[], index: number, text: string): st
   if (list[index] === undefined || list[index] === trimmed || quickPromptRefusal(list, trimmed, index) !== null) return list;
   return list.map((p, i) => (i === index ? trimmed : p));
 }
+
+/**
+ * `text` in place of a draft's selection, parted by a space from a word on either side, and followed
+ * by one at the end, so the next piece chains. The caret lands after that space (before a line break).
+ */
+export function insertIntoDraft(draft: string, start: number, end: number, text: string): { draft: string; caret: number } {
+  const before = draft.slice(0, start);
+  const after = draft.slice(end);
+  const inserted = (before === "" || /\s$/.test(before) ? "" : " ") + text;
+  const spaced = /^\s/.test(after) ? after : ` ${after}`;
+  return { draft: before + inserted + spaced, caret: before.length + inserted.length + (spaced[0] === "\n" ? 0 : 1) };
+}

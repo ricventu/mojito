@@ -1,16 +1,25 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import type { Terminal } from "@xterm/xterm";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { dragHasFiles } from "@/lib/images";
+import { insertIntoDraft } from "@/lib/quickPrompts";
 import { pastedAttachments } from "@/lib/terminal/attachments";
 import { composerHeight } from "@/lib/terminal/composerHeight";
 
 /** Grow to five lines, then scroll: the field grows into the terminal's box. */
 const MAX_LINES = 5;
 
+/** What the page asks of an open composer: a quick prompt picked meanwhile goes into its draft. */
+export interface ComposerHandle {
+  insert(text: string): void;
+  focus(): void;
+}
+
 interface Props {
+  ref?: Ref<ComposerHandle>;
   term: Terminal;
   onClose(): void;
   /** Files pasted or dropped on the field: uploaded and sent to claude, as the paperclip does. */
@@ -35,7 +44,7 @@ interface Props {
  * after them. The path never enters the draft: inside other text, claude may not take it as an
  * image.
  */
-export function Composer({ term, onClose, onAttach }: Props) {
+export function Composer({ ref, term, onClose, onAttach }: Props) {
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -59,6 +68,19 @@ export function Composer({ term, onClose, onAttach }: Props) {
     // "" hands the box back to the CSS min-height.
     el.style.height = height === null ? "" : `${height}px`;
   }, [draft]);
+
+  // The field keeps its selection while a menu has the focus.
+  useImperativeHandle(ref, () => ({
+    insert: (text) => {
+      const el = input.current;
+      if (!el) return;
+      const next = insertIntoDraft(el.value, el.selectionStart, el.selectionEnd, text);
+      // Written to the field now, as React's write moves the caret to the end.
+      flushSync(() => setDraft(next.draft));
+      el.setSelectionRange(next.caret, next.caret);
+    },
+    focus: () => input.current?.focus(),
+  }));
 
   const insert = () => {
     // Whitespace-only is a no-op that keeps the field open; a real insert is verbatim.

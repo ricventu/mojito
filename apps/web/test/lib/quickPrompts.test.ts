@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUICK_PROMPT_MAX } from "@mojito/shared";
-import { addQuickPrompt, editQuickPrompt, quickPromptRefusal } from "@/lib/quickPrompts";
+import { addQuickPrompt, editQuickPrompt, insertIntoDraft, quickPromptRefusal } from "@/lib/quickPrompts";
 
 describe("quickPromptRefusal", () => {
   it("refuses a blank text, one over the limit and a repeat, all once trimmed", () => {
@@ -40,5 +40,29 @@ describe("editQuickPrompt", () => {
     expect(editQuickPrompt(list, 0, "b")).toBe(list);
     expect(editQuickPrompt(list, 0, "a ")).toBe(list);
     expect(editQuickPrompt(list, 2, "c")).toBe(list);
+  });
+});
+
+describe("insertIntoDraft", () => {
+  it("starts an empty draft, leaving the caret after a space so pieces chain", () => {
+    expect(insertIntoDraft("", 0, 0, "/x")).toEqual({ draft: "/x ", caret: 3 });
+  });
+
+  it("is parted from the word before it", () => {
+    expect(insertIntoDraft("fix this", 8, 8, "now")).toEqual({ draft: "fix this now ", caret: 13 });
+  });
+
+  it("adds no second space where one already is", () => {
+    expect(insertIntoDraft("a b", 1, 1, "x")).toEqual({ draft: "a x b", caret: 4 });
+    expect(insertIntoDraft("a ", 2, 2, "x")).toEqual({ draft: "a x ", caret: 4 });
+  });
+
+  it("takes the place of the selection", () => {
+    expect(insertIntoDraft("a OLD b", 2, 5, "x")).toEqual({ draft: "a x b", caret: 4 });
+  });
+
+  it("starts a line as it is, and is not glued to a word after it", () => {
+    expect(insertIntoDraft("a\n", 2, 2, "x").draft).toBe("a\nx ");
+    expect(insertIntoDraft("b", 0, 0, "x")).toEqual({ draft: "x b", caret: 2 });
   });
 });
