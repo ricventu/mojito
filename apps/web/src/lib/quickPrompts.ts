@@ -1,4 +1,5 @@
 import { QUICK_PROMPT_MAX } from "@mojito/shared";
+import { moveItem } from "@/lib/listEdit";
 
 /** Why `text` cannot join the list, or take the place of entry `except`; `null` when it can. */
 export function quickPromptRefusal(list: string[], text: string, except = -1): string | null {
@@ -19,6 +20,26 @@ export function editQuickPrompt(list: string[], index: number, text: string): st
   const trimmed = text.trim();
   if (list[index] === undefined || list[index] === trimmed || quickPromptRefusal(list, trimmed, index) !== null) return list;
   return list.map((p, i) => (i === index ? trimmed : p));
+}
+
+/** Moves entry `index` as it is typed: a tap on an arrow does not blur the field on every phone. */
+export function moveQuickPrompt(list: string[], index: number, delta: -1 | 1, draft: string): string[] {
+  return moveItem(editQuickPrompt(list, index, draft), index, delta);
+}
+
+/** An edit whose save failed: what was typed, over the stored text it was to replace. */
+export interface FailedEdit {
+  base: string;
+  typed: string;
+}
+
+/**
+ * What a Settings row shows when the stored text under it changes: that text, or the edit that failed
+ * to replace it, so a lost connection never costs a long rewrite. Only over its own base: after a
+ * delete or a move the row may hold another prompt, which a failed edit must not overwrite.
+ */
+export function rowDraft(text: string, failed: FailedEdit | null): string {
+  return failed?.base === text ? failed.typed : text;
 }
 
 /**

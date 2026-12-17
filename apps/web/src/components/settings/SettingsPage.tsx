@@ -15,8 +15,9 @@ import { ThemeCard } from "./ThemeCard";
 /** The cards in page order, for the index beside them. */
 const SECTIONS = [
   { id: "projects", label: "Projects", card: <ProjectsCard /> },
-  { id: "commands", label: "Commands", card: <CommandsCard /> },
+  // Above Commands, which grows again once the peers' commands arrive: its hash would land too high.
   { id: "quick-prompts", label: "Quick prompts", card: <QuickPromptsCard /> },
+  { id: "commands", label: "Commands", card: <CommandsCard /> },
   { id: "favourites", label: "Favourites", card: <FavoritesCard /> },
   { id: "defaults", label: "Defaults per status", card: <DefaultsCard /> },
   { id: "prompts", label: "Prompts", card: <PromptsCard /> },
@@ -43,7 +44,7 @@ function useScrollToSection() {
   }, [hash, loaded]);
 }
 
-/** `/settings`: projects, commands, quick prompts, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
+/** `/settings`: projects, quick prompts, commands, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
 export function SettingsPage() {
   useScrollToSection();
   return (

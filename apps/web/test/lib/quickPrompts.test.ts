@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { QUICK_PROMPT_MAX } from "@mojito/shared";
-import { addQuickPrompt, editQuickPrompt, insertIntoDraft, quickPromptRefusal } from "@/lib/quickPrompts";
+import { addQuickPrompt, editQuickPrompt, insertIntoDraft, moveQuickPrompt, quickPromptRefusal, rowDraft } from "@/lib/quickPrompts";
 
 describe("quickPromptRefusal", () => {
   it("refuses a blank text, one over the limit and a repeat, all once trimmed", () => {
@@ -64,5 +64,31 @@ describe("insertIntoDraft", () => {
   it("starts a line as it is, and is not glued to a word after it", () => {
     expect(insertIntoDraft("a\n", 2, 2, "x").draft).toBe("a\nx ");
     expect(insertIntoDraft("b", 0, 0, "x")).toEqual({ draft: "x b", caret: 2 });
+  });
+});
+
+describe("moveQuickPrompt", () => {
+  it("moves the row as it is typed, for a tap that did not blur the field", () => {
+    expect(moveQuickPrompt(["a", "b"], 1, -1, " b2 ")).toEqual(["b2", "a"]);
+  });
+
+  it("moves an untouched row, and answers the list itself when nothing changes", () => {
+    const list = ["a", "b"];
+    expect(moveQuickPrompt(list, 0, 1, "a")).toEqual(["b", "a"]);
+    expect(moveQuickPrompt(list, 0, -1, "a")).toBe(list);
+  });
+});
+
+describe("rowDraft", () => {
+  it("is the stored text", () => {
+    expect(rowDraft("a", null)).toBe("a");
+  });
+
+  it("is what was typed when its save failed and the old text is back", () => {
+    expect(rowDraft("a", { base: "a", typed: "a long rewrite" })).toBe("a long rewrite");
+  });
+
+  it("is never another prompt's failed edit, once the row holds another text", () => {
+    expect(rowDraft("b", { base: "a", typed: "a long rewrite" })).toBe("b");
   });
 });

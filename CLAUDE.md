@@ -861,7 +861,9 @@ app's state, left in place.
   another zone) under each.
 - Settings → Sessions (`SessionsCard`): the "Resume sessions after a reboot" switch, written at once, no Save.
 - Settings → Quick prompts (`QuickPromptsCard`, `lib/quickPrompts.ts`): each row a textarea that commits on
-  blur (Enter is a new line), ↑ ↓ and Delete, a field that adds one at the end.
+  blur (Enter is a new line) or with its ↑ ↓ (a tap blurs no field on some phones), Delete, a field that adds
+  one at the end. An edit whose save failed stays typed (`rowDraft`). Above Commands, which grows once the
+  peers' lists arrive and would push the card away from its hash.
 - Settings (`max-w-5xl`; `/settings#<section id>` scrolls to a card): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
   are `max-w-5xl` too (a dev server's path fits whole).

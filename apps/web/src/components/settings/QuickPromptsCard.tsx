@@ -6,8 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { useQuickPrompts, type QuickPrompts } from "@/hooks/useQuickPrompts";
 import { useSettings } from "@/hooks/useSettings";
-import { moveItem, removeItem } from "@/lib/listEdit";
-import { addQuickPrompt, editQuickPrompt, quickPromptRefusal } from "@/lib/quickPrompts";
+import { removeItem } from "@/lib/listEdit";
+import { addQuickPrompt, editQuickPrompt, moveQuickPrompt, quickPromptRefusal, rowDraft, type FailedEdit } from "@/lib/quickPrompts";
 
 interface RowProps {
   quickPrompts: string[];
@@ -17,30 +17,45 @@ interface RowProps {
 
 /**
  * One quick prompt, keyed by its position, edited as a favourite's name is: the draft commits on
- * blur (Enter is a new line here), Escape drops it, and it follows the text stored at this position.
+ * blur (Enter is a new line here) or with the row's move, Escape drops it, and it follows the text
+ * stored at this position. An edit whose save failed stays typed, to be committed again.
  */
 function Row({ quickPrompts, index, save }: RowProps) {
   const text = quickPrompts[index];
   const [draft, setDraft] = useState(text);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [synced, setSynced] = useState(text);
+  const [failed, setFailed] = useState<FailedEdit | null>(null);
   if (synced !== text) {
     setSynced(text);
-    setDraft(text);
+    setDraft(rowDraft(text, failed));
     setRefusal(null);
   }
 
   function reset() {
+    setFailed(null);
     setDraft(text);
     setRefusal(null);
   }
 
-  function commit() {
-    if (draft.trim() === text) return reset();
+  function write(update: (current: string[]) => string[]) {
     const why = quickPromptRefusal(quickPrompts, draft, index);
     setRefusal(why);
-    if (why === null) void save((current) => editQuickPrompt(current, index, draft));
+    if (why !== null) return;
+    const edit = draft.trim() === text ? null : { base: text, typed: draft };
+    setFailed(null);
+    // Set before the old text is back on screen: the rejected write is still the list shown then.
+    void save(update).then((saved) => {
+      if (!saved) setFailed(edit);
+    });
   }
+
+  function commit() {
+    if (draft.trim() === text) return reset();
+    write((current) => editQuickPrompt(current, index, draft));
+  }
+
+  const move = (delta: -1 | 1) => write((current) => moveQuickPrompt(current, index, delta, draft));
 
   const position = index + 1;
   return (
@@ -68,7 +83,7 @@ function Row({ quickPrompts, index, save }: RowProps) {
         className="mt-0.5"
         aria-label={`Move quick prompt ${position} up`}
         disabled={index === 0}
-        onClick={() => void save((current) => moveItem(current, index, -1))}
+        onClick={() => move(-1)}
       >
         <ArrowUp size={14} />
       </Button>
@@ -78,7 +93,7 @@ function Row({ quickPrompts, index, save }: RowProps) {
         className="mt-0.5"
         aria-label={`Move quick prompt ${position} down`}
         disabled={index === quickPrompts.length - 1}
-        onClick={() => void save((current) => moveItem(current, index, 1))}
+        onClick={() => move(1)}
       >
         <ArrowDown size={14} />
       </Button>
