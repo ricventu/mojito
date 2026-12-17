@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_COMMANDS, DEFAULT_PROMPTS, type Settings } from "@mojito/shared";
+import { DEFAULT_COMMANDS, DEFAULT_PROMPTS, TOUCH_KEY_IDS, type Settings } from "@mojito/shared";
 import { defaultSettings } from "../../src/db/settings";
 import { setup } from "./setup";
 
@@ -297,5 +297,61 @@ describe("/api/settings", () => {
     const bad = await req("/api/settings", { method: "PUT", json: { favorites: [{ name: "", search: "" }] } });
     expect(bad.status).toBe(400);
     expect(events).toHaveLength(count);
+  });
+  describe("touch keys (RIC-659)", () => {
+    const AT = "2026-12-17T10:00:00.000Z";
+    const reversed = [...TOUCH_KEY_IDS].reverse();
+    const put = (req: ReturnType<typeof setup>["req"], order: readonly string[]) =>
+      req("/api/settings", { method: "PUT", json: { touchKeys: { order } } });
+
+    it("answers no touch keys order on a fresh database", async () => {
+      const { req } = setup();
+      expect(((await (await req("/api/settings")).json()) as Settings).touchKeys).toBeNull();
+    });
+
+    it("stamps a changed order with the server's time", async () => {
+      const { req } = setup({ now: () => Date.parse(AT) });
+      const res = await put(req, reversed);
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as Settings).touchKeys).toEqual({ order: reversed, editedAt: AT });
+    });
+
+    it("keeps the date when the same order is put again", async () => {
+      let t = Date.parse(AT);
+      const { req, settings } = setup({ now: () => t });
+      await put(req, TOUCH_KEY_IDS);
+      expect(settings.get().touchKeys).toBeNull();
+      await put(req, reversed);
+      t += 60_000;
+      await put(req, reversed);
+      expect(settings.get().touchKeys).toEqual({ order: reversed, editedAt: AT });
+    });
+
+    it("stamps a reset like any edit", async () => {
+      let t = Date.parse(AT);
+      const { req, settings } = setup({ now: () => t });
+      await put(req, reversed);
+      t += 60_000;
+      await put(req, TOUCH_KEY_IDS);
+      expect(settings.get().touchKeys).toEqual({ order: [...TOUCH_KEY_IDS], editedAt: "2026-12-17T10:01:00.000Z" });
+    });
+
+    it("refuses an order missing a key and stores nothing", async () => {
+      const { req, settings } = setup();
+      expect((await put(req, TOUCH_KEY_IDS.slice(1))).status).toBe(400);
+      expect(settings.get().touchKeys).toBeNull();
+    });
+
+    it("reads a corrupt row as none", () => {
+      const { settings, db } = setup();
+      db.prepare("INSERT INTO settings (key, value) VALUES ('touchKeys', ?)").run(JSON.stringify("nope"));
+      expect(settings.get().touchKeys).toBeNull();
+    });
+
+    it("setTouchKeys stores the order and its date as given", () => {
+      const { settings } = setup();
+      settings.setTouchKeys({ order: reversed, editedAt: AT });
+      expect(settings.get().touchKeys).toEqual({ order: reversed, editedAt: AT });
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { DEFAULT_PROMPTS, EMPTY_COMMANDS, FavoritesBody, normalizeCommands, readCommandsSetting, readQuickPrompts, type CommandsSetting, type PromptKey, type Settings, type SettingsBody, type StatusDefault } from "@mojito/shared";
+import { DEFAULT_PROMPTS, EMPTY_COMMANDS, FavoritesBody, normalizeCommands, readCommandsSetting, readQuickPrompts, readTouchKeys, type CommandsSetting, type PromptKey, type Settings, type SettingsBody, type StatusDefault, type TouchKeys } from "@mojito/shared";
 import type { Db } from "./db";
 
 const STATUSES = ["Backlog", "Todo", "In Progress", "In Review"] as const;
@@ -6,7 +6,7 @@ const STATUSES = ["Backlog", "Todo", "In Progress", "In Review"] as const;
 export function defaultSettings(): Settings {
   const statusDefaults: Record<string, StatusDefault> = {};
   for (const s of STATUSES) statusDefaults[s] = { model: "opus", effort: "high" };
-  return { statusDefaults, prompts: { ...DEFAULT_PROMPTS }, favorites: [], quickPrompts: [], commands: EMPTY_COMMANDS, resumeAfterReboot: true };
+  return { statusDefaults, prompts: { ...DEFAULT_PROMPTS }, favorites: [], quickPrompts: [], commands: EMPTY_COMMANDS, resumeAfterReboot: true, touchKeys: null };
 }
 
 const PROMPT_KEYS = Object.keys(DEFAULT_PROMPTS) as PromptKey[];
@@ -78,6 +78,7 @@ export class SettingsRepo {
     }
     const resumeAfterReboot = this.read("resumeAfterReboot");
     if (typeof resumeAfterReboot === "boolean") out.resumeAfterReboot = resumeAfterReboot;
+    out.touchKeys = readTouchKeys(this.read("touchKeys"));
     return out;
   }
 
@@ -97,7 +98,15 @@ export class SettingsRepo {
     this.set({ commands });
   }
 
-  /** Replaces each part `s` carries and keeps the others. */
+  /**
+   * The touch keys' order with its date, as given: the settings route stamps an edit, a peer link
+   * stores a newer peer's as it came (the same date on every node, so none re-adopts it).
+   */
+  setTouchKeys(touchKeys: TouchKeys): void {
+    this.put("touchKeys", touchKeys);
+  }
+
+  /** Replaces each part `s` carries and keeps the others; `touchKeys` is `setTouchKeys`'s. */
   set(s: SettingsBody): void {
     if (s.statusDefaults) this.put("statusDefaults", s.statusDefaults);
     if (s.prompts) {
