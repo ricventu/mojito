@@ -2,6 +2,7 @@ import { z } from "zod";
 import { EFFORTS, MODELS } from "./models";
 import { CommandsSettingBody } from "./commandSchemas";
 import { PromptsBody } from "./prompts";
+import { QUICK_PROMPT_MAX, QUICK_PROMPTS_MAX } from "./quickPrompts";
 
 export const LaunchTicketBody = z.object({
   kind: z.literal("ticket"),
@@ -54,11 +55,25 @@ export const FavoritesBody = z
     }
   });
 
+/** Quick prompts (RIC-660), whole list: trimmed texts, none twice. */
+export const QuickPromptsBody = z
+  .array(
+    z
+      .string()
+      .trim()
+      .min(1)
+      .max(QUICK_PROMPT_MAX)
+      .refine((text) => !text.includes("\0"), "NUL is not allowed"),
+  )
+  .max(QUICK_PROMPTS_MAX)
+  .refine((list) => new Set(list).size === list.length, "duplicate quick prompt");
+
 /** A partial update: each key sent replaces that part of the settings, a key left out keeps it. */
 export const SettingsBody = z.object({
   statusDefaults: z.record(z.string(), z.object({ model: z.enum(MODELS), effort: z.enum(EFFORTS) })).optional(),
   prompts: PromptsBody.optional(),
   favorites: FavoritesBody.optional(),
+  quickPrompts: QuickPromptsBody.optional(),
   commands: CommandsSettingBody.optional(),
   resumeAfterReboot: z.boolean().optional(),
 });

@@ -1,4 +1,4 @@
-import { DEFAULT_PROMPTS, EMPTY_COMMANDS, FavoritesBody, normalizeCommands, readCommandsSetting, type CommandsSetting, type PromptKey, type Settings, type SettingsBody, type StatusDefault } from "@mojito/shared";
+import { DEFAULT_PROMPTS, EMPTY_COMMANDS, FavoritesBody, normalizeCommands, readCommandsSetting, readQuickPrompts, type CommandsSetting, type PromptKey, type Settings, type SettingsBody, type StatusDefault } from "@mojito/shared";
 import type { Db } from "./db";
 
 const STATUSES = ["Backlog", "Todo", "In Progress", "In Review"] as const;
@@ -6,7 +6,7 @@ const STATUSES = ["Backlog", "Todo", "In Progress", "In Review"] as const;
 export function defaultSettings(): Settings {
   const statusDefaults: Record<string, StatusDefault> = {};
   for (const s of STATUSES) statusDefaults[s] = { model: "opus", effort: "high" };
-  return { statusDefaults, prompts: { ...DEFAULT_PROMPTS }, favorites: [], commands: EMPTY_COMMANDS, resumeAfterReboot: true };
+  return { statusDefaults, prompts: { ...DEFAULT_PROMPTS }, favorites: [], quickPrompts: [], commands: EMPTY_COMMANDS, resumeAfterReboot: true };
 }
 
 const PROMPT_KEYS = Object.keys(DEFAULT_PROMPTS) as PromptKey[];
@@ -23,6 +23,9 @@ export class SettingsRepo {
 
   /** Same for a corrupt commands row. */
   private warnedCommands = false;
+
+  /** Same for a corrupt quick prompts row. */
+  private warnedQuickPrompts = false;
 
   constructor(private db: Db) {}
 
@@ -65,6 +68,14 @@ export class SettingsRepo {
         console.warn(`settings: stored commands: dropped what no longer validates (${why})`);
       });
     }
+    const storedQuickPrompts = this.read("quickPrompts");
+    if (storedQuickPrompts !== undefined) {
+      out.quickPrompts = readQuickPrompts(storedQuickPrompts, (why) => {
+        if (this.warnedQuickPrompts) return;
+        this.warnedQuickPrompts = true;
+        console.warn(`settings: stored quick prompts: dropped what is not valid (${why})`);
+      });
+    }
     const resumeAfterReboot = this.read("resumeAfterReboot");
     if (typeof resumeAfterReboot === "boolean") out.resumeAfterReboot = resumeAfterReboot;
     return out;
@@ -96,6 +107,7 @@ export class SettingsRepo {
       this.put("prompts", edited);
     }
     if (s.favorites) this.put("favorites", s.favorites);
+    if (s.quickPrompts) this.put("quickPrompts", s.quickPrompts);
     if (s.commands) this.put("commands", normalizeCommands(s.commands));
     if (s.resumeAfterReboot !== undefined) this.put("resumeAfterReboot", s.resumeAfterReboot);
   }

@@ -153,6 +153,45 @@ describe("/api/settings", () => {
     expect(settings.get().favorites).toEqual([]);
   });
 
+  it("answers no quick prompts on a fresh database", async () => {
+    const { req } = setup();
+    const body = (await (await req("/api/settings")).json()) as Record<string, any>;
+    expect(body.quickPrompts).toEqual([]);
+  });
+
+  it("stores quick prompts, trimmed, and leaves the other keys alone", async () => {
+    const { req, settings } = setup();
+    const favorites = [{ name: "Mojito", search: "project=mojito" }];
+    await req("/api/settings", { method: "PUT", json: { favorites } });
+    const res = await req("/api/settings", { method: "PUT", json: { quickPrompts: [" /impeccable audit ", "two\nlines"] } });
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as Record<string, any>).quickPrompts).toEqual(["/impeccable audit", "two\nlines"]);
+    expect(settings.get().favorites).toEqual(favorites);
+    await req("/api/settings", { method: "PUT", json: { favorites: [] } });
+    expect(settings.get().quickPrompts).toEqual(["/impeccable audit", "two\nlines"]);
+  });
+
+  it("refuses a repeated quick prompt and stores nothing", async () => {
+    const { req, settings } = setup();
+    const res = await req("/api/settings", { method: "PUT", json: { quickPrompts: ["a", " a"] } });
+    expect(res.status).toBe(400);
+    expect(settings.get().quickPrompts).toEqual([]);
+  });
+
+  it("drops a corrupt quick prompt alone, warning once", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { settings, db } = setup();
+      db.prepare("INSERT INTO settings (key, value) VALUES ('quickPrompts', ?)").run(JSON.stringify(["ok", 1]));
+      expect(settings.get().quickPrompts).toEqual(["ok"]);
+      expect(settings.get().quickPrompts).toEqual(["ok"]);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0][0])).toMatch(/quick prompts/);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it("reads a corrupt favourites row as none, warning once with the reason", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
