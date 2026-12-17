@@ -10,12 +10,13 @@ import { TopBar } from "@/components/TopBar";
 import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { AccessoryBar } from "@/components/terminal/AccessoryBar";
 import { AttachmentPreview } from "@/components/terminal/AttachmentPreview";
-import { Composer } from "@/components/terminal/Composer";
+import { Composer, type ComposerHandle } from "@/components/terminal/Composer";
 import { copyWithToast } from "@/components/terminal/copyWithToast";
 import { CopyBuffer } from "@/components/terminal/CopyBuffer";
 import { ImageViewer } from "@/components/terminal/ImageViewer";
 import { LinkMenu } from "@/components/terminal/LinkMenu";
 import { NotesSheet } from "@/components/terminal/NotesSheet";
+import { QuickPromptsMenu } from "@/components/terminal/QuickPromptsMenu";
 import { TerminalView } from "@/components/terminal/TerminalView";
 import { Button } from "@/components/ui/button";
 import {
@@ -141,6 +142,25 @@ export function TerminalPage() {
   const [panelState, setPanel] = useState<{ scope: string; kind: "compose" | "copy" } | null>(null);
   const panel = panelState?.scope === scope ? panelState.kind : null;
   const togglePanel = (kind: "compose" | "copy") => setPanel(panel === kind ? null : { scope, kind });
+  const composer = useRef<ComposerHandle>(null);
+  // The quick prompts (RIC-660), in the header or in the touch bar. A pick is inserted, never sent: into
+  // the composer's draft while it is open, else as a paste, with a space after it so pieces chain (what
+  // is already typed in claude cannot be read, so none before it).
+  const quickPrompts = (place: "header" | "bar") => (
+    <QuickPromptsMenu
+      place={place}
+      disabled={!term}
+      onPick={(text) => {
+        if (composer.current) composer.current.insert(text);
+        else term?.paste(`${text} `);
+      }}
+      onClosed={() => {
+        if (composer.current) composer.current.focus();
+        // On a touch screen focusing the terminal would raise the keyboard.
+        else if (window.matchMedia("(pointer: fine)").matches) term?.focus();
+      }}
+    />
+  );
   // An image path tapped in the output, or a file just attached, shown over the terminal. Keyed by
   // scope, as the panels.
   const [imageState, setImage] = useState<{ scope: string; source: string | File } | null>(null);
@@ -343,6 +363,8 @@ export function TerminalPage() {
                 )}
               </div>
               {stated && <StateBadge session={stated} className="shrink-0 max-lg:hidden" />}
+              {/* Claude only: they are prompts. Not on the ended terminal, which takes no input. */}
+              {!gone && session?.kind !== "shell" && quickPrompts("header")}
               {/* On the ended terminal too, which has no accessory bar: the notes outlive the session. */}
               {host.kind !== "loading" && (
                 <Button
@@ -475,12 +497,13 @@ export function TerminalPage() {
                 onClose={() => setPicked((s) => s && { ...s, open: false })}
                 onFocusTerminal={() => term?.focus()}
               />
-              {term && panel === "compose" && <Composer term={term} onClose={() => setPanel(null)} onAttach={attach} />}
+              {term && panel === "compose" && <Composer ref={composer} term={term} onClose={() => setPanel(null)} onAttach={attach} />}
               {term && panel === "copy" && <CopyBuffer term={term} onClose={() => setPanel(null)} />}
               <AccessoryBar
                 term={term}
                 keyboardOpen={band.open}
                 onCompose={() => togglePanel("compose")}
+                quickPrompts={session?.kind === "shell" ? null : quickPrompts("bar")}
                 onAttach={attach}
                 onCopy={() => togglePanel("copy")}
               />

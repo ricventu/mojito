@@ -24,7 +24,7 @@ app's state, left in place.
 
 - `packages/shared` — types (`SessionMeta`, `TaskRecord`, `TicketSummary`, `BoardTickets`,
   `Settings`, `ProjectRow`, `Favorite`), zod request bodies (`LaunchBody`, `ProjectBody`, `SettingsBody`,
-  `PromptsBody`, `FavoritesBody`, `StatusBody`, `PriorityBody`, `CommandsSettingBody`), `PRIORITIES`/`isPriority`, `MojitoEvent`, `MODELS`/`EFFORTS`, `DEFAULT_PROMPTS`,
+  `PromptsBody`, `FavoritesBody`, `QuickPromptsBody`, `StatusBody`, `PriorityBody`, `CommandsSettingBody`), `PRIORITIES`/`isPriority`, `MojitoEvent`, `MODELS`/`EFFORTS`, `DEFAULT_PROMPTS`,
   `SESSION_GONE_CODE` (4404), the git graph types (`GitGraphPage`, `GraphCommit`, `GraphRef`,
   `GraphHighlight`, `GraphBranch`, `CommitDetails`, `CommitFile`, `CommitDiff`, `BranchChanges`) and `isValidHash`/`isValidTicket`/`isValidBranchName`,
   `CommandResult`/`WorktreeCount`, the commands types (`Command`, `CommandsSetting`, `COMMAND_ICONS`,
@@ -99,6 +99,11 @@ app's state, left in place.
 - **Favourites** (RIC-502) are the `favorites` settings key: `{name, search}[]`, validated by
   shape only (≤ 50, name trimmed 1-60 and unique case-insensitively, `search` ≤ 2000) — the
   server never interprets `search`, the client's `parseFilters` does.
+- **Quick prompts** (RIC-660, spec `2026-12-17-quick-prompts-design.md`) are the `quickPrompts` settings
+  key: `string[]`, pieces of prompt and slash commands to insert into an **open** session (a command
+  starts a new one). A prompt is its text alone: trimmed, 1-4000 characters, no NUL, unique, at most 100
+  (`QuickPromptsBody`); read leniently, entry by entry (`readQuickPrompts`), as the commands are and for
+  the same reason. Ships empty; each node its own list, no sync.
 - **Live state** comes only from Claude Code hooks (`hookSettings.ts` → curl to
   `<selfOrigin>/api/hook` — the configured host, loopback only for a wildcard bind — with
   `x-mojito-token` and claude's hook JSON as body; `hookMap.ts`, `hooks.ts`). `ended` is
@@ -712,7 +717,8 @@ app's state, left in place.
   write (else the cache) at call time, and the PUTs run serially in one mutation scope; the
   queued variables are the optimistic state, so a refetch mid-queue can neither flash an older
   list nor be the next write's base. `settings.updated` does not invalidate while writes are
-  queued; the queue re-reads once it drains. Error → toast, no remembered rollback.
+  queued; the queue re-reads once it drains. Error → toast, no remembered rollback. The queue is
+  `hooks/useSettingsList.ts`, shared with the quick prompts (`useQuickPrompts`), as is `lib/listEdit.ts`.
 - **What every page shares** is `AppShell`, the layout route: the New ticket sheet (`useNewTicket`) and the
   New session sheet (`useNewSession`), one of each, opened from any page with its project (and host)
   preselected; the palette and shortcuts; the tab title; the announcer. It draws nothing around the page.
@@ -854,7 +860,9 @@ app's state, left in place.
   the node lacks the command, a "Sync in Settings" link (`/settings#commands`); notes (differs,
   another zone) under each.
 - Settings → Sessions (`SessionsCard`): the "Resume sessions after a reboot" switch, written at once, no Save.
-- Settings (`max-w-5xl`): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
+- Settings → Quick prompts (`QuickPromptsCard`, `lib/quickPrompts.ts`): each row a textarea that commits on
+  blur (Enter is a new line), ↑ ↓ and Delete, a field that adds one at the end.
+- Settings (`max-w-5xl`; `/settings#<section id>` scrolls to a card): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
   are `max-w-5xl` too (a dev server's path fits whole).
 - Settings → Projects: the Path field's Browse swaps the dialog's form for `FolderPicker` (same
@@ -929,7 +937,14 @@ app's state, left in place.
   joins back the rows claude word-wrapped at the pane width — tmux never sets xterm's wrap flag —
   and leaves its diff view as drawn).
   The bar's order is `lib/terminal/accessoryKeys.ts` (`ACCESSORY_SLOTS`), the human's order of use,
-  fixed — never learned from taps (RIC-644): Compose, →, Tab, Esc, ^C, ⇧⏎, ⏎, ↑, ↓, then ←, Copy, ⇧Tab, Attach.
+  fixed — never learned from taps (RIC-644): Compose, Quick prompts, →, Tab, Esc, ^C, ⇧⏎, ⏎, ↑, ↓, then ←, Copy, ⇧Tab, Attach.
+  Quick prompts (`QuickPromptsMenu`, RIC-660): a lightning button, in the header before Notes on a fine
+  pointer, in the bar on a coarse one; never in a shell nor on the ended terminal. A pick is **inserted,
+  never sent**, by the human's choice: `term.paste` of the text and a space (several lines stay one prompt,
+  and a pasted slash command runs like a typed one, verified on 2.1.352), or, with the composer open, into
+  its draft at the caret (`insertIntoDraft`). It opens on click, not on Radix's pointerdown: a swipe of the
+  bar that starts on it must scroll. Focus then goes to the composer, or to the terminal on a fine pointer
+  only. For a peer's session too, with this instance's list.
   Files (`lib/terminal/attachments.ts`): a paste with files and no text (capture phase on
   the holder, ahead of xterm), a drop, the accessory bar's picker (exact image types, so iOS
   hands HEIC over as JPEG), or a paste/drop on the composer's field (a phone's only Paste;

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { Fragment, useRef, type ReactNode } from "react";
 import type { Terminal } from "@xterm/xterm";
 import { Copy, Paperclip, SquarePen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,8 @@ interface Props {
   term: Terminal | null;
   /** Open the composer. */
   onCompose(): void;
+  /** The quick prompts button, drawn in its slot; null where there is none (a shell). */
+  quickPrompts: ReactNode;
   /** Open the buffer copy overlay. */
   onCopy(): void;
   /** Files picked for claude. */
@@ -19,8 +21,8 @@ interface Props {
 }
 
 /**
- * The touch key row under the terminal, in `ACCESSORY_SLOTS`' order: composer first (the one
- * slot that never needs a swipe — the row scrolls), the keys the human reaches for most, then
+ * The touch key row under the terminal, in `ACCESSORY_SLOTS`' order: composer first, then the
+ * quick prompts (the slots that never need a swipe — the row scrolls), the keys the human reaches for most, then
  * ←/→, copy, ⇧Tab and the file picker. Shown only on a coarse pointer; a desktop has a keyboard,
  * and pastes or drops its files on the terminal instead.
  *
@@ -28,7 +30,7 @@ interface Props {
  * reach the pty by the same socket path. It pays the bottom safe-area inset itself —
  * except with the keyboard up, where paying it would spend rows on nothing.
  */
-export function AccessoryBar({ term, onCompose, onCopy, onAttach, keyboardOpen }: Props) {
+export function AccessoryBar({ term, onCompose, quickPrompts, onCopy, onAttach, keyboardOpen }: Props) {
   const picker = useRef<HTMLInputElement>(null);
 
   const slot = (s: AccessorySlot) => {
@@ -48,6 +50,8 @@ export function AccessoryBar({ term, onCompose, onCopy, onAttach, keyboardOpen }
             <SquarePen size={16} aria-hidden="true" />
           </Button>
         );
+      case "prompts":
+        return <Fragment key="prompts">{quickPrompts}</Fragment>;
       case "copy":
         return (
           <Button
