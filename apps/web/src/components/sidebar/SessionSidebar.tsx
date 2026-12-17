@@ -57,7 +57,12 @@ export function SessionSidebar({ current, onHide }: Props) {
               <div className="flex flex-col gap-2">
                 {machines.map(({ machine, sessions: own }) => (
                   <div key={machine ?? ""}>
-                    {machine && !only && <h4 className="truncate px-2 pt-0.5 pb-0.5 text-xs text-muted-foreground">{machine}</h4>}
+                    {/* The line makes it a divider: bare grey text read as a ticket's title, out of place. */}
+                    {machine && !only && (
+                      <div className="flex items-center gap-2 px-2 pt-1 pb-1 after:h-px after:min-w-4 after:flex-1 after:bg-border">
+                        <h4 className="min-w-0 truncate text-xs font-medium text-muted-foreground">{machine}</h4>
+                      </div>
+                    )}
                     <ul className="flex flex-col gap-0.5">
                       {own.map((s) => (
                         <SidebarRow

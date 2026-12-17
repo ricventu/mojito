@@ -722,7 +722,8 @@ app's state, left in place.
 - **Session sidebar** (`components/sidebar`, `hooks/useSidebar.ts`): **only on the terminal page**, from
   1024px, a fixed 18rem column — elsewhere it repeated Home's list. Every live session by project
   (`sessionGroups` of `liveEverywhere`: a project named once whichever machine runs it, General last), in it
-  by machine (beside the project's name when it is the only one, else a small heading over its sessions), newest
+  by machine (beside the project's name when it is the only one, else a small heading over its sessions, a
+  line running on from it: bare, it read as a ticket's title), newest
   first, only immutable keys, so rows never jump when a state changes: dot, name (a ticket: id, its title
   under it) in full, never cut. Working and Your turn are the dot alone
   (`dotSaysState`); Needs you, Starting and
