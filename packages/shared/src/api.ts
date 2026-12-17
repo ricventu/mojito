@@ -3,6 +3,7 @@ import { EFFORTS, MODELS } from "./models";
 import { CommandsSettingBody } from "./commandSchemas";
 import { PromptsBody } from "./prompts";
 import { QUICK_PROMPT_MAX, QUICK_PROMPTS_MAX } from "./quickPrompts";
+import { TOUCH_KEY_IDS } from "./touchKeys";
 
 export const LaunchTicketBody = z.object({
   kind: z.literal("ticket"),
@@ -68,6 +69,13 @@ export const QuickPromptsBody = z
   .max(QUICK_PROMPTS_MAX)
   .refine((list) => new Set(list).size === list.length, "duplicate quick prompt");
 
+/** The touch keys' order (RIC-659): every key once. A reset sends the shipped order. */
+export const TouchKeysBody = z.object({
+  order: z
+    .array(z.enum(TOUCH_KEY_IDS))
+    .refine((order) => order.length === TOUCH_KEY_IDS.length && new Set(order).size === order.length, "order must list every key once"),
+});
+
 /** A partial update: each key sent replaces that part of the settings, a key left out keeps it. */
 export const SettingsBody = z.object({
   statusDefaults: z.record(z.string(), z.object({ model: z.enum(MODELS), effort: z.enum(EFFORTS) })).optional(),
@@ -76,6 +84,8 @@ export const SettingsBody = z.object({
   quickPrompts: QuickPromptsBody.optional(),
   commands: CommandsSettingBody.optional(),
   resumeAfterReboot: z.boolean().optional(),
+  /** Stamped by the server, which keeps it only when the order changed. */
+  touchKeys: TouchKeysBody.optional(),
 });
 export type SettingsBody = z.infer<typeof SettingsBody>;
 

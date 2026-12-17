@@ -1,6 +1,7 @@
 import type { Effort, Model } from "./models";
 import type { CommandsSetting } from "./commands";
 import type { Prompts } from "./prompts";
+import type { TouchKeys } from "./touchKeys";
 
 export type SessionState = "starting" | "running" | "needs-input" | "idle" | "ended";
 export type SessionKind = "ticket" | "claude" | "shell";
@@ -27,6 +28,8 @@ export interface Settings {
   quickPrompts: string[];
   /** After a reboot of this machine its live claude sessions are resumed (the server's `rebootResume.ts`). */
   resumeAfterReboot: boolean;
+  /** The touch key row's order (RIC-659), synced between nodes; null: never edited, the shipped order. */
+  touchKeys: TouchKeys | null;
 }
 
 export interface ProjectRow {
