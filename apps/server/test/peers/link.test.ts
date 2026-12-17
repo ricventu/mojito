@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocketServer } from "ws";
-import type { BoardTickets, EventSocket, MojitoEvent, PeerSnapshot, ProjectRow, SessionMeta } from "@mojito/shared";
+import { TOUCH_KEY_IDS, type BoardTickets, type EventSocket, type MojitoEvent, type PeerSnapshot, type ProjectRow, type SessionMeta, type Settings, type TouchKeys } from "@mojito/shared";
 import type { SessionsRepo } from "../../src/db/sessions";
 import { EventBus } from "../../src/events/bus";
 import { PeerLink } from "../../src/peers/link";
@@ -93,6 +93,18 @@ function fakeSockets() {
   };
 }
 
+/** This node's touch keys order, as the link sees the settings. */
+function fakeSettings(touchKeys: TouchKeys | null) {
+  const stored = { touchKeys };
+  return {
+    stored,
+    get: () => ({ touchKeys: stored.touchKeys }) as Settings,
+    setTouchKeys: vi.fn((tk: TouchKeys) => {
+      stored.touchKeys = tk;
+    }),
+  };
+}
+
 /** Collects scheduled retries instead of waiting for them. */
 function fakeClock() {
   const pending: { fn: () => void; ms: number; cancelled: boolean }[] = [];
@@ -109,7 +121,7 @@ function fakeClock() {
   return { pending, schedule, runAll };
 }
 
-function setup(over: { token?: string; readTimeoutMs?: number } = {}) {
+function setup(over: { token?: string; readTimeoutMs?: number; settings?: ReturnType<typeof fakeSettings> } = {}) {
   const bus = new EventBus();
   const updates: PeerSnapshot[] = [];
   bus.subscribe((e) => {
@@ -126,6 +138,7 @@ function setup(over: { token?: string; readTimeoutMs?: number } = {}) {
     connect: ws.connect,
     schedule: clock.schedule,
     readTimeoutMs: over.readTimeoutMs,
+    settings: over.settings,
   });
   return { bus, updates, peer, ws, clock, link };
 }
@@ -406,5 +419,82 @@ describe("PeerLink over a real socket", () => {
       wss.close();
       await new Promise((r) => server.close(r));
     }
+  });
+});
+
+describe("PeerLink touch keys sync (RIC-659)", () => {
+  const mine: TouchKeys = { order: [...TOUCH_KEY_IDS], editedAt: "2026-12-17T10:00:00.000Z" };
+  const theirs: TouchKeys = { order: [...TOUCH_KEY_IDS].reverse(), editedAt: "2026-12-17T10:01:00.000Z" };
+  const announced = (s: ReturnType<typeof setup>) => {
+    const seen: MojitoEvent[] = [];
+    s.bus.subscribe((e) => {
+      if (e.type === "settings.updated") seen.push(e);
+    });
+    return seen;
+  };
+
+  it("adopts a newer order on open, announcing it", async () => {
+    const settings = fakeSettings(mine);
+    const s = setup({ settings });
+    s.peer.answers["/api/settings"] = () => json({ touchKeys: theirs });
+    const seen = announced(s);
+    await connected(s);
+    await vi.waitFor(() => expect(settings.stored.touchKeys).toEqual(theirs));
+    expect(seen).toEqual([{ type: "settings.updated" }]);
+  });
+
+  it("adopts a peer's order when this node never edited one", async () => {
+    const settings = fakeSettings(null);
+    const s = setup({ settings });
+    s.peer.answers["/api/settings"] = () => json({ touchKeys: theirs });
+    await connected(s);
+    await vi.waitFor(() => expect(settings.stored.touchKeys).toEqual(theirs));
+  });
+
+  it("keeps its own order when the peer's is older or of the same date", async () => {
+    for (const answer of [{ ...theirs, editedAt: "2026-12-17T09:00:00.000Z" }, { ...theirs, editedAt: mine.editedAt }]) {
+      const settings = fakeSettings(mine);
+      const s = setup({ settings });
+      s.peer.answers["/api/settings"] = () => json({ touchKeys: answer });
+      const seen = announced(s);
+      await connected(s);
+      await vi.waitFor(() => expect(s.peer.calls("/api/settings")).toHaveLength(1));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(settings.setTouchKeys).not.toHaveBeenCalled();
+      expect(seen).toEqual([]);
+    }
+  });
+
+  it("re-reads the peer's settings on its settings.updated", async () => {
+    const settings = fakeSettings(mine);
+    const s = setup({ settings });
+    s.peer.answers["/api/settings"] = () => json({ touchKeys: null });
+    await connected(s);
+    await vi.waitFor(() => expect(s.peer.calls("/api/settings")).toHaveLength(1));
+    s.peer.answers["/api/settings"] = () => json({ touchKeys: theirs });
+    s.ws.deliver({ type: "settings.updated" });
+    await vi.waitFor(() => expect(settings.stored.touchKeys).toEqual(theirs));
+  });
+
+  it("a peer without touch keys, or failing its settings, changes nothing and stays online", async () => {
+    for (const answer of [() => json({}), () => json({ error: "boom" }, 500)]) {
+      const settings = fakeSettings(mine);
+      const s = setup({ settings });
+      s.peer.answers["/api/settings"] = answer;
+      await connected(s);
+      await vi.waitFor(() => expect(s.peer.calls("/api/settings")).toHaveLength(1));
+      await new Promise((r) => setTimeout(r, 0));
+      expect(settings.setTouchKeys).not.toHaveBeenCalled();
+      expect(s.link.snapshot().online).toBe(true);
+      expect(s.clock.pending).toEqual([]);
+    }
+  });
+
+  it("reads no settings without a settings dep", async () => {
+    const s = setup();
+    await connected(s);
+    s.ws.deliver({ type: "settings.updated" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.peer.calls("/api/settings")).toEqual([]);
   });
 });

@@ -1,5 +1,7 @@
 import {
+  newerTouchKeys,
   openEventStream,
+  readTouchKeys,
   retryDelay,
   type BoardTickets,
   type EventSocket,
@@ -11,6 +13,7 @@ import {
 } from "@mojito/shared";
 import WebSocket from "ws";
 import type { PeerConfig } from "../config";
+import type { SettingsRepo } from "../db/settings";
 import type { EventBus } from "../events/bus";
 
 export interface PeerLinkDeps {
@@ -24,6 +27,11 @@ export interface PeerLinkDeps {
   schedule?: ScheduleTimer;
   /** Each read's limit. Default 10 s. */
   readTimeoutMs?: number;
+  /**
+   * This node's settings, for the one part synced between nodes: the touch keys' order (RIC-659).
+   * Absent, the peer's settings are never read.
+   */
+  settings?: Pick<SettingsRepo, "get" | "setTouchKeys">;
 }
 
 const READ_TIMEOUT_MS = 10_000;
@@ -203,6 +211,28 @@ export class PeerLink {
       this.emit();
     } catch (err) {
       this.failed(err, generation);
+      return;
+    }
+    void this.syncTouchKeys();
+  }
+
+  /**
+   * Takes the peer's touch keys order when it is newer than this node's, and announces it here: the
+   * web re-reads its settings, and every other peer link reading this node takes it on in turn.
+   * Best effort, apart from the snapshot's reads: an older peer has no order, and a failure must not
+   * take the peer offline. Equal dates adopt nothing, so two nodes never answer each other forever.
+   */
+  private async syncTouchKeys(): Promise<void> {
+    const settings = this.deps.settings;
+    if (!settings) return;
+    try {
+      const answer = await this.read<{ touchKeys?: unknown }>("/api/settings");
+      const newer = newerTouchKeys(settings.get().touchKeys, readTouchKeys(answer.touchKeys));
+      if (newer === null) return;
+      settings.setTouchKeys(newer);
+      this.deps.bus.emit({ type: "settings.updated" });
+    } catch {
+      // The next open or settings.updated tries again.
     }
   }
 
@@ -278,6 +308,9 @@ export class PeerLink {
         break;
       case "projects.changed":
         void this.reread("projects");
+        break;
+      case "settings.updated":
+        void this.syncTouchKeys();
         break;
     }
   }
