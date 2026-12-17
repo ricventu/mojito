@@ -34,7 +34,9 @@ function SlotFace({ slot }: { slot: AccessorySlot }) {
  */
 export function TouchKeysCard() {
   const settings = useSettings();
-  const { order, ready, save } = useTouchKeys();
+  const touchKeys = useTouchKeys();
+  const { ready, save } = touchKeys;
+  const order = touchKeys.order ?? TOUCH_KEY_IDS;
   const [picked, setPicked] = useState<TouchKeyId | null>(null);
   const [armedAt, setArmedAt] = useState<number | null>(null);
 

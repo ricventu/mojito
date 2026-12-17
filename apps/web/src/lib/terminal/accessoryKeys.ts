@@ -1,4 +1,4 @@
-import type { TouchKeyId } from "@mojito/shared";
+import { TOUCH_KEY_IDS, type TouchKeyId, type TouchKeys } from "@mojito/shared";
 
 /**
  * The touch bar's slots in their shipped order: the composer, the quick prompts, →, Tab, Esc, ^C, ⇧⏎,
@@ -34,6 +34,17 @@ export const ACCESSORY_SLOTS: readonly AccessorySlot[] = [
   key("shift-tab", "⇧Tab", "\x1b[Z"),
   { id: "attach", kind: "attach" },
 ];
+
+/**
+ * The order to draw: the newest queued write's, else the stored one, else the shipped one — but none
+ * until the settings have answered, since a bar drawn in the shipped order and then reordered can put
+ * ^C where the thumb expects ⏎. Settings that cannot be read fall back to the shipped order.
+ */
+export function orderInForce(s: { queued: readonly TouchKeyId[][]; loaded: boolean; failed: boolean; stored: TouchKeys | null }): readonly TouchKeyId[] | null {
+  if (s.queued.length > 0) return s.queued[s.queued.length - 1];
+  if (s.loaded) return s.stored?.order ?? TOUCH_KEY_IDS;
+  return s.failed ? TOUCH_KEY_IDS : null;
+}
 
 /** The slots in a stored order, which `readTouchKeys` always answers complete. */
 export function slotsInOrder(order: readonly TouchKeyId[]): AccessorySlot[] {

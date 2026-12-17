@@ -6,10 +6,10 @@ import { entryScript, hasNewBuild } from "@/lib/appUpdate";
 import { openEventStream, type EventSocket } from "@/lib/eventStream";
 import { removeById, upsertById } from "@/lib/eventCache";
 import { replacePeer } from "@/lib/peers";
-import { commandKeys, commandsMutationKey, favoritesMutationKey, noteKeys, qk, quickPromptsMutationKey, scheduleKeys } from "@/lib/queryKeys";
+import { commandKeys, commandsMutationKey, favoritesMutationKey, noteKeys, qk, quickPromptsMutationKey, scheduleKeys, touchKeysMutationKey } from "@/lib/queryKeys";
 import { getToken, subscribeToken } from "@/lib/token";
 
-function applyEvent(qc: QueryClient, e: MojitoEvent) {
+export function applyEvent(qc: QueryClient, e: MojitoEvent) {
   switch (e.type) {
     case "session.updated":
       qc.setQueryData<SessionMeta[]>(qk.sessions, (list) => upsertById(list, e.session));
@@ -23,11 +23,11 @@ function applyEvent(qc: QueryClient, e: MojitoEvent) {
       );
       break;
     case "settings.updated":
-      // While favourites, quick prompts or commands writes are queued, each one's own echo would refetch a
+      // While favourites, quick prompts, touch keys or commands writes are queued, each one's own echo would refetch a
       // list the next write already supersedes; each queue re-reads the settings once it drains.
       // This node's commands list goes with them, so its sync chips follow another device's edit
       // or a peer's sync into this node.
-      if ([favoritesMutationKey, quickPromptsMutationKey, commandsMutationKey].every((mutationKey) => qc.isMutating({ mutationKey }) === 0)) {
+      if ([favoritesMutationKey, quickPromptsMutationKey, touchKeysMutationKey, commandsMutationKey].every((mutationKey) => qc.isMutating({ mutationKey }) === 0)) {
         void qc.invalidateQueries({ queryKey: qk.settings });
         void qc.invalidateQueries({ queryKey: commandKeys.list(null) });
       }

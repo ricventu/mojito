@@ -3,7 +3,7 @@ import type { Terminal } from "@xterm/xterm";
 import { Copy, Paperclip, SquarePen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTouchKeys } from "@/hooks/useTouchKeys";
-import { slotsInOrder, type AccessorySlot } from "@/lib/terminal/accessoryKeys";
+import { ACCESSORY_SLOTS, slotsInOrder, type AccessorySlot } from "@/lib/terminal/accessoryKeys";
 import { ATTACHMENT_ACCEPT } from "@/lib/terminal/attachments";
 import { cn } from "@/lib/utils";
 
@@ -107,7 +107,14 @@ export function AccessoryBar({ term, onCompose, quickPrompts, onCopy, onAttach, 
         keyboardOpen ? "pb-2" : "pb-[calc(0.5rem+var(--sab))]",
       )}
     >
-      {slotsInOrder(order).map(slot)}
+      {order ? (
+        slotsInOrder(order).map(slot)
+      ) : (
+        // Until the order is known the row keeps its height (no pty re-fit) but shows no key to tap.
+        <div aria-hidden="true" className="invisible flex gap-1.5">
+          {ACCESSORY_SLOTS.map(slot)}
+        </div>
+      )}
       <input
         ref={picker}
         type="file"

@@ -336,6 +336,14 @@ describe("/api/settings", () => {
       expect(settings.get().touchKeys).toEqual({ order: [...TOUCH_KEY_IDS], editedAt: "2026-12-17T10:01:00.000Z" });
     });
 
+    it("dates an edit after any order this node already holds, whatever its clock says", async () => {
+      const { req, settings } = setup({ now: () => Date.parse(AT) });
+      // Adopted from a peer whose clock runs two minutes ahead.
+      settings.setTouchKeys({ order: reversed, editedAt: "2026-12-17T10:02:00.000Z" });
+      await put(req, TOUCH_KEY_IDS);
+      expect(settings.get().touchKeys).toEqual({ order: [...TOUCH_KEY_IDS], editedAt: "2026-12-17T10:02:00.001Z" });
+    });
+
     it("refuses an order missing a key and stores nothing", async () => {
       const { req, settings } = setup();
       expect((await put(req, TOUCH_KEY_IDS.slice(1))).status).toBe(400);
