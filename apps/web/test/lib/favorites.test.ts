@@ -3,11 +3,8 @@ import type { Favorite } from "@mojito/shared";
 import {
   activeFavorite,
   addFavorite,
-  currentFavorites,
   favoriteIndex,
   favoriteName,
-  moveFavorite,
-  removeFavorite,
   renameFavorite,
   renameRefusal,
   uniqueName,
@@ -80,37 +77,6 @@ describe("renameFavorite", () => {
   });
 });
 
-describe("moveFavorite", () => {
-  it("swaps up and down", () => {
-    const list = [A, M, C];
-    expect(moveFavorite(list, 1, -1)).toEqual([M, A, C]);
-    expect(moveFavorite(list, 1, 1)).toEqual([A, C, M]);
-    expect(list).toEqual([A, M, C]);
-  });
-
-  it("the first up and the last down change nothing", () => {
-    expect(moveFavorite([A, M, C], 0, -1)).toEqual([A, M, C]);
-    expect(moveFavorite([A, M, C], 2, 1)).toEqual([A, M, C]);
-  });
-
-  it("an out-of-range index changes nothing", () => {
-    expect(moveFavorite([A, M], 5, -1)).toEqual([A, M]);
-  });
-});
-
-describe("removeFavorite", () => {
-  it("removes by index without mutating", () => {
-    const list = [A, M, C];
-    expect(removeFavorite(list, 1)).toEqual([A, C]);
-    expect(list).toEqual([A, M, C]);
-  });
-
-  it("an out-of-range index changes nothing", () => {
-    expect(removeFavorite([A], 3)).toEqual([A]);
-    expect(removeFavorite([A], -1)).toEqual([A]);
-  });
-});
-
 describe("activeFavorite", () => {
   it("finds the favourite with an equal search", () => {
     expect(activeFavorite([A, M, C], "project=mojito")).toBe(1);
@@ -129,23 +95,6 @@ describe("activeFavorite", () => {
   it("is -1 for no match and for the bare board", () => {
     expect(activeFavorite([A, M], "q=nope")).toBe(-1);
     expect(activeFavorite([{ name: "Empty", search: "" }], "")).toBe(-1);
-  });
-});
-
-describe("currentFavorites", () => {
-  it("is the cached list when no write is queued", () => {
-    const cached = [A, M];
-    expect(currentFavorites(cached, [])).toBe(cached);
-  });
-
-  it("is the newest queued write, whatever a refetch put in the cache meanwhile", () => {
-    const first = [M, A];
-    const second = [M, A, C];
-    expect(currentFavorites([A, M], [first, second])).toBe(second);
-  });
-
-  it("is undefined while settings have never loaded", () => {
-    expect(currentFavorites(undefined, [])).toBeUndefined();
   });
 });
 

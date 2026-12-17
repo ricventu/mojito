@@ -18,6 +18,9 @@ export const gitSyncKey = (project: string) => ["git-sync", project] as const;
 /** Every favourites write, queued in one mutation scope so the PUTs run one at a time. */
 export const favoritesMutationKey = ["favorites"] as const;
 
+/** Every quick prompts write, queued the same way. */
+export const quickPromptsMutationKey = ["quick-prompts"] as const;
+
 /** Every commands write (Settings → Commands), queued the same way. */
 export const commandsMutationKey = ["commands"] as const;
 

@@ -6,7 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { useFavorites, type Favorites } from "@/hooks/useFavorites";
 import { useSettings } from "@/hooks/useSettings";
-import { moveFavorite, removeFavorite, renameFavorite, renameRefusal } from "@/lib/favorites";
+import { renameFavorite, renameRefusal } from "@/lib/favorites";
+import { moveItem, removeItem } from "@/lib/listEdit";
 
 interface RowProps {
   favorites: Favorite[];
@@ -70,7 +71,7 @@ function Row({ favorites, index, save }: RowProps) {
         className="mt-0.5"
         aria-label={`Move ${name} up`}
         disabled={index === 0}
-        onClick={() => void save((current) => moveFavorite(current, index, -1))}
+        onClick={() => void save((current) => moveItem(current, index, -1))}
       >
         <ArrowUp size={14} />
       </Button>
@@ -80,7 +81,7 @@ function Row({ favorites, index, save }: RowProps) {
         className="mt-0.5"
         aria-label={`Move ${name} down`}
         disabled={index === favorites.length - 1}
-        onClick={() => void save((current) => moveFavorite(current, index, 1))}
+        onClick={() => void save((current) => moveItem(current, index, 1))}
       >
         <ArrowDown size={14} />
       </Button>
@@ -89,7 +90,7 @@ function Row({ favorites, index, save }: RowProps) {
         size="icon-sm"
         className="mt-0.5"
         aria-label={`Delete ${name}`}
-        onClick={() => void save((current) => removeFavorite(current, index))}
+        onClick={() => void save((current) => removeItem(current, index))}
       >
         <Trash2 size={14} />
       </Button>

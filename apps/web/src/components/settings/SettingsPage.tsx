@@ -8,6 +8,7 @@ import { DefaultsCard } from "./DefaultsCard";
 import { FavoritesCard } from "./FavoritesCard";
 import { ProjectsCard } from "./ProjectsCard";
 import { PromptsCard } from "./PromptsCard";
+import { QuickPromptsCard } from "./QuickPromptsCard";
 import { SessionsCard } from "./SessionsCard";
 import { ThemeCard } from "./ThemeCard";
 
@@ -15,6 +16,7 @@ import { ThemeCard } from "./ThemeCard";
 const SECTIONS = [
   { id: "projects", label: "Projects", card: <ProjectsCard /> },
   { id: "commands", label: "Commands", card: <CommandsCard /> },
+  { id: "quick-prompts", label: "Quick prompts", card: <QuickPromptsCard /> },
   { id: "favourites", label: "Favourites", card: <FavoritesCard /> },
   { id: "defaults", label: "Defaults per status", card: <DefaultsCard /> },
   { id: "prompts", label: "Prompts", card: <PromptsCard /> },
@@ -23,25 +25,27 @@ const SECTIONS = [
 ] as const;
 
 /**
- * `#commands` (the board's "Manage commands") scrolls to the Commands card once, after the cards
- * above it have loaded: scrolled earlier, the Projects list landing would push it down again.
+ * A section's hash (`#commands`, from "Manage commands"; `#quick-prompts`, from a session's menu)
+ * scrolls to its card once, after the cards above it have loaded: scrolled earlier, the Projects list
+ * landing would push it down again.
  */
-function useScrollToCommands() {
+function useScrollToSection() {
   const { hash } = useLocation();
   const projects = useProjects();
   const settings = useSettings();
   const loaded = projects.data !== undefined && settings.data !== undefined;
   const done = useRef(false);
   useEffect(() => {
-    if (hash !== "#commands" || !loaded || done.current) return;
+    const section = SECTIONS.find((s) => `#${s.id}` === hash);
+    if (!section || !loaded || done.current) return;
     done.current = true;
-    document.getElementById("commands")?.scrollIntoView({ block: "start" });
+    document.getElementById(section.id)?.scrollIntoView({ block: "start" });
   }, [hash, loaded]);
 }
 
-/** `/settings`: projects, commands, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
+/** `/settings`: projects, commands, quick prompts, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
 export function SettingsPage() {
-  useScrollToCommands();
+  useScrollToSection();
   return (
     <div className="min-h-dvh">
       <TopBar current="settings" />

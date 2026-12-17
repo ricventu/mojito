@@ -97,19 +97,6 @@ export function renameFavorite(list: Favorite[], index: number, name: string): F
   return list.map((f, i) => (i === index ? { ...f, name: name.trim() } : f));
 }
 
-/** Swaps the entry with its neighbour; at either end, or out of range, nothing moves. */
-export function moveFavorite(list: Favorite[], index: number, delta: -1 | 1): Favorite[] {
-  const to = index + delta;
-  if (index < 0 || index >= list.length || to < 0 || to >= list.length) return list;
-  const next = [...list];
-  [next[index], next[to]] = [next[to], next[index]];
-  return next;
-}
-
-export function removeFavorite(list: Favorite[], index: number): Favorite[] {
-  return list.filter((_, i) => i !== index);
-}
-
 /**
  * Index of the favourite whose search is `search` (a `canonicalSearch`); `-1` for none. The
  * stored one is re-canonicalised, so one saved in another order still matches. The bare
@@ -118,14 +105,4 @@ export function removeFavorite(list: Favorite[], index: number): Favorite[] {
 export function activeFavorite(list: Favorite[], search: string): number {
   if (search === "") return -1;
   return list.findIndex((f) => canonicalSearch(parseFilters(new URLSearchParams(f.search))) === search);
-}
-
-/**
- * The list to show and to compute the next write from: the newest queued write (its PUT may
- * not have landed yet), else the cached settings. A refetch landing mid-queue therefore
- * never shows an older list or becomes the base of the next write. `undefined` while
- * settings have never loaded: a write then would replace the server's list with a guess.
- */
-export function currentFavorites(cached: Favorite[] | undefined, queued: Favorite[][]): Favorite[] | undefined {
-  return queued.length > 0 ? queued[queued.length - 1] : cached;
 }
