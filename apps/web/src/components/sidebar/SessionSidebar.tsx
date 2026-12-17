@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button";
 import { usePeers } from "@/hooks/usePeers";
 import { useSessions } from "@/hooks/useSessions";
 import { useTickets } from "@/hooks/useTickets";
-import { byProject, looseKey } from "@/lib/board";
-import { liveEverywhere, machineName, ticketTitle } from "@/lib/homeSessions";
+import { looseKey } from "@/lib/board";
+import { liveEverywhere, sessionGroups, ticketTitle } from "@/lib/homeSessions";
 import { isCurrent, type CurrentSession } from "@/lib/sidebar";
 import { SidebarRow } from "./SidebarRow";
 
@@ -17,15 +17,19 @@ interface Props {
 
 /**
  * The other live sessions beside the open one: a fixed column on the left under the top bar, only on
- * the terminal page (`TerminalPage`) and only where there is room. By project, each named once whichever
- * machine runs it; within one, newest first, so no row moves when a session changes state.
+ * the terminal page (`TerminalPage`) and only where there is room. By project, then by the machine that
+ * runs them, each named once: on the project's line when it is the only one, else over its sessions.
+ * Newest first in each, so no row moves when a session changes state.
  */
 export function SessionSidebar({ current, onHide }: Props) {
   const sessions = useSessions().data;
   const tickets = useTickets().data?.tickets ?? [];
   const answer = usePeers().data;
   const peers = useMemo(() => answer?.peers ?? [], [answer]);
-  const groups = useMemo(() => byProject(liveEverywhere(sessions ?? [], peers)), [sessions, peers]);
+  const groups = useMemo(
+    () => sessionGroups(liveEverywhere(sessions ?? [], peers), answer?.self ?? "", peers),
+    [sessions, peers, answer],
+  );
 
   return (
     // `data-sidebar-docked` sets `--dock-width` (index.css), which must stay equal to `w-72`.
@@ -41,22 +45,35 @@ export function SessionSidebar({ current, onHide }: Props) {
         </Button>
       </div>
       <nav aria-label="Live sessions" className="min-h-0 flex-1 divide-y overflow-y-auto px-2">
-        {groups.map((group) => (
-          <section key={group.project ?? ""} aria-label={group.project ?? "General"} className="py-3">
-            <h3 className="truncate px-2 pb-1 text-sm font-semibold">{group.project ?? "General"}</h3>
-            <ul className="flex flex-col gap-0.5">
-              {group.sessions.map((s) => (
-                <SidebarRow
-                  key={looseKey(s)}
-                  session={s}
-                  title={ticketTitle(s, tickets, peers)}
-                  machine={machineName(s, answer?.self ?? "", peers)}
-                  current={isCurrent(current, s.host ?? null, s.id)}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
+        {groups.map(({ project, machines }) => {
+          const only = machines.length === 1 ? machines[0]!.machine : null;
+          return (
+            <section key={project ?? ""} aria-label={project ?? "General"} className="py-3">
+              {/* Short of room, the machine goes under the project: neither is cut for the other. */}
+              <div className="flex flex-wrap items-baseline gap-x-2 px-2 pb-1">
+                <h3 className="max-w-full truncate text-sm font-semibold">{project ?? "General"}</h3>
+                {only && <span className="max-w-full truncate text-xs text-muted-foreground">{only}</span>}
+              </div>
+              <div className="flex flex-col gap-2">
+                {machines.map(({ machine, sessions: own }) => (
+                  <div key={machine ?? ""}>
+                    {machine && !only && <h4 className="truncate px-2 pt-0.5 pb-0.5 text-xs text-muted-foreground">{machine}</h4>}
+                    <ul className="flex flex-col gap-0.5">
+                      {own.map((s) => (
+                        <SidebarRow
+                          key={looseKey(s)}
+                          session={s}
+                          title={ticketTitle(s, tickets, peers)}
+                          current={isCurrent(current, s.host ?? null, s.id)}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </section>
+          );
+        })}
       </nav>
     </aside>
   );

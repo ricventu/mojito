@@ -1,5 +1,4 @@
 import { Link } from "react-router";
-import { MachineName } from "@/components/MachineName";
 import { StateBadge } from "@/components/StateBadge";
 import type { BoardSession } from "@/lib/board";
 import { sessionHref } from "@/lib/host";
@@ -11,8 +10,6 @@ interface Props {
   session: BoardSession;
   /** A ticket session's ticket title; "" for any other. */
   title: string;
-  /** Where it runs; null with one machine. */
-  machine: string | null;
   current: boolean;
 }
 
@@ -28,7 +25,7 @@ const CURRENT_ROW =
  * One live session, a link to its terminal. It replaces the history entry: however many sessions
  * one goes through, Back is still where one came from.
  */
-export function SidebarRow({ session, title, machine, current }: Props) {
+export function SidebarRow({ session, title, current }: Props) {
   const isTicket = session.kind === "ticket" && session.ticket !== null;
   const quiet = dotSaysState(session);
   return (
@@ -48,13 +45,7 @@ export function SidebarRow({ session, title, machine, current }: Props) {
           {title && <span className="text-xs break-words text-muted-foreground">{title}</span>}
           {quiet && <span className="sr-only">{stateLook(session).word}</span>}
           {/* The word sits here, not beside the name: a state must not re-wrap the name. */}
-          {(machine || !quiet) && (
-            <span className="mt-0.5 flex min-w-0 items-center gap-2">
-              {machine && <MachineName name={machine} className="flex-1" />}
-              {/* The pill's padding is taken back, so the row keeps its height. */}
-              {!quiet && <StateBadge session={session} className="-my-0.5 shrink-0" />}
-            </span>
-          )}
+          {!quiet && <StateBadge session={session} className="mt-0.5 self-start" />}
         </span>
       </Link>
     </li>

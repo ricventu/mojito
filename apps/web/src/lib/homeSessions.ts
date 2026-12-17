@@ -3,16 +3,17 @@ import { byProject, startedLabel, type BoardSession } from "@/lib/board";
 
 /**
  * Every live session, this instance's and each online peer's (with its `host`): Home's list and
- * the terminal's sidebar. A project's together, in board order with General last, then newest
- * first: nothing that changes while a session lives, so no row moves when one changes state. A peer's ended ones never show: their rows are the peer's own.
+ * the terminal's sidebar. A project's together, in board order with General last, in it each
+ * machine's (this one first, then the peers as listed), then newest first: nothing that changes while a session lives, so no row moves when one changes state. A peer's ended ones never show: their rows are the peer's own.
  */
 export function liveEverywhere(local: SessionMeta[], peers: PeerSnapshot[]): BoardSession[] {
-  const all: BoardSession[] = [
-    ...local,
-    ...peers.filter((p) => p.online).flatMap((p) => p.sessions.map((s) => ({ ...s, host: p.name }))),
+  const live = (sessions: BoardSession[]) =>
+    sessions.filter((s) => s.state !== "ended").sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
+  const all = [
+    ...live(local),
+    ...peers.filter((p) => p.online).flatMap((p) => live(p.sessions.map((s) => ({ ...s, host: p.name })))),
   ];
-  const live = all.filter((s) => s.state !== "ended").sort((a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id));
-  return byProject(live).flatMap((g) => g.sessions);
+  return byProject(all).flatMap((g) => g.sessions);
 }
 
 /**
@@ -63,9 +64,29 @@ export function ticketTitle(s: BoardSession, tickets: Pick<TicketSummary, "ident
   );
 }
 
-/** The machine a session runs on (`self` is this one's name), named once there is more than one; null otherwise. */
-export function machineName(s: BoardSession, self: string, peers: PeerSnapshot[]): string | null {
-  return peers.length > 0 ? (s.host ?? self) : null;
+export interface MachineGroup {
+  /** Its name, this one's too; null while there is only one machine. */
+  machine: string | null;
+  sessions: BoardSession[];
+}
+
+/**
+ * Live sessions (`liveEverywhere`) under their project and, in it, under the machine they run on: a
+ * machine is named once over its sessions, not on every row. `self` is this instance's name.
+ */
+export function sessionGroups(
+  sessions: BoardSession[],
+  self: string,
+  peers: PeerSnapshot[],
+): { project: string | null; machines: MachineGroup[] }[] {
+  return byProject(sessions).map(({ project, sessions: own }) => {
+    const machines = new Map<string | null, BoardSession[]>();
+    for (const s of own) {
+      const machine = peers.length > 0 ? (s.host ?? self) : null;
+      machines.set(machine, [...(machines.get(machine) ?? []), s]);
+    }
+    return { project, machines: [...machines].map(([machine, list]) => ({ machine, sessions: list })) };
+  });
 }
 
 /** Which machines are missing from the list; null when none is. */

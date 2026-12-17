@@ -54,7 +54,7 @@ describe("the terminal's sidebar", () => {
     );
     expect(byProject(rows).map((g) => [g.project, g.sessions.map((s) => s.id)])).toEqual([
       ["Alpha", ["d"]],
-      ["Beta", ["c", "a"]],
+      ["Beta", ["a", "c"]],
       [null, ["b"]],
     ]);
   });

@@ -529,11 +529,13 @@ app's state, left in place.
   **Sessions** (`lib/homeSessions.ts`, `SessionList`, `SessionRow`): every live one, this instance's and
   online peers' (`liveEverywhere`; a live tmux never disappears from the UI), ticket ones included, a project's
   together (alphabetical, General last, as in the sidebar; by creation time alone they were scattered, by
-  the human's report), newest `createdAt` first inside, never reordered by state and never touched by filters. A row is one link to its
+  the human's report), in it each machine's (this one first), newest `createdAt` first inside, never reordered by state and never touched by filters. A row is one link to its
   terminal (`data-card-focus`): name, the message's end (`rowMessage`: the alert when blocked, else
   `lastMessage`, muted while working; `closingTail` keeps the last whole sentences that fit, never
-  parting a question from what follows its colon), project, machine (only with peers: by name, this
-  one's too — `self`, never "this machine" — `machineName`), the state's word and since when (an idle one the time alone: its state is the dot). An offline peer is one line. The ended ones
+  parting a question from what follows its colon), the state's word and since when (an idle one the time alone: its state is the dot). Project and machine are named once per group (`sessionGroups`; the
+  machine only with peers, by name, this one's too — `self`, never "this machine"): a heading over the rows,
+  from `@4xl` a column beside them; on every row, behind an icon, they were noise (the human's report). An
+  offline peer is one line. The ended ones
   (`endedLoose`: this instance's, without those whose ticket has a card here) sit closed under "N ended
   sessions" — expanded, 45 of them buried the tickets — and open into a group per project, the `TODO_CAP`
   latest then "Show N more" (as one list by date nothing could be found, by the human's report),
@@ -719,11 +721,12 @@ app's state, left in place.
   terminal **replaces** the history entry, as a sidebar pick does.
 - **Session sidebar** (`components/sidebar`, `hooks/useSidebar.ts`): **only on the terminal page**, from
   1024px, a fixed 18rem column — elsewhere it repeated Home's list. Every live session by project
-  (`byProject` of `liveEverywhere`: a project named once whichever machine runs it, General last), newest
+  (`sessionGroups` of `liveEverywhere`: a project named once whichever machine runs it, General last), in it
+  by machine (beside the project's name when it is the only one, else a small heading over its sessions), newest
   first, only immutable keys, so rows never jump when a state changes: dot, name (a ticket: id, its title
-  under it) in full, never cut, machine (with peers). Working and Your turn are the dot alone
+  under it) in full, never cut. Working and Your turn are the dot alone
   (`dotSaysState`); Needs you, Starting and
-  Shell keep their word, on the machine's line so that a state never re-wraps the name. It starts
+  Shell keep their word, on a line under it so that a state never re-wraps the name. It starts
   under the top bar (`--top-bar`), which has New ticket and New session. Hide closes it and the header gains the icon that shows it again; the
   choice is this browser's (`localStorage` `mojito-sidebar-pinned`, the old pin's key: `"0"` hidden,
   anything else — absent included — shown), read in the `useState` initialiser so the first render is the
@@ -738,10 +741,9 @@ app's state, left in place.
   ended terminal (RIC-639: it replaces the page with Home, where the toast's Undo lives);
   this instance only too.
 - **Peers in the web** (`lib/peers.ts`, `hooks/usePeers.ts` under `qk.peers`, patched by
-  `peers.updated`): sessions are listed together, whichever machine runs them, each row naming its
-  machine; nothing is grouped by machine on Home or in the sidebar (bands there named every project
-  twice). A machine is named only once there are peers, behind the `Monitor` icon (`MachineName`: in the
-  same small grey, the bare name read as part of the project or title beside it). Services and Schedules, whose things do belong to a
+  `peers.updated`): sessions are listed together, whichever machine runs them: by project first, then by
+  machine in it (bands per machine over the projects named every project twice). A machine is named only
+  once there are peers, in plain small grey, no icon. Services and Schedules, whose things do belong to a
   machine, keep a band per host. A peer's row is an in-app `<Link>` to `/session/<id>?host=<peer>` like a
   local one (`isCurrent` compares host **and** id); a peer's Home, Pull/Push and Settings are reached
   through the top bar's "Mojito" menu. The tickets stay local. What waits is counted everywhere
@@ -769,7 +771,7 @@ app's state, left in place.
   Launch becomes "Launch anyway", two taps (`confirmTap`). Mod-Enter launches from inside the sheet.
   The card shows that session's state too (RIC-617,
   `cardSession`, the sheet's order: live here → live on a peer → ended here), in a fixed slot at the
-  card's top right, without the machine: the session's row names it. A waiting one gets the amber border
+  card's top right, without the machine: the session list names it. A waiting one gets the amber border
   and its question; `live=1` counts peers' sessions.
   A card's title is clamped to three lines.
 - **A peer's session in this client** (`lib/host.ts`, `hooks/useHost.ts`, `lib/peerSession.ts`):

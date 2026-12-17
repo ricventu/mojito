@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PeerSnapshot, ProjectRow, SessionMeta, TicketSummary } from "@mojito/shared";
 import { looseKey } from "@/lib/board";
-import { closingTail, endedLoose, liveEverywhere, machineName, offlineLine, rowMessage, sinceLabel, ticketTitle } from "@/lib/homeSessions";
+import { closingTail, endedLoose, liveEverywhere, offlineLine, rowMessage, sessionGroups, sinceLabel, ticketTitle } from "@/lib/homeSessions";
 
 const session = (id: string, over: Partial<SessionMeta> = {}): SessionMeta => ({
   id,
@@ -46,7 +46,7 @@ const ticket = (identifier: string, project: string | null = "Alpha"): TicketSum
 const project = (name: string): ProjectRow => ({ name, path: `/repos/${name}`, teamKey: "RIC" });
 
 describe("liveEverywhere", () => {
-  it("lists every live session of a project, newest first across machines, whatever its state", () => {
+  it("lists every live session of a project by machine, this one first, newest first in each, whatever its state", () => {
     const here = [
       session("a", { createdAt: 1, state: "needs-input" }),
       session("b", { createdAt: 3, kind: "ticket", ticket: "RIC-1" }),
@@ -56,8 +56,8 @@ describe("liveEverywhere", () => {
     const off = peer("box", { online: false, sessions: [session("d", { createdAt: 8 })] });
     expect(liveEverywhere(here, [mac, off]).map((s) => [s.id, s.host])).toEqual([
       ["b", undefined],
-      ["c", "mac"],
       ["a", undefined],
+      ["c", "mac"],
     ]);
   });
 
@@ -69,7 +69,7 @@ describe("liveEverywhere", () => {
       session("f3", { project: "Factorybook", createdAt: 2 }),
     ];
     const box = peer("ai-tonic", { sessions: [session("f2", { project: "Factorybook", createdAt: 5 })] });
-    expect(liveEverywhere(here, [box]).map((s) => s.id)).toEqual(["f1", "f2", "f3", "m", "g"]);
+    expect(liveEverywhere(here, [box]).map((s) => s.id)).toEqual(["f1", "f3", "f2", "m", "g"]);
   });
 
   it("keeps its order when a session changes state", () => {
@@ -162,12 +162,20 @@ describe("ticketTitle", () => {
   });
 });
 
-describe("machineName", () => {
-  it("names every machine, this one too, only once there are peers", () => {
-    const mac = peer("mac");
-    expect(machineName(session("a"), "box", [mac])).toBe("box");
-    expect(machineName({ ...session("a"), host: "mac" }, "box", [mac])).toBe("mac");
-    expect(machineName(session("a"), "box", [])).toBeNull();
+describe("sessionGroups", () => {
+  const onMac = (id: string, over: Partial<SessionMeta> = {}) => ({ ...session(id, over), host: "mac" });
+
+  it("names each machine once over its sessions, under their project", () => {
+    const groups = sessionGroups([session("a"), session("b"), onMac("c"), onMac("d", { project: null })], "box", [peer("mac")]);
+    expect(groups.map((g) => [g.project, g.machines.map((m) => [m.machine, m.sessions.map((s) => s.id)])])).toEqual([
+      ["Alpha", [["box", ["a", "b"]], ["mac", ["c"]]]],
+      [null, [["mac", ["d"]]]],
+    ]);
+  });
+
+  it("names no machine while there is only one", () => {
+    const [group] = sessionGroups([session("a"), session("b")], "box", []);
+    expect(group!.machines.map((m) => [m.machine, m.sessions.length])).toEqual([[null, 2]]);
   });
 });
 
