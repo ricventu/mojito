@@ -510,7 +510,9 @@ app's state, left in place.
   (emitted by `projectRoutes`); each change is `peers.updated` on the local bus. `PeerSnapshot.sessions` are the
   live ones, `ended` the others (spec `2026-12-19-peer-ended-sessions-design.md`), kept apart so that "live"
   needs no check: `GET /api/peers` always carries `ended`, an event **only when it changed** (absent =
-  unchanged, `replacePeer` keeps the list held), since a working peer emits often and they are dozens of rows. A close
+  unchanged, `replacePeer` keeps the list held), since a working peer emits often and they are dozens of rows. So a late
+  `GET /api/peers` landing over such an event would never be corrected: `applyEvent` drops a read in flight and
+  makes it again. A close
   empties the snapshot: offline shows no sessions. A failed read closes the socket after
   `retryDelay(failures in a row)` — the stream's backoff restarts on every open, so a peer that
   opens but cannot be read would otherwise be re-dialled every second. A bad-token ws upgrade is

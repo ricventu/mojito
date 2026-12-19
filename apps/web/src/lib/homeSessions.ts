@@ -102,7 +102,8 @@ export function offlineLine(peers: PeerSnapshot[]): string | null {
  * each; `sessionGroups` puts them under their project and machine. This instance's go without those
  * whose ticket has a card here: their Resume is in the ticket's sheet. A ticket with no card (closed,
  * or of a project not mapped) has no other place to be resumed from, and neither has a peer's: the
- * sheet resumes this instance's only.
+ * sheet resumes this instance's only. One live again is left out, whatever a late answer still says:
+ * a session is never in both lists.
  */
 export function endedLoose(
   sessions: SessionMeta[],
@@ -115,6 +116,9 @@ export function endedLoose(
   const newestFirst = (list: BoardSession[]) => list.sort((a, b) => b.createdAt - a.createdAt);
   return [
     ...newestFirst(sessions.filter((s) => s.state === "ended" && !(s.kind === "ticket" && s.ticket !== null && carded.has(s.ticket)))),
-    ...peers.filter((p) => p.online).flatMap((p) => newestFirst((p.ended ?? []).map((s) => ({ ...s, host: p.name })))),
+    ...peers.filter((p) => p.online).flatMap((p) => {
+      const live = new Set(p.sessions.map((s) => s.id));
+      return newestFirst((p.ended ?? []).filter((s) => !live.has(s.id)).map((s) => ({ ...s, host: p.name })));
+    }),
   ];
 }

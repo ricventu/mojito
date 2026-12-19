@@ -208,6 +208,11 @@ describe("endedLoose", () => {
     ]);
   });
 
+  it("leaves out a peer's session that is live again: never in both lists", () => {
+    const mac = peer("mac", { sessions: [session("mj-a")], ended: [session("mj-a", { state: "ended" }), session("mj-b", { state: "ended" })] });
+    expect(endedLoose([], [mac], [], []).map(looseKey)).toEqual(["mac/mj-b"]);
+  });
+
   it("adds each online peer's, a ticket with a card here too, after this node's", () => {
     const here = [session("mj-x-git", { state: "ended", createdAt: 1 })];
     const mac = peer("mac", {

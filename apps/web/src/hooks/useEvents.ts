@@ -44,9 +44,20 @@ export function applyEvent(qc: QueryClient, e: MojitoEvent) {
     case "notes.changed":
       void qc.invalidateQueries({ queryKey: noteKeys.list(null, e.sessionId) });
       break;
-    case "peers.updated":
-      qc.setQueryData<PeersAnswer>(qk.peers, (answer) => replacePeer(answer, e.peer));
+    case "peers.updated": {
+      const apply = () => qc.setQueryData<PeersAnswer>(qk.peers, (answer) => replacePeer(answer, e.peer));
+      // A read in flight may have been answered before this change and would land over it. The next
+      // event puts the live sessions right, but says nothing of the ended ones (sent only when they
+      // change): that read is dropped and made again. Applied after the cancel, which restores the
+      // data the read started from.
+      if (e.peer.ended && qc.isFetching({ queryKey: qk.peers }) > 0) {
+        void qc.cancelQueries({ queryKey: qk.peers }).then(() => {
+          apply();
+          return qc.invalidateQueries({ queryKey: qk.peers });
+        });
+      } else apply();
       break;
+    }
   }
 }
 
