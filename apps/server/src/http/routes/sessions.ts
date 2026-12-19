@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { LaunchBody } from "@mojito/shared";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { AppDeps } from "../app";
 import { parseBody } from "../body";
 import { expandHome } from "../../homePath";
@@ -45,6 +45,11 @@ export function sessionRoutes(deps: AppDeps): Hono {
       }
     }
     return { status: 200 };
+  };
+
+  const answerRemove = (c: Context) => {
+    const r = remove(c.req.param("id") ?? "");
+    return r.status === 200 ? c.json({ ok: true }) : c.json({ error: r.error }, r.status);
   };
 
   return new Hono()
@@ -115,10 +120,9 @@ export function sessionRoutes(deps: AppDeps): Hono {
       }
       return c.json({ session: result.session }, 201);
     })
-    // There is no Kill: a session ends when claude is quit in its terminal. DELETE only forgets
-    // an ended one (`remove`).
-    .delete("/sessions/:id", (c) => {
-      const r = remove(c.req.param("id"));
-      return r.status === 200 ? c.json({ ok: true }) : c.json({ error: r.error }, r.status);
-    });
+    // There is no Kill: a session ends when claude is quit in its terminal. Both only forget an
+    // ended one (`remove`): the POST is the web's, since the peer relay carries no DELETE; the
+    // DELETE stays for a page still on an older build.
+    .post("/sessions/:id/remove", answerRemove)
+    .delete("/sessions/:id", answerRemove);
 }

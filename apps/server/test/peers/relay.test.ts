@@ -33,6 +33,13 @@ describe("matchRelay", () => {
     expect(matchRelay("POST", ["sessions", "mj-a", "notes", "x", "remove", "y"])).toBeNull();
   });
 
+  it("relays an ended session's Resume and Remove, as POSTs only", () => {
+    expect(matchRelay("POST", ["sessions", "mj-a", "resume"])).toBe("/api/sessions/mj-a/resume");
+    expect(matchRelay("POST", ["sessions", "mj-a", "remove"])).toBe("/api/sessions/mj-a/remove");
+    expect(matchRelay("GET", ["sessions", "mj-a", "remove"])).toBeNull();
+    expect(matchRelay("DELETE", ["sessions", "mj-a"])).toBeNull();
+  });
+
   it("relays a command sync", () => {
     expect(matchRelay("POST", ["commands", "sync"])).toBe("/api/commands/sync");
     expect(matchRelay("PUT", ["settings"])).toBeNull();
@@ -78,7 +85,7 @@ describe("matchRelay", () => {
   });
 
   it("refuses anything off the allowlist", () => {
-    // No Kill and no remove: a peer's sessions are quit in their terminal, and forgotten on the peer.
+    // No Kill: a peer's sessions are quit in their terminal. Forgetting an ended one is a POST.
     expect(matchRelay("DELETE", ["sessions", "mj-a"])).toBeNull();
     expect(matchRelay("PUT", ["settings"])).toBeNull();
     expect(matchRelay("POST", ["hook"])).toBeNull();

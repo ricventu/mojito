@@ -4,7 +4,7 @@ export const RELAY_TIMEOUT_MS = 30_000;
 
 /**
  * What a client may ask a peer through this instance (`/api/peers/<name>/…`): the HTTP side of
- * opening a peer's session in place — image upload and view, the git graph, the docs, the commands list (for sync), the command sync (the only settings
+ * opening a peer's session in place — image upload and view, an ended one's Resume and Remove, the git graph, the docs, the commands list (for sync), the command sync (the only settings
  * write on the table: commands only, through this endpoint), the schedules (list, create, edit, remove: a move between instances is a create on one and a remove on the other), a command's run (the run sheet's Run on), and the Docker panel's list and actions, its dev servers' and the machine's load too. A
  * `:slot` is one path segment; anything not listed is not relayed (settings, hooks, launch,
  * projects…: those are the peer's own client's).
@@ -17,6 +17,9 @@ const ALLOWED: { method: string; pattern: string[] }[] = [
   { method: "POST", pattern: ["schedules"] },
   { method: "POST", pattern: ["schedules", ":id"] },
   { method: "POST", pattern: ["schedules", ":id", "remove"] },
+  // An ended session's Resume, and Remove: the peer refuses a live one (409), there is no Kill.
+  { method: "POST", pattern: ["sessions", ":id", "resume"] },
+  { method: "POST", pattern: ["sessions", ":id", "remove"] },
   // A session's notes: list, add, remove (a POST, as the schedules'); the peer validates ids and bodies.
   { method: "GET", pattern: ["sessions", ":id", "notes"] },
   { method: "POST", pattern: ["sessions", ":id", "notes"] },

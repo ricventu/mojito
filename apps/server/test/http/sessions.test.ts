@@ -162,3 +162,23 @@ describe("DELETE /api/sessions/:id", () => {
     });
   });
 });
+
+describe("POST /api/sessions/:id/remove", () => {
+  it("forgets an ended session, as the DELETE does (the peer relay has none)", async () => {
+    const { req, sessions, events } = setup();
+    sessions.insert(meta({ state: "ended" }));
+    const res = await req("/api/sessions/mj-RIC-1/remove", { method: "POST" });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect(sessions.get("mj-RIC-1")).toBeNull();
+    expect(events).toEqual([{ type: "session.removed", id: "mj-RIC-1" }]);
+  });
+
+  it("refuses a live one, and answers 404 for an unknown one", async () => {
+    const { req, sessions } = setup();
+    expect((await req("/api/sessions/mj-RIC-1/remove", { method: "POST" })).status).toBe(404);
+    sessions.insert(meta());
+    expect((await req("/api/sessions/mj-RIC-1/remove", { method: "POST" })).status).toBe(409);
+    expect(sessions.get("mj-RIC-1")).not.toBeNull();
+  });
+});
