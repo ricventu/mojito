@@ -3,16 +3,17 @@ import { ChevronRight, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import type { SessionMeta } from "@mojito/shared";
+import type { PeerSnapshot } from "@mojito/shared";
 import { ProjectGroupHeading } from "@/components/board/ProjectGroupHeading";
 import { StateBadge } from "@/components/StateBadge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useRemoveSession } from "@/hooks/useRemoveSession";
+import { forgetSession, useRemoveSession } from "@/hooks/useRemoveSession";
 import { useResume } from "@/hooks/useResume";
-import { apiFetch } from "@/lib/api";
-import { byProject, startedLabel, TODO_CAP } from "@/lib/board";
+import { looseKey, startedLabel, TODO_CAP, type BoardSession } from "@/lib/board";
+import { endedActionError, removeAllLabel } from "@/lib/endedSessions";
 import { canResume, endLook } from "@/lib/endReason";
+import { sessionGroups, type MachineGroup } from "@/lib/homeSessions";
 import { sessionHref } from "@/lib/host";
 import { qk } from "@/lib/queryKeys";
 import { sessionName } from "@/lib/sidebar";
@@ -24,14 +25,15 @@ const CONFIRM_MS = 4000;
 
 /**
  * An ended session: its name opens the ended terminal; Resume starts claude again on the same
- * conversation, Remove forgets it, with an Undo while its toast lasts (it sits one tap from Resume).
+ * conversation, Remove forgets it, both on the node it ran on, with an Undo while its toast lasts (it sits one tap from Resume).
  * Its state is named only when the end was not the human's doing.
  */
-function EndedRow({ session }: { session: SessionMeta }) {
+function EndedRow({ session }: { session: BoardSession }) {
   const navigate = useNavigate();
-  const href = sessionHref(null, session.id);
+  const host = session.host ?? null;
+  const href = sessionHref(host, session.id);
   const remove = useRemoveSession();
-  const resume = useResume(session.id, () => navigate(href));
+  const resume = useResume(host, session.id, () => navigate(href));
   const isTicket = session.kind === "ticket" && session.ticket !== null;
   return (
     <li className="flex items-center gap-1 border-b pr-1 last:border-b-0">
@@ -76,31 +78,32 @@ function EndedRow({ session }: { session: SessionMeta }) {
   );
 }
 
-/** One project's, the latest few first: a project with twenty must not push the next one off the screen. */
-function EndedGroup({ project, sessions }: { project: string; sessions: SessionMeta[] }) {
+/** One machine's in a project, the latest few first: twenty must not push the next ones off the screen. */
+function EndedMachine({ machine, sessions }: MachineGroup) {
   const [opened, setOpened] = useState(false);
   const shown = opened ? sessions : sessions.slice(0, TODO_CAP);
   const more = sessions.length - shown.length;
   return (
-    <section aria-label={`Ended in ${project}`} className="flex flex-col gap-2">
-      <ProjectGroupHeading project={project} count={sessions.length} />
+    <div className="flex flex-col gap-1.5">
+      {machine && <h5 className="truncate text-xs text-muted-foreground">{machine}</h5>}
       <ul className="overflow-hidden rounded-lg border bg-card">
         {shown.map((s) => (
-          <EndedRow key={s.id} session={s} />
+          <EndedRow key={looseKey(s)} session={s} />
         ))}
       </ul>
       {more > 0 && <ShowMore count={more} onClick={() => setOpened(true)} />}
-    </section>
+    </div>
   );
 }
 
 /**
  * The ended sessions, folded: open, under their projects (one is looked for by its project first:
- * as one list by date, 45 of them were impossible to search), newest first in each. Each can be
- * resumed or removed, and "Remove all" forgets every one, those behind "Show N more" too: two taps,
- * the second saying how many, since a removed session can no longer be resumed.
+ * as one list by date, 45 of them were impossible to search), in it under the machine they ran on,
+ * newest first in each. Each can be resumed or removed, and "Remove all" forgets every one, the
+ * peers' and those behind "Show N more" too: two taps, the second saying how many and where, since a
+ * removed session can no longer be resumed.
  */
-export function EndedSessions({ ended }: { ended: SessionMeta[] }) {
+export function EndedSessions({ ended, self, peers }: { ended: BoardSession[]; self: string; peers: PeerSnapshot[] }) {
   const qc = useQueryClient();
   const [confirming, setConfirming] = useState(false);
 
@@ -111,20 +114,17 @@ export function EndedSessions({ ended }: { ended: SessionMeta[] }) {
   }, [confirming]);
 
   const removeAll = useMutation({
-    mutationFn: async (ids: string[]) => {
-      const results = await Promise.allSettled(
-        ids.map((id) => apiFetch<unknown>(`/api/sessions/${encodeURIComponent(id)}`, { method: "DELETE" })),
-      );
-      return results.filter((r) => r.status === "rejected").length;
+    mutationFn: async (sessions: BoardSession[]) => {
+      const results = await Promise.allSettled(sessions.map((s) => forgetSession(qc, s)));
+      return results.flatMap((r, i) => (r.status === "rejected" ? [endedActionError(r.reason, sessions[i].host ?? null)] : []));
     },
-    onSuccess: (failed, ids) => {
-      if (failed > 0) toast.error(`${failed} of ${ids.length} sessions could not be removed`);
+    onSuccess: (failures, sessions) => {
+      if (failures.length === 0) return;
+      toast.error(`${failures.length} of ${sessions.length} sessions could not be removed: ${failures[0]}`);
+      void qc.invalidateQueries({ queryKey: qk.sessions });
+      void qc.invalidateQueries({ queryKey: qk.peers });
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Remove failed"),
-    onSettled: () => {
-      setConfirming(false);
-      return qc.invalidateQueries({ queryKey: qk.sessions });
-    },
+    onSettled: () => setConfirming(false),
   });
 
   if (ended.length === 0) return null;
@@ -135,18 +135,23 @@ export function EndedSessions({ ended }: { ended: SessionMeta[] }) {
         {ended.length} ended {ended.length === 1 ? "session" : "sessions"}
       </CollapsibleTrigger>
       <CollapsibleContent className="flex flex-col gap-6 pt-2">
-        {byProject(ended).map(({ project, sessions }) => (
-          <EndedGroup key={project ?? ""} project={project ?? "General"} sessions={sessions} />
+        {sessionGroups(ended, self, peers).map(({ project, machines }) => (
+          <section key={project ?? ""} aria-label={`Ended in ${project ?? "General"}`} className="flex flex-col gap-2">
+            <ProjectGroupHeading project={project ?? "General"} count={machines.reduce((n, m) => n + m.sessions.length, 0)} />
+            {machines.map((m) => (
+              <EndedMachine key={m.machine ?? ""} {...m} />
+            ))}
+          </section>
         ))}
         <Button
           variant={confirming ? "destructive" : "ghost"}
           size="sm"
           className={cn("self-end", !confirming && "text-muted-foreground")}
           disabled={removeAll.isPending}
-          onClick={() => (confirming ? removeAll.mutate(ended.map((s) => s.id)) : setConfirming(true))}
+          onClick={() => (confirming ? removeAll.mutate(ended) : setConfirming(true))}
         >
           <Trash2 size={14} />
-          {confirming ? `Remove ${ended.length}?` : "Remove all"}
+          {confirming ? removeAllLabel(ended) : "Remove all"}
         </Button>
       </CollapsibleContent>
     </Collapsible>

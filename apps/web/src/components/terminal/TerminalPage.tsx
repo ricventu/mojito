@@ -43,7 +43,7 @@ import { sessionGitHref } from "@/lib/git/url";
 import { hostOf } from "@/lib/host";
 import { isKept, visibleNotes } from "@/lib/notes";
 import { othersWaiting } from "@/lib/peers";
-import { exitAction, pageSession } from "@/lib/peerSession";
+import { exitAction, pageSession, peerRow } from "@/lib/peerSession";
 import { dotSaysState } from "@/lib/sessionState";
 import { sessionName } from "@/lib/sidebar";
 import { safeHref } from "@/lib/url";
@@ -129,11 +129,11 @@ export function TerminalPage() {
   const scope = `${hostName ?? ""}\n${id}`;
   const [goneScope, setGoneScope] = useState<string | null>(null);
   const gone = goneScope === scope;
-  // The last row of a peer's session this page saw: the snapshot drops it when the session
-  // ends or the peer goes offline, and the header must not blank (nor 4404 mean "never was").
+  // The last row of a peer's session this page saw: the snapshot drops it when the peer goes
+  // offline, and the header must not blank (nor 4404 mean "never was").
   const [known, setKnown] = useState<{ scope: string; session: SessionMeta } | null>(null);
-  const peerRow = host.kind === "peer" ? host.peer.sessions.find((s) => s.id === id) : undefined;
-  if (peerRow && known?.session !== peerRow) setKnown({ scope, session: peerRow });
+  const seen = host.kind === "peer" ? peerRow(host.peer, id) : undefined;
+  if (seen && known?.session !== seen) setKnown({ scope, session: seen });
   const lastKnown = known?.scope === scope ? known.session : null;
   // The live xterm, handed up by TerminalView, for the accessory bar and its two panels.
   const [term, setTerm] = useState<Terminal | null>(null);
@@ -169,10 +169,11 @@ export function TerminalPage() {
   // so Keep and Open do not change under the menu while it animates out. Keyed by scope too.
   const [pickedState, setPicked] = useState<{ scope: string; link: PickedLink; open: boolean } | null>(null);
   const picked = pickedState?.scope === scope ? pickedState : null;
-  // The notes, for the header's count and Keep's "Kept"; a peer's only while it is online (offline,
-  // the relay answers 502).
-  const notesReachable = host.kind === "self" || (host.kind === "peer" && host.peer.online);
-  const notes = useNotes(hostName, id, notesReachable);
+  // What the relay can be asked: a peer's notes, Resume and Remove only while it is online (offline, it
+  // answers 502).
+  const reachable = host.kind === "self" || (host.kind === "peer" && host.peer.online);
+  // The notes, for the header's count and Keep's "Kept".
+  const notes = useNotes(hostName, id, reachable);
   const removingNotes = useRemovingNotes();
   const noteCount = visibleNotes(notes.data?.notes, removingNotes).length;
   // The notes panel, keyed by scope as the others: a Show from a toast raised on another terminal
@@ -251,15 +252,14 @@ export function TerminalPage() {
 
   // This instance's list, or — for a peer — its snapshot's row (kept once seen).
   const session = pageSession(host, sessions.data, id, lastKnown) ?? undefined;
-  // Resume (this instance only: a peer's ended sessions are not in its snapshot). Clearing
-  // `gone` mounts a fresh terminal, which attaches to the session claude is starting again in.
-  const resume = useResume(id, () => setGoneScope(null));
-  const resumable = hostName === null && session !== undefined && canResume(session);
-  // Remove, as on Home's ended row: this instance only (a peer's rows are forgotten on the
-  // peer, and the relay carries no DELETE). It goes to Home, where the row is already gone
-  // and the toast's Undo still brings it back; the replace keeps Back off a forgotten session.
+  // Resume, on the session's own node. Clearing `gone` mounts a fresh terminal, which attaches to
+  // the session claude is starting again in.
+  const resume = useResume(hostName, id, () => setGoneScope(null));
+  const resumable = reachable && session !== undefined && canResume(session);
+  // Remove, as on Home's ended row. It goes to Home, where the row is already gone and the toast's
+  // Undo still brings it back; the replace keeps Back off a forgotten session.
   const remove = useRemoveSession();
-  const removable = hostName === null && session?.state === "ended";
+  const removable = reachable && session?.state === "ended";
   // A markdown path claude printed opens in its project's docs; General sessions have none.
   const openDoc = session?.project
     ? (path: string) => {
@@ -452,7 +452,7 @@ export function TerminalPage() {
                     variant="ghost"
                     size="sm"
                     onClick={() => {
-                      remove(session);
+                      remove({ ...session, host: hostName ?? undefined });
                       navigate(boardHref(), { replace: true });
                     }}
                   >
@@ -477,7 +477,7 @@ export function TerminalPage() {
                   onFiles={attach}
                   docLinks={openDoc !== undefined}
                   onLink={(link) => setPicked({ scope, link, open: true })}
-                  onKeepText={notesReachable ? keep.mutate : undefined}
+                  onKeepText={reachable ? keep.mutate : undefined}
                 />
               )}
               <LinkMenu
@@ -517,7 +517,7 @@ export function TerminalPage() {
               sessionId={id}
               open={notesOpen}
               onOpenChange={(open) => setNotesScope(open ? scope : null)}
-              offline={!notesReachable}
+              offline={!reachable}
               openDoc={openDoc}
               openImage={(path) => setImage({ scope, source: path })}
             />

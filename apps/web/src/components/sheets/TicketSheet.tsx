@@ -354,7 +354,7 @@ function LiveSession({ session, onClose }: { session: SessionMeta; onClose: () =
  */
 function EndedSession({ session, onClose }: { session: SessionMeta; onClose: () => void }) {
   const navigate = useNavigate();
-  const resume = useResume(session.id, () => {
+  const resume = useResume(null, session.id, () => {
     onClose();
     navigate(sessionHref(null, session.id));
   });

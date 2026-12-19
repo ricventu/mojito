@@ -1,21 +1,26 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import type { SessionMeta } from "@mojito/shared";
+import type { PeersAnswer, SessionMeta } from "@mojito/shared";
 import { apiJson } from "@/lib/api";
+import { endedActionError } from "@/lib/endedSessions";
+import { hostApi } from "@/lib/host";
+import { withPeerSession } from "@/lib/peers";
 import { qk } from "@/lib/queryKeys";
 
 /**
- * Resume an ended session of this instance (`POST /api/sessions/:id/resume`): claude starts again
- * on its own conversation, under the same id. `onResumed` gets the new row.
+ * Resume an ended session on its own node, `host` null being this one
+ * (`POST /api/sessions/:id/resume`): claude starts again on its own conversation, under the same id.
+ * `onResumed` gets the new row.
  */
-export function useResume(id: string, onResumed?: (session: SessionMeta) => void) {
+export function useResume(host: string | null, id: string, onResumed?: (session: SessionMeta) => void) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => apiJson<{ session: SessionMeta }>(`/api/sessions/${encodeURIComponent(id)}/resume`, "POST"),
+    mutationFn: () => apiJson<{ session: SessionMeta }>(hostApi(host, `/api/sessions/${encodeURIComponent(id)}/resume`), "POST"),
     onSuccess: ({ session }) => {
-      void qc.invalidateQueries({ queryKey: qk.sessions });
+      if (host === null) void qc.invalidateQueries({ queryKey: qk.sessions });
+      else qc.setQueryData<PeersAnswer>(qk.peers, (answer) => withPeerSession(answer, host, session));
       onResumed?.(session);
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Resume failed"),
+    onError: (e) => toast.error(endedActionError(e, host)),
   });
 }

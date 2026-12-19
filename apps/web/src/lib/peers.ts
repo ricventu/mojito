@@ -108,7 +108,7 @@ export function freeLaunchHosts(project: string | null, self: string, selfProjec
 }
 
 /**
- * A ticket already running on another instance (snapshots hold live sessions only). The ticket
+ * A ticket already running on another instance (a snapshot's `sessions` are the live ones). The ticket
  * sheet shows it instead of a Launch that would start a second agent on the same ticket.
  */
 export function peerSessionForTicket(peers: PeerSnapshot[], ticket: string): { peer: PeerSnapshot; session: SessionMeta } | null {
@@ -121,7 +121,7 @@ export function peerSessionForTicket(peers: PeerSnapshot[], ticket: string): { p
 
 /**
  * The session a ticket card shows: a live one here, else a live one on a peer, else an ended one
- * here — the ticket sheet's order (a peer's snapshot holds live sessions only). The machine is not
+ * here — the ticket sheet's order (a peer's ended ones are in Home's list only). The machine is not
  * on the card: the session's own row says it.
  */
 export function cardSession(local: SessionMeta | null, peers: PeerSnapshot[], ticket: string): SessionMeta | null {
@@ -129,17 +129,33 @@ export function cardSession(local: SessionMeta | null, peers: PeerSnapshot[], ti
   return peerSessionForTicket(peers, ticket)?.session ?? local;
 }
 
-/** A session launched on `peerName`, into the cached answer, until its `peers.updated` arrives (`withLaunched`). */
+/** A session launched or resumed on `peerName`, into the cached answer, until its `peers.updated` arrives (`withLaunched`). */
 export function withPeerSession(answer: PeersAnswer | undefined, peerName: string, session: SessionMeta): PeersAnswer | undefined {
   if (!answer || !answer.peers.some((p) => p.name === peerName)) return answer;
   return {
     ...answer,
-    peers: answer.peers.map((p) => (p.name === peerName ? { ...p, sessions: withLaunched(p.sessions, session) ?? [] } : p)),
+    peers: answer.peers.map((p) =>
+      p.name === peerName
+        ? { ...p, sessions: withLaunched(p.sessions, session) ?? [], ended: p.ended?.filter((s) => s.id !== session.id) }
+        : p,
+    ),
   };
 }
 
-/** `peers.updated` applied to the cached answer: the peer replaced in place, by name. */
+/** An ended session `peerName` has forgotten, out of the cached answer until its `peers.updated` arrives. */
+export function withoutPeerEnded(answer: PeersAnswer | undefined, peerName: string, id: string): PeersAnswer | undefined {
+  if (!answer) return answer;
+  return {
+    ...answer,
+    peers: answer.peers.map((p) => (p.name === peerName ? { ...p, ended: p.ended?.filter((s) => s.id !== id) } : p)),
+  };
+}
+
+/**
+ * `peers.updated` applied to the cached answer: the peer replaced in place, by name. An event
+ * without `ended` says those did not change, so the ones held stay.
+ */
 export function replacePeer(answer: PeersAnswer | undefined, peer: PeerSnapshot): PeersAnswer | undefined {
   if (!answer || !answer.peers.some((p) => p.name === peer.name)) return answer;
-  return { ...answer, peers: answer.peers.map((p) => (p.name === peer.name ? peer : p)) };
+  return { ...answer, peers: answer.peers.map((p) => (p.name === peer.name ? { ...peer, ended: peer.ended ?? p.ended } : p)) };
 }

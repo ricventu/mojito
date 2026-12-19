@@ -176,7 +176,7 @@ app's state, left in place.
   `createdAt` (it sorts newest, and no pane poll that read the ended row takes it for the same
   session), `endReason` cleared, Linear untouched. 404 unknown, 400 a shell or a missing cwd (an
   adopted row has none), 409 no conversation id or live (with `sessionId`); the launch lock
-  answers a double tap. Not relayed to peers: their snapshot holds live sessions only.
+  answers a double tap. On the peer relay, with `POST /api/sessions/:id/remove`.
 - **Resume after a reboot** (`sessions/rebootResume.ts`, `env/bootId.ts`; spec
   `2026-12-16-resume-after-reboot-design.md`): a restart of Mojito leaves its sessions alive, a reboot
   kills tmux and all of them. A reboot is a boot id (`/proc/sys/kernel/random/boot_id`, `sysctl
@@ -204,7 +204,8 @@ app's state, left in place.
   tmux says the session/server is not there; any other failure rejects (unreachable is not
   dead — the pty gateway then closes 1011, retryable). **No Kill**: Mojito never closes a
   session (it was removed on purpose, with `closeSession`); claude is quit in its terminal, and
-  `DELETE /api/sessions/:id` only forgets an **ended** row (409 for a live one). New sessions start in a
+  `POST /api/sessions/:id/remove` only forgets an **ended** row (409 for a live one; the web's, since the
+  relay carries no DELETE — `DELETE /api/sessions/:id` is the same, for a page on an older build). New sessions start in a
   systemd scope of their own (`outsideService`) so they survive `mojito` restarts.
 - **Reconcile at boot** (`reconcile.ts`): rows with no tmux → ended; `mj-*` tmux with no row
   → adopted; ended rows whose tmux is alive → revived to idle. An adopted session's project is read
@@ -255,7 +256,7 @@ app's state, left in place.
   from the next launch or resume (verified on 2.1.318, Mac and box, no `pdftotext` needed). Office
   files were left out on purpose: Read refuses them and claude needs the shell, which prompts
   (`.xlsx`/`.docx`/`.xls`/`.doc` all read fine once approved, on both machines). Deleted with the row
-  (`DELETE /api/sessions/:id`, an ended one only).
+  (its Remove, an ended one only).
   The other way, `GET /api/sessions/:id/image?path` (`sessions/viewImage.ts`) serves an image path
   claude printed, for the terminal's viewer: relative to the session's cwd, `~/` from HOME, an
   absolute one **anywhere** — the token already opens a shell in every session, and a fence would
@@ -380,7 +381,7 @@ app's state, left in place.
   snapshot). Lifetime: session ids are reused across runs (a ticket relaunched, Clean, a command, the git
   session) and `sessions.insert` replaces the ended row, so `record(deps, session, fresh)` in `launch.ts`
   clears the id's notes on every fresh launch and **Resume keeps them** (the same conversation);
-  `DELETE /api/sessions/:id` of an ended row drops them. All three routes are on the peer relay table.
+  an ended row's Remove drops them. All three routes are on the peer relay table.
 - **Folder picker** (RIC-585, `GET /api/fs/dirs?path` → `DirList`, `fs/dirs.ts`,
   `http/routes/fs.ts`): a folder's subfolders, for the Path field in Settings. `path` absent or
   empty = HOME, `~`/`~/…` expanded, else absolute, then `resolve`d (`..` and a trailing slash
@@ -496,7 +497,7 @@ app's state, left in place.
   as `input.teamKey`, so a Retry needs no peer; the runner prefers this instance's mapping. The task
   card and Retry stay on this board; the ticket shows on the peer's board after its poll.
 - **Peers** (`peers/`, `http/routes/peers.ts`; spec `2026-10-31-mojito-peers-design.md`): other
-  Mojito instances (the Mac, this box) whose live sessions every client shows. `MOJITO_PEERS` is
+  Mojito instances (the Mac, this box) whose sessions, live and ended, every client shows. `MOJITO_PEERS` is
   a comma-separated list of their URLs; a peer's name is the first DNS label of its host (the
   whole hostname for an IP or a dotless host), a duplicate or a non-http(s) URL fails boot.
   `MOJITO_NAME` names this one (default: the hostname up to its first dot) — set it to the tailnet
@@ -506,7 +507,10 @@ app's state, left in place.
   awaited at boot) dials the peer's `/ws/events` with the shared backoff, pings it every 30 s
   (a sleeping Mac sends no close), reads `/api/sessions|projects|tickets` (10 s each) on every
   open, then patches the snapshot from `session.*`, `tickets.changed`, `projects.changed`
-  (emitted by `projectRoutes`); each change is `peers.updated` on the local bus. A close
+  (emitted by `projectRoutes`); each change is `peers.updated` on the local bus. `PeerSnapshot.sessions` are the
+  live ones, `ended` the others (spec `2026-12-19-peer-ended-sessions-design.md`), kept apart so that "live"
+  needs no check: `GET /api/peers` always carries `ended`, an event **only when it changed** (absent =
+  unchanged, `replacePeer` keeps the list held), since a working peer emits often and they are dozens of rows. A close
   empties the snapshot: offline shows no sessions. A failed read closes the socket after
   `retryDelay(failures in a row)` — the stream's backoff restarts on every open, so a peer that
   opens but cannot be read would otherwise be re-dialled every second. A bad-token ws upgrade is
@@ -521,9 +525,8 @@ app's state, left in place.
   client** (spec `2026-11-02-peer-sessions-in-place-design.md`), so the browser only ever talks to
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
-  and view, the git graph/commit/diff, the branch compare and its diff, and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
-  Docker panel's list and actions, its dev servers' list and Stop and the machine's load (its Delete is the table's only destructive entry, by design) — nothing else (not settings, hooks, projects; no DELETE either: there is no Kill, and a peer's
-  rows are forgotten on the peer): off the table is 404, so a client bug
+  and view, an ended session's Resume and Remove, the git graph/commit/diff, the branch compare and its diff, and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
+  Docker panel's list and actions, its dev servers' list and Stop and the machine's load (its Delete and the ended session's Remove are the table's destructive entries, by design) — nothing else (not settings, hooks, projects; no DELETE either, and there is no Kill): off the table is 404, so a client bug
   cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
   `.`/`..`/`/`); the literal segments are matched verbatim and only the `:param` slots are
   re-encoded into the peer URL; the body is streamed (never parsed, the peer
@@ -555,11 +558,13 @@ app's state, left in place.
   machine only with peers, by name, this one's too — `self`, never "this machine"): a heading over the rows,
   from `@4xl` a column beside them; on every row, behind an icon, they were noise (the human's report). An
   offline peer is one line. The ended ones
-  (`endedLoose`: this instance's, without those whose ticket has a card here) sit closed under "N ended
-  sessions" — expanded, 45 of them buried the tickets — and open into a group per project, the `TODO_CAP`
-  latest then "Show N more" (as one list by date nothing could be found, by the human's report),
+  (`endedLoose`: this instance's, without those whose ticket has a card here, and every online peer's, all of
+  them, since the ticket sheet cannot resume those) sit closed under "N ended
+  sessions" — expanded, 45 of them buried the tickets — and open into a group per project and, in it, per
+  machine, the `TODO_CAP` latest of each then "Show N more" (as one list by date nothing could be found, by the human's report),
   with Resume, Remove (`hooks/useRemoveSession.ts`:
-  off at once, a 3 s Undo toast, then the DELETE) and "Remove all" (two taps, the second says how many: every one, folded or not).
+  off at once, a 3 s Undo toast, then the session's node forgets it) and "Remove all" (two taps, the second says how many
+  and on how many machines, `removeAllLabel`: every one, the peers' too, folded or not).
   **Tickets** (`Tickets`): the heading with `FilterBar`, the created-tickets strip, the **project line**,
   then the tickets by status and, in each, by project (`TicketGroup`; a semibold name and the space above
   it, no band; no name with one project picked). From `@5xl` a column per status, Todo → In Progress →
@@ -757,10 +762,13 @@ app's state, left in place.
   equal its `w-72`), which the terminal starts after and modals centre beside; no other page knows it
   (`safeArea.test.ts`). No Hide for a single session: it leaves when it ends.
 - **Resume** (`hooks/useResume.ts`, `canResume`: ended, not a shell, a `claudeSessionId`) is on the
-  ended terminal, Home's ended row and the ticket sheet (beside a fresh Launch); this
-  instance only. Remove (`useRemoveSession`, the 3 s Undo) is on Home's ended row and the
-  ended terminal (RIC-639: it replaces the page with Home, where the toast's Undo lives);
-  this instance only too.
+  ended terminal, Home's ended row and the ticket sheet (beside a fresh Launch; this
+  instance's only there). Remove (`useRemoveSession`, the 3 s Undo) is on Home's ended row and the
+  ended terminal (RIC-639: it replaces the page with Home, where the toast's Undo lives).
+  Both act on the session's own node through `hostApi`, a peer's while it is online; pending removals are keyed by host
+  and id (`looseKey`: `mj-<slug>-git` is on every node), and `forgetSession` takes the row out of the cache itself, as a
+  peer's event comes back late enough for it to show again. An older peer's catch-all 404 on Remove
+  reads "runs an older Mojito" (`endedActionError`).
 - **Peers in the web** (`lib/peers.ts`, `hooks/usePeers.ts` under `qk.peers`, patched by
   `peers.updated`): sessions are listed together, whichever machine runs them: by project first, then by
   machine in it (bands per machine over the projects named every project twice). A machine is named only
@@ -805,10 +813,10 @@ app's state, left in place.
   `pageSession` never shows this instance's row for the id. **`hostApi(host, path)` is the one
   way to address a host** (`ptyPath`, `sessionHref` likewise): a peer's call becomes
   `/api/peers/<host>/…`; `apiFetch`/`apiBlob` are unchanged, and `gitKeys`/`docKeys` take the
-  host (a project name may exist on both machines). The peer's snapshot holds live sessions only,
+  host (a project name may exist on both machines). The peer's snapshot is empty while it is offline,
   so it never sends the reader away: **the pty is the authority** — the page keeps the last-known
-  row for host+id, the relay's 4404 shows "Session ended", and a 4404 on a cold load (nothing seen: a
-  stale link) goes to Home (`exitAction`); an offline peer keeps the page
+  row for host+id (`peerRow`: live, else ended, so an ended session's link works on a cold load), the relay's 4404 shows
+  "Session ended", and a 4404 with nothing seen (a stale link) goes to Home (`exitAction`); an offline peer keeps the page
   ("<peer>, offline", the terminal reconnects). Image upload/viewer,
   `.md` paths and the header's Git and Docs all go through `hostApi` and carry `host`; no Pull/Push or
   other project action appears for a peer. The top bar and the tab title (`appTitle`, `<self> · Mojito`)

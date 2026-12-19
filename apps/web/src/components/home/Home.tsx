@@ -11,7 +11,7 @@ import { useRemovingSessions } from "@/hooks/useRemoveSession";
 import { useSessions } from "@/hooks/useSessions";
 import { useTasks } from "@/hooks/useTasks";
 import { useTickets } from "@/hooks/useTickets";
-import { linearBanner, refreshBanner } from "@/lib/board";
+import { linearBanner, looseKey, refreshBanner } from "@/lib/board";
 import { endedLoose, liveEverywhere } from "@/lib/homeSessions";
 import { cn } from "@/lib/utils";
 import { Banner, errorText, LoadError } from "./notices";
@@ -35,7 +35,7 @@ export function Home() {
 
   // A Remove waiting out its Undo takes the row off at once.
   const removing = useRemovingSessions();
-  const sessionList = useMemo(() => (sessions.data ?? []).filter((s) => !removing.has(s.id)), [sessions.data, removing]);
+  const sessionList = useMemo(() => (sessions.data ?? []).filter((s) => !removing.has(looseKey(s))), [sessions.data, removing]);
   // A quick Done takes its ticket off at once.
   const doneHidden = useQuickDoneHidden();
   const onDoneTicket = useQuickDone();
@@ -50,8 +50,8 @@ export function Home() {
   // Not before the tickets have answered: until then every ended ticket session looks cardless.
   const ticketsLoading = tickets.isPending || projects.isPending;
   const ended = useMemo(
-    () => (ticketsLoading ? [] : endedLoose(sessionList, ticketList, projectList)),
-    [ticketsLoading, sessionList, ticketList, projectList],
+    () => (ticketsLoading ? [] : endedLoose(sessionList, peerList, ticketList, projectList).filter((s) => !removing.has(looseKey(s)))),
+    [ticketsLoading, sessionList, peerList, ticketList, projectList, removing],
   );
 
   const banner = tickets.data ? linearBanner(tickets.data) : null;

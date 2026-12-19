@@ -200,11 +200,24 @@ describe("endedLoose", () => {
       session("mj-RIC-3", { state: "ended", createdAt: 2, kind: "ticket", ticket: "RIC-3" }),
     ];
     // RIC-2 has left the board; RIC-3's project is not mapped, so it has no card.
-    expect(endedLoose(sessions, [ticket("RIC-1"), ticket("RIC-3", "Gone")], [project("Alpha")]).map((s) => s.id)).toEqual([
+    expect(endedLoose(sessions, [], [ticket("RIC-1"), ticket("RIC-3", "Gone")], [project("Alpha")]).map((s) => s.id)).toEqual([
       "new",
       "mj-RIC-2",
       "mj-RIC-3",
       "old",
     ]);
+  });
+
+  it("adds each online peer's, a ticket with a card here too, after this node's", () => {
+    const here = [session("mj-x-git", { state: "ended", createdAt: 1 })];
+    const mac = peer("mac", {
+      ended: [
+        session("mj-x-git", { state: "ended", createdAt: 5 }),
+        session("mj-RIC-1", { state: "ended", createdAt: 9, kind: "ticket", ticket: "RIC-1" }),
+      ],
+    });
+    const off = peer("box", { online: false, ended: [session("z", { state: "ended" })] });
+    const list = endedLoose(here, [mac, peer("old"), off], [ticket("RIC-1")], [project("Alpha")]);
+    expect(list.map(looseKey)).toEqual(["/mj-x-git", "mac/mj-RIC-1", "mac/mj-x-git"]);
   });
 });

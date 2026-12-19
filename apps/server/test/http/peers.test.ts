@@ -116,7 +116,7 @@ describe("ALL /api/peers/:name/*", () => {
     expect(Object.fromEntries(new Headers(init.headers))).toEqual({ "x-mojito-token": "tok" });
   });
 
-  it("relays no DELETE: there is no Kill, and a peer's rows are forgotten on the peer", async () => {
+  it("relays no DELETE: there is no Kill, and forgetting an ended session is a POST", async () => {
     const { req, fetch } = withPeers(async () => Response.json({ ok: true }));
     const res = await req("/api/peers/mac/sessions/mj-a", { method: "DELETE" });
     expect(res.status).toBe(404);

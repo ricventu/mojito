@@ -4,7 +4,7 @@ import { byProject, startedLabel, type BoardSession } from "@/lib/board";
 /**
  * Every live session, this instance's and each online peer's (with its `host`): Home's list and
  * the terminal's sidebar. A project's together, in board order with General last, in it each
- * machine's (this one first, then the peers as listed), then newest first: nothing that changes while a session lives, so no row moves when one changes state. A peer's ended ones never show: their rows are the peer's own.
+ * machine's (this one first, then the peers as listed), then newest first: nothing that changes while a session lives, so no row moves when one changes state. The ended ones are `endedLoose`'s.
  */
 export function liveEverywhere(local: SessionMeta[], peers: PeerSnapshot[]): BoardSession[] {
   const live = (sessions: BoardSession[]) =>
@@ -71,7 +71,7 @@ export interface MachineGroup {
 }
 
 /**
- * Live sessions (`liveEverywhere`) under their project and, in it, under the machine they run on: a
+ * Sessions (`liveEverywhere`'s, `endedLoose`'s) under their project and, in it, under the machine they run on: a
  * machine is named once over its sessions, not on every row. `self` is this instance's name.
  */
 export function sessionGroups(
@@ -98,14 +98,23 @@ export function offlineLine(peers: PeerSnapshot[]): string | null {
 }
 
 /**
- * This instance's ended sessions, newest first, without those whose ticket has a card here: their
- * Resume is in the ticket's sheet. A ticket with no card (closed, or of a project not mapped) has
- * no other place to be resumed from.
+ * The ended sessions, this instance's then each online peer's (with its `host`), newest first in
+ * each; `sessionGroups` puts them under their project and machine. This instance's go without those
+ * whose ticket has a card here: their Resume is in the ticket's sheet. A ticket with no card (closed,
+ * or of a project not mapped) has no other place to be resumed from, and neither has a peer's: the
+ * sheet resumes this instance's only.
  */
-export function endedLoose(sessions: SessionMeta[], tickets: TicketSummary[], projects: ProjectRow[]): SessionMeta[] {
+export function endedLoose(
+  sessions: SessionMeta[],
+  peers: PeerSnapshot[],
+  tickets: TicketSummary[],
+  projects: ProjectRow[],
+): BoardSession[] {
   const mapped = new Set(projects.map((p) => p.name));
   const carded = new Set(tickets.filter((t) => t.project !== null && mapped.has(t.project)).map((t) => t.identifier));
-  return sessions
-    .filter((s) => s.state === "ended" && !(s.kind === "ticket" && s.ticket !== null && carded.has(s.ticket)))
-    .sort((a, b) => b.createdAt - a.createdAt);
+  const newestFirst = (list: BoardSession[]) => list.sort((a, b) => b.createdAt - a.createdAt);
+  return [
+    ...newestFirst(sessions.filter((s) => s.state === "ended" && !(s.kind === "ticket" && s.ticket !== null && carded.has(s.ticket)))),
+    ...peers.filter((p) => p.online).flatMap((p) => newestFirst((p.ended ?? []).map((s) => ({ ...s, host: p.name })))),
+  ];
 }

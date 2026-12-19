@@ -1,20 +1,25 @@
 // Decisions for the terminal page of a session that lives on a peer (`/session/<id>?host=<peer>`).
-// A peer's sessions come from its snapshot (`usePeers`), which holds live sessions only and is
+// A peer's sessions come from its snapshot (`usePeers`), live and ended apart, which is
 // emptied when the peer goes offline, so what the page shows must outlive the snapshot's row.
 
 import type { PeerSnapshot, SessionMeta } from "@mojito/shared";
 import type { HostResolution } from "@/lib/host";
 
+/** The snapshot's row for an id: the live one, else the ended one. */
+export function peerRow(peer: PeerSnapshot, id: string): SessionMeta | undefined {
+  return peer.sessions.find((s) => s.id === id) ?? peer.ended?.find((s) => s.id === id);
+}
+
 /**
  * The session to show: the snapshot's row, else the last one this page saw (an offline peer's
- * snapshot is empty, and a session that ends leaves it). `offline` only says the link is down.
+ * snapshot is empty). `offline` only says the link is down.
  */
 export function peerSessionView(
   peer: PeerSnapshot,
   id: string,
   lastKnown: SessionMeta | null,
 ): { session: SessionMeta | null; offline: boolean } {
-  return { session: peer.sessions.find((s) => s.id === id) ?? lastKnown, offline: !peer.online };
+  return { session: peerRow(peer, id) ?? lastKnown, offline: !peer.online };
 }
 
 /**

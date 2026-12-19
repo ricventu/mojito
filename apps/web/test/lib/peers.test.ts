@@ -14,6 +14,7 @@ import {
   replacePeer,
   waitingEverywhere,
   waitingKey,
+  withoutPeerEnded,
   withPeerSession,
 } from "@/lib/peers";
 
@@ -184,6 +185,13 @@ describe("replacePeer", () => {
     expect(replacePeer(answer, peer("nope", []))).toBe(answer);
     expect(replacePeer(undefined, peer("mac", []))).toBeUndefined();
   });
+
+  it("keeps the ended sessions an event leaves out, and takes an empty list", () => {
+    const gone = session("mj-a", { state: "ended" });
+    const held: PeersAnswer = { self: "box", peers: [peer("mac", [], { ended: [gone] })] };
+    expect(replacePeer(held, peer("mac", ["Web"]))?.peers[0]).toMatchObject({ projects: ["Web"], ended: [gone] });
+    expect(replacePeer(held, peer("mac", [], { ended: [] }))?.peers[0].ended).toEqual([]);
+  });
 });
 
 describe("appTitle", () => {
@@ -256,5 +264,20 @@ describe("withPeerSession", () => {
     const s = session("mj-RIC-1");
     expect(withPeerSession(answer, "mini", s)).toBe(answer);
     expect(withPeerSession(undefined, "mac", s)).toBeUndefined();
+  });
+
+  it("takes a resumed session out of the ended ones", () => {
+    const held: PeersAnswer = { self: "box", peers: [peer("mac", [], { ended: [session("mj-a", { state: "ended" })] })] };
+    const live = session("mj-a", { state: "starting" });
+    expect(withPeerSession(held, "mac", live)?.peers[0]).toMatchObject({ sessions: [live], ended: [] });
+  });
+});
+
+describe("withoutPeerEnded", () => {
+  it("forgets an ended session on that peer only: ids are unique per node", () => {
+    const gone = session("mj-a", { state: "ended" });
+    const held: PeersAnswer = { self: "box", peers: [peer("mac", [], { ended: [gone] }), peer("air", [], { ended: [gone] })] };
+    expect(withoutPeerEnded(held, "mac", "mj-a")?.peers.map((p) => p.ended)).toEqual([[], [gone]]);
+    expect(withoutPeerEnded(undefined, "mac", "mj-a")).toBeUndefined();
   });
 });

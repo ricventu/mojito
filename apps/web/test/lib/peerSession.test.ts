@@ -36,6 +36,12 @@ describe("peerSessionView", () => {
     expect(peerSessionView(peer(true, []), "mj-a", a)).toEqual({ session: a, offline: false });
   });
 
+  it("takes a peer's ended row, so a cold load shows the ended panel; a live one wins", () => {
+    const over: SessionMeta = { ...a, state: "ended" };
+    expect(peerSessionView({ ...peer(true, []), ended: [over] }, "mj-a", null).session).toBe(over);
+    expect(peerSessionView({ ...peer(true, [a]), ended: [over] }, "mj-a", null).session).toBe(a);
+  });
+
   it("says offline, and still shows the last known row", () => {
     expect(peerSessionView(peer(false, []), "mj-a", a)).toEqual({ session: a, offline: true });
   });

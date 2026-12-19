@@ -1,4 +1,4 @@
-import type { PeerSnapshot, SessionMeta, TicketSummary } from "@mojito/shared";
+import type { PeerSnapshot, TicketSummary } from "@mojito/shared";
 import { looseKey, type BoardSession } from "@/lib/board";
 import { offlineLine, sessionGroups, ticketTitle } from "@/lib/homeSessions";
 import { EndedSessions } from "./EndedSessions";
@@ -7,8 +7,8 @@ import { SessionRow } from "./SessionRow";
 interface Props {
   /** Every live one, here and on online peers (`liveEverywhere`). */
   sessions: BoardSession[];
-  /** This instance's ended ones without a ticket card (`endedLoose`). */
-  ended: SessionMeta[];
+  /** The ended ones, here and on online peers (`endedLoose`). */
+  ended: BoardSession[];
   tickets: TicketSummary[];
   /** This instance's name. */
   self: string;
@@ -59,7 +59,7 @@ export function SessionList({ sessions, ended, tickets, self, peers }: Props) {
         </div>
       )}
       {offline && <p className="text-xs text-muted-foreground">{offline}</p>}
-      <EndedSessions ended={ended} />
+      <EndedSessions ended={ended} self={self} peers={peers} />
     </section>
   );
 }
