@@ -191,6 +191,11 @@ export interface PeerSnapshot {
   online: boolean;
   /** Its live sessions: never an `ended` one. */
   sessions: SessionMeta[];
+  /**
+   * Its ended sessions. Always in `GET /api/peers`; a `peers.updated` carries them only when they
+   * changed (absent: unchanged), since a peer at work emits often and these can be dozens of rows.
+   */
+  ended?: SessionMeta[];
   /** Its mapped project names; paths never leave the peer. */
   projects: string[];
   /** Ticket → title, only for the tickets of `sessions`. */

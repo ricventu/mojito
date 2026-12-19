@@ -85,6 +85,15 @@ function deadSocket(): EventSocket {
   return socket;
 }
 
+/** The row replaced in place, or appended. */
+function upsert(list: SessionMeta[], row: SessionMeta): SessionMeta[] {
+  return list.some((s) => s.id === row.id) ? list.map((s) => (s.id === row.id ? row : s)) : [...list, row];
+}
+
+/** The same array when the id is not in it: no change. */
+function without(list: SessionMeta[], id: string): SessionMeta[] {
+  return list.some((s) => s.id === id) ? list.filter((s) => s.id !== id) : list;
+}
 
 /**
  * One peer, kept live: its `/ws/events` dialled with the shared backoff, and on every open its
@@ -98,6 +107,10 @@ export class PeerLink {
   private readonly deps: PeerLinkDeps;
   private online = false;
   private sessions: SessionMeta[] = [];
+  /** Its ended sessions: a new array on every change, never mutated (`emit` compares it). */
+  private ended: SessionMeta[] = [];
+  /** The `ended` last emitted: an unchanged one is left out of the event. */
+  private endedSent: SessionMeta[] | null = null;
   private projects: string[] = [];
   /** Each project's Linear team key, for a ticket filed here for a project only the peer maps. */
   private teamKeys = new Map<string, string>();
@@ -150,6 +163,7 @@ export class PeerLink {
       url: this.peer.url,
       online: this.online,
       sessions: [...this.sessions],
+      ended: [...this.ended],
       projects: [...this.projects],
       ticketTitles,
     };
@@ -188,6 +202,7 @@ export class PeerLink {
     const changed = this.online || this.sessions.length > 0;
     this.online = false;
     this.sessions = [];
+    this.ended = [];
     this.setProjects([]);
     this.titles.clear();
     if (changed) this.emit();
@@ -203,6 +218,7 @@ export class PeerLink {
       ]);
       if (generation !== this.generation) return;
       this.sessions = sessions.filter((s) => s.state !== "ended");
+      this.ended = sessions.filter((s) => s.state === "ended");
       this.setProjects(projects);
       this.setTitles(tickets);
       this.online = true;
@@ -290,17 +306,19 @@ export class PeerLink {
   private onEvent(e: MojitoEvent): void {
     switch (e.type) {
       case "session.updated": {
-        const rest = this.sessions.filter((s) => s.id !== e.session.id);
-        if (e.session.state === "ended") this.sessions = rest;
-        else {
-          const at = this.sessions.findIndex((s) => s.id === e.session.id);
-          this.sessions = at === -1 ? [...this.sessions, e.session] : this.sessions.map((s, i) => (i === at ? e.session : s));
+        if (e.session.state === "ended") {
+          this.sessions = without(this.sessions, e.session.id);
+          this.ended = upsert(this.ended, e.session);
+        } else {
+          this.sessions = upsert(this.sessions, e.session);
+          this.ended = without(this.ended, e.session.id);
         }
         this.emit();
         break;
       }
       case "session.removed":
-        this.sessions = this.sessions.filter((s) => s.id !== e.id);
+        this.sessions = without(this.sessions, e.id);
+        this.ended = without(this.ended, e.id);
         this.emit();
         break;
       case "tickets.changed":
@@ -316,6 +334,9 @@ export class PeerLink {
   }
 
   private emit(): void {
-    this.deps.bus.emit({ type: "peers.updated", peer: this.snapshot() });
+    const peer = this.snapshot();
+    if (this.ended === this.endedSent) delete peer.ended;
+    this.endedSent = this.ended;
+    this.deps.bus.emit({ type: "peers.updated", peer });
   }
 }

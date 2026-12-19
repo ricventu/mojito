@@ -150,7 +150,7 @@ async function connected(s: ReturnType<typeof setup>) {
   await vi.waitFor(() => expect(s.link.snapshot().online).toBe(true));
 }
 
-const offline: PeerSnapshot = { ...PEER, online: false, sessions: [], projects: [], ticketTitles: {} };
+const offline: PeerSnapshot = { ...PEER, online: false, sessions: [], ended: [], projects: [], ticketTitles: {} };
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -181,6 +181,7 @@ describe("PeerLink", () => {
       ...PEER,
       online: true,
       sessions: [running],
+      ended: [ended],
       projects: ["Ios"],
       ticketTitles: { "RIC-7": "Ship it" },
     });
@@ -212,7 +213,8 @@ describe("PeerLink", () => {
     s.ws.deliver({ type: "session.removed", id: other.id });
     expect(s.link.snapshot().sessions).toEqual([waiting]);
     expect(s.updates).toHaveLength(4);
-    expect(s.updates[3]).toEqual(s.link.snapshot());
+    const { ended: _, ...rest } = s.link.snapshot();
+    expect(s.updates[3]).toEqual(rest);
   });
 
   it("a session that ends leaves the snapshot at once", async () => {
@@ -223,6 +225,38 @@ describe("PeerLink", () => {
     expect(s.link.snapshot().ticketTitles).toEqual({});
   });
 
+  it("keeps the ended sessions apart, and sends them only when they change", async () => {
+    const s = setup();
+    await connected(s);
+    expect(s.link.snapshot().ended).toEqual([ended]);
+    expect(s.updates[0].ended).toEqual([ended]);
+    s.ws.deliver({ type: "session.updated", session: { ...running, lastEventAt: 2 } });
+    expect(s.updates[1]).not.toHaveProperty("ended");
+    expect(s.link.snapshot().ended).toEqual([ended]);
+  });
+
+  it("moves a session between live and ended, never in both", async () => {
+    const s = setup();
+    await connected(s);
+    const over = { ...running, state: "ended" as const };
+    s.ws.deliver({ type: "session.updated", session: over });
+    expect(s.link.snapshot()).toMatchObject({ sessions: [], ended: [ended, over] });
+    expect(s.updates.at(-1)?.ended).toEqual([ended, over]);
+    s.ws.deliver({ type: "session.updated", session: running });
+    expect(s.link.snapshot()).toMatchObject({ sessions: [running], ended: [ended] });
+    expect(s.updates.at(-1)?.ended).toEqual([ended]);
+  });
+
+  it("drops a removed ended session, and all of them when the peer goes offline", async () => {
+    const s = setup();
+    await connected(s);
+    s.ws.deliver({ type: "session.removed", id: ended.id });
+    expect(s.updates.at(-1)?.ended).toEqual([]);
+    s.ws.deliver({ type: "session.updated", session: ended });
+    s.ws.drop();
+    expect(s.updates.at(-1)).toEqual(offline);
+  });
+
   it("tickets.changed re-reads the tickets", async () => {
     const s = setup();
     await connected(s);
@@ -230,7 +264,8 @@ describe("PeerLink", () => {
     s.ws.deliver({ type: "tickets.changed" });
     await vi.waitFor(() => expect(s.link.snapshot().ticketTitles).toEqual({ "RIC-7": "Ship it now" }));
     expect(s.peer.calls("/api/tickets")).toHaveLength(2);
-    expect(s.updates.at(-1)).toEqual(s.link.snapshot());
+    const { ended: _, ...rest } = s.link.snapshot();
+    expect(s.updates.at(-1)).toEqual(rest);
   });
 
   it("projects.changed re-reads the projects", async () => {
