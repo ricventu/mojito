@@ -10,6 +10,7 @@ the browser, paste the code it shows, done.
 
 - It lives in **Settings**: nothing on Services, nothing in the terminal.
 - Nothing is sent to a session after a login: the human tells it to continue.
+- **Several profiles** are handled side by side, each with its own state and login.
 
 ## Goals
 
@@ -47,6 +48,9 @@ SSO and access-key profiles, creating a profile, logging out, telling the human 
 - **Profiles** are the sections of the AWS config file (`AWS_CONFIG_FILE`, else `~/.aws/config`) that
   have a `login_session`; its ARN gives the account id and the name (`root`) the row shows, since the
   same account must sign in.
+- **Several profiles**: each has its own login, and two can be under way at once. Profiles with the same
+  `login_session` share the CLI's cached credentials, so one login signs them all in: the whole list is
+  re-read after each.
 - **State**: `sts get-caller-identity` per profile, in parallel, 10 s each: `active`, `expired`, or
   `unknown` with the CLI's words (offline, for one). Read when the card opens, when the page comes back to
   the foreground and after a login; never in the background.
