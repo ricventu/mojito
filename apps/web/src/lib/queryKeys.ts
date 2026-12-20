@@ -88,6 +88,13 @@ export const awsKeys = {
   login: (host: string | null, profile: string, newRegion: string | null) => ["aws", host ?? "", "login", profile, newRegion] as const,
 };
 
+/** Each host's DigitalOcean accounts (Settings), a login under way on one and its state: outside `qk` as `awsKeys`. */
+export const doctlKeys = {
+  list: (host: string | null) => ["doctl", host ?? "", "accounts"] as const,
+  login: (host: string | null, account: string, isNew: boolean) => ["doctl", host ?? "", "login", account, isNew] as const,
+  status: (host: string | null, id: string) => ["doctl", host ?? "", "status", id] as const,
+};
+
 /**
  * Every node's commands, one list per host, for the sync comparison: outside `qk` like `gitKeys` (a
  * snapshot, not refetched under the reader by the reconnect sweep). The write paths invalidate it.

@@ -37,7 +37,7 @@ app's state, left in place.
   (`DockerContainer`, `DockerAnswer`, `DockerTarget`, `DockerActionResult`, `isDockerId`,
   `isStackName`, `isLive`; `RemoveBody` in `api.ts`) and its dev servers' (`DevServer`,
   `DevServersAnswer`, `DevServerStopResult`, `isPid`), the machine's load (`MachineStatus`), the AWS login's (`AwsProfile`, `AwsAnswer`,
-  `AwsLogin`, `AwsLoginResult`, `isAwsLoginId`, `isNewAwsProfileName`, `isAwsRegion`; `AwsLoginBody`, `AwsCodeBody` in `awsSchemas.ts`), the schedules' (`Schedule`, `ScheduleView`,
+  `AwsLogin`, `AwsLoginResult`, `isAwsLoginId`, `isNewAwsProfileName`, `isAwsRegion`; `AwsLoginBody`, `AwsCodeBody` in `awsSchemas.ts`), the DigitalOcean login's (`DoctlAccount`, `DoctlState`, `DoctlAnswer`, `DoctlLogin`, `DoctlLoginResult`, `DoctlLoginStatus`, `isDoctlLoginId`, `isNewDoctlAccountName`; `DoctlLoginBody`, `DoctlCallbackBody` in `doctlSchemas.ts`), the schedules' (`Schedule`, `ScheduleView`,
   `ScheduleRun`, `ScheduleOutcome`, `SchedulesAnswer`, `SCHEDULES_MAX`, `isScheduleId`,
   `canonicalDays`; `ScheduleBody` in `scheduleSchemas.ts`), the session notes' (`SessionNote`, `NoteKind`,
   `NotesAnswer`, `NoteAdded`, `NOTE_MAX_CHARS`, `NOTES_MAX`, `isNoteId`, `isHttpUrl`; `NoteBody` in
@@ -454,6 +454,23 @@ app's state, left in place.
   name in the config or credentials file, of any kind, is a 409 (the CLI would take over a section with no
   credentials); another region replaces the waiting login. The CLI does not save a region given as an option, so
   `finish` then runs `aws configure set region`, its failure a `warning` in a 200: the sign-in worked.
+- **DigitalOcean login** (spec `2026-12-20-doctl-login-design.md`; `doctl/`, `http/routes/doctl.ts`): `doctl auth login
+  --no-browser` in two requests, the AWS login's twin. An account is a doctl **auth context**. `GET /api/doctl` →
+  `DoctlAnswer`: `auth list`, then each context's `account get` (email, team; `expired` = a 401 or a session that could
+  not renew, `signed-out` = no token), **one at a time**: a check may renew an OAuth token and rewrite the config file,
+  and two at once could lose a refresh token. `POST /api/doctl/logins {account, fresh?, new?}` → `{id, url}`, one waiting
+  login per account, answered again as AWS's; `new` refuses a listed name (409), else an unlisted one is a 404 (doctl
+  creates the context only once signed in). DigitalOcean shows no code: after the approval the browser goes to the
+  link's `redirect_uri`, `http://127.0.0.1:<port>/callback?code&state`, which a phone cannot load, so the human pastes
+  that **address** — `POST …/logins/:id/callback {address}`: `callbackUrl` checks the link's own `state` first (a
+  wrong one ends doctl's login) and wants a `code` or DigitalOcean's `error`, a bad paste a 400 that leaves it waiting;
+  Mojito then GETs the **link's** `redirect_uri` (never a host from the paste) and answers doctl's exit. A browser on
+  the machine itself completes the redirect alone: `GET …/logins/:id` → `DoctlLoginStatus`, which the sheet polls
+  every 2 s. A sign-in makes its context doctl's current one for every later command on the machine, so the outcome
+  runs `doctl auth switch` back to the context current at the login's start; its failure is a `warning` in a 200.
+  doctl keeps whichever account signs in, with no question: the answer carries `Signed in as`'s email, and the sheet
+  says when it differs from the one listed before. Verified on doctl 2.0.0 against a fake OAuth server
+  (`--oauth-server`, `-u`), which is also how to walk it through without an account.
 - **Git graph** (RIC-505, `git/graph.ts`, `ticketBranch.ts`, `defaultBranch.ts`, `commit.ts`,
   `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket&branch`,
   `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`, and the branch's **Changes**:
@@ -546,7 +563,7 @@ app's state, left in place.
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
   and view, an ended session's Resume and Remove, the git graph/commit/diff, the branch compare and its diff, and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
-  Docker panel's list and actions, its dev servers' list and Stop, the machine's load and the AWS login (its Delete and the ended session's Remove are the table's destructive entries, by design) — nothing else (not settings, hooks, projects; no DELETE either, and there is no Kill): off the table is 404, so a client bug
+  Docker panel's list and actions, its dev servers' list and Stop, the machine's load and the AWS and DigitalOcean logins (its Delete and the ended session's Remove are the table's destructive entries, by design) — nothing else (not settings, hooks, projects; no DELETE either, and there is no Kill): off the table is 404, so a client bug
   cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
   `.`/`..`/`/`); the literal segments are matched verbatim and only the `:param` slots are
   re-encoded into the peer URL; the body is streamed (never parsed, the peer
@@ -918,6 +935,11 @@ app's state, left in place.
   (`loginIsOver`: any answer but a 400). Add profile, under each online host's list, puts a form before them (name,
   and the region of that host's first profile that has one), kept in this browser for 10 minutes (`readAwsDraft`): a phone
   that reloaded the app during the sign-in gets the same link from the same name and region.
+- Settings → DigitalOcean login (`DoctlLoginCard`, `DoctlLoginSheet`, `hooks/useDoctlLogin.ts`, `lib/doctlLogin.ts`): the
+  AWS card's twin, under it. Step 2 is the address of the page that does not load, pasted; the login's status is polled
+  while the sheet is open, so one finished in a browser on the machine closes it too. Add account asks a name only
+  (lower-cased as typed, doctl's own rule), kept in this browser for 10 minutes. A sign-in that changed the account's
+  email, or could not put the default context back, says so in the sheet (a lasting toast once it is closed).
 - Settings (`max-w-5xl`; `/settings#<section id>` scrolls to a card): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
   are `max-w-5xl` too (a dev server's path fits whole).

@@ -6,6 +6,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { AwsLoginCard } from "./AwsLoginCard";
 import { CommandsCard } from "./CommandsCard";
 import { DefaultsCard } from "./DefaultsCard";
+import { DoctlLoginCard } from "./DoctlLoginCard";
 import { FavoritesCard } from "./FavoritesCard";
 import { ProjectsCard } from "./ProjectsCard";
 import { PromptsCard } from "./PromptsCard";
@@ -22,6 +23,7 @@ const SECTIONS = [
   { id: "touch-keys", label: "Touch keys", card: <TouchKeysCard /> },
   { id: "commands", label: "Commands", card: <CommandsCard /> },
   { id: "aws-login", label: "AWS login", card: <AwsLoginCard /> },
+  { id: "doctl-login", label: "DigitalOcean login", card: <DoctlLoginCard /> },
   { id: "favourites", label: "Favourites", card: <FavoritesCard /> },
   { id: "defaults", label: "Defaults per status", card: <DefaultsCard /> },
   { id: "prompts", label: "Prompts", card: <PromptsCard /> },
@@ -48,7 +50,7 @@ function useScrollToSection() {
   }, [hash, loaded]);
 }
 
-/** `/settings`: projects, quick prompts, touch keys, commands, the AWS login, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
+/** `/settings`: projects, quick prompts, touch keys, commands, the AWS and DigitalOcean logins, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
 export function SettingsPage() {
   useScrollToSection();
   return (
