@@ -36,7 +36,8 @@ app's state, left in place.
   (`PeerSnapshot`, `PeersAnswer`), the folder picker's `DirEntry`/`DirList`, the Docker panel's
   (`DockerContainer`, `DockerAnswer`, `DockerTarget`, `DockerActionResult`, `isDockerId`,
   `isStackName`, `isLive`; `RemoveBody` in `api.ts`) and its dev servers' (`DevServer`,
-  `DevServersAnswer`, `DevServerStopResult`, `isPid`), the machine's load (`MachineStatus`), the schedules' (`Schedule`, `ScheduleView`,
+  `DevServersAnswer`, `DevServerStopResult`, `isPid`), the machine's load (`MachineStatus`), the AWS login's (`AwsProfile`, `AwsAnswer`,
+  `AwsLogin`, `isAwsLoginId`; `AwsLoginBody`, `AwsCodeBody` in `awsSchemas.ts`), the schedules' (`Schedule`, `ScheduleView`,
   `ScheduleRun`, `ScheduleOutcome`, `SchedulesAnswer`, `SCHEDULES_MAX`, `isScheduleId`,
   `canonicalDays`; `ScheduleBody` in `scheduleSchemas.ts`), the session notes' (`SessionNote`, `NoteKind`,
   `NotesAnswer`, `NoteAdded`, `NOTE_MAX_CHARS`, `NOTES_MAX`, `isNoteId`, `isHttpUrl`; `NoteBody` in
@@ -436,6 +437,19 @@ app's state, left in place.
   purgeable + wired + compressed), never `os.freemem()`, near zero there whatever the load; network
   counts `en*` there, the default route's interfaces on Linux — loopback, containers and Tailscale
   would count twice. `env/runTool.ts` runs the system's tools for this and the dev servers.
+- **AWS login** (RIC-661, spec `2026-12-20-aws-login-design.md`; `aws/`, `http/routes/aws.ts`): `aws login
+  --remote` in two requests, for a phone. `GET /api/aws` → `AwsAnswer`: the config file's profiles with a
+  `login_session` (SSO, key and role profiles have another way in), each with its state from `sts
+  get-caller-identity` (`expired` = the CLI says to run `aws login`; offline is `unknown`, with its words).
+  `POST /api/aws/logins {profile}` → `{id, url}`, the link the command prints; the process then waits for its
+  code. A login still waiting is **answered again**: a double tap is one login, and a phone that reloaded the
+  app while its owner was on AWS's page gets the link its code belongs to. `POST …/logins/:id/code` types it:
+  the CLI ends on the first bad code, so `cleanCode` checks it first (base64 of `state=…&code=…`, `state` the
+  link's own, whitespace dropped) and a bad paste is a 400 that leaves the login waiting; every other failure
+  ends it. Only the code is written, then the input is **closed**: signed in with another account, the CLI
+  asks "overwrite?" before saving anything and fails there (a 409 naming both), so a profile never changes
+  account. One login per profile, several at once, in memory, killed 10 minutes after it was last asked for;
+  the link and the code are never logged.
 - **Git graph** (RIC-505, `git/graph.ts`, `ticketBranch.ts`, `defaultBranch.ts`, `commit.ts`,
   `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket&branch`,
   `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`, and the branch's **Changes**:
@@ -528,7 +542,7 @@ app's state, left in place.
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
   and view, an ended session's Resume and Remove, the git graph/commit/diff, the branch compare and its diff, and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
-  Docker panel's list and actions, its dev servers' list and Stop and the machine's load (its Delete and the ended session's Remove are the table's destructive entries, by design) — nothing else (not settings, hooks, projects; no DELETE either, and there is no Kill): off the table is 404, so a client bug
+  Docker panel's list and actions, its dev servers' list and Stop, the machine's load and the AWS login (its Delete and the ended session's Remove are the table's destructive entries, by design) — nothing else (not settings, hooks, projects; no DELETE either, and there is no Kill): off the table is 404, so a client bug
   cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
   `.`/`..`/`/`); the literal segments are matched verbatim and only the `:param` slots are
   re-encoded into the peer URL; the body is streamed (never parsed, the peer
@@ -893,6 +907,10 @@ app's state, left in place.
   for any move, no drag, saved at once (writes queued in one scope, the newest queued order shown). Reset
   is two taps (`confirmTap`): it changes the row on every node. On every pointer: the order is the same
   wherever it is edited.
+- Settings → AWS login (`AwsLoginCard`, `AwsLoginSheet`, `hooks/useAwsLogin.ts`, `lib/awsLogin.ts`): every
+  host's profiles, read on opening and on each return to the page, never polled (each read runs the CLI).
+  Log in opens the two steps: AWS's page in a new tab, the code. The link is a query that never re-reads
+  itself; a refusal that ended the login (`loginIsOver`: any answer but a 400) offers "Get a new link".
 - Settings (`max-w-5xl`; `/settings#<section id>` scrolls to a card): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
   are `max-w-5xl` too (a dev server's path fits whole).
