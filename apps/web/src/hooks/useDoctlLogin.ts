@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import type { DoctlAnswer, DoctlLogin, DoctlLoginResult, DoctlLoginStatus } from "@mojito/shared";
 import { apiFetch, apiJson } from "@/lib/api";
+import { loginEnded } from "@/lib/doctlLogin";
 import { hostApi } from "@/lib/host";
 import { doctlKeys } from "@/lib/queryKeys";
 
@@ -43,13 +44,16 @@ export function useDoctlLoginLink(host: string | null, account: string, isNew: b
   return { link, renew };
 }
 
-/** Where a login is, asked every 2 s while it waits: a browser on the machine itself finishes it with no paste. */
+/**
+ * Where a login is, asked every 2 s while it waits: a browser on the machine itself finishes it with no paste. A poll
+ * that fails is asked again; only the host's answer, or its 404, ends it (`loginEnded`).
+ */
 export function useDoctlLoginStatus(host: string | null, id: string | undefined) {
   return useQuery({
     queryKey: doctlKeys.status(host, id ?? ""),
     queryFn: () => apiFetch<DoctlLoginStatus>(hostApi(host, `/api/doctl/logins/${encodeURIComponent(id ?? "")}`)),
     enabled: id !== undefined,
-    refetchInterval: (q) => (q.state.data?.state === "waiting" || (q.state.data === undefined && !q.state.error) ? 2_000 : false),
+    refetchInterval: (q) => ((q.state.data && q.state.data.state !== "waiting") || loginEnded(undefined, q.state.error, host) ? false : 2_000),
     gcTime: 0,
     refetchOnWindowFocus: "always",
     retry: false,

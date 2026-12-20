@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { signedInToast, useDoctlCallback, useDoctlLoginLink, useDoctlLoginStatus } from "@/hooks/useDoctlLogin";
 import { loginIsOver } from "@/lib/awsLogin";
-import { accountChanged, doctlError, doctlIdentity, newAccountProblem, readDoctlDraft, writeDoctlDraft } from "@/lib/doctlLogin";
+import { accountChanged, doctlError, doctlIdentity, loginEnded, newAccountProblem, readDoctlDraft, writeDoctlDraft } from "@/lib/doctlLogin";
 import { doctlKeys } from "@/lib/queryKeys";
 
 interface Props {
@@ -156,8 +156,8 @@ interface StepsProps {
 function LoginSteps({ host, machine, account, before, isNew, onBack, onRenew, onSignedIn, onClose }: StepsProps) {
   const qc = useQueryClient();
   const [address, setAddress] = useState("");
-  /** What a sign-in that worked still has to say. */
-  const [said, setSaid] = useState<string[] | null>(null);
+  /** What a sign-in that worked still has to say: another account signed in. */
+  const [said, setSaid] = useState<string | null>(null);
   const { link, renew } = useDoctlLoginLink(host, account, isNew);
   const login = link.isFetching ? undefined : link.data;
   const status = useDoctlLoginStatus(host, login?.id);
@@ -175,12 +175,12 @@ function LoginSteps({ host, machine, account, before, isNew, onBack, onRenew, on
     settled.current = id;
     onSignedIn();
     void qc.invalidateQueries({ queryKey: doctlKeys.list(host) });
-    const notes = [accountChanged(before, result), result.warning ?? null].filter((n): n is string => n !== null);
-    if (notes.length === 0) {
+    const changed = accountChanged(before, result);
+    if (!changed) {
       signedInToast(account);
       if (shown.current) onClose();
-    } else if (shown.current) setSaid(notes);
-    else toast.warning(notes.join(" "), { duration: Infinity, closeButton: true });
+    } else if (shown.current) setSaid(changed);
+    else toast.warning(changed, { duration: Infinity, closeButton: true });
   }
   const finish = useDoctlCallback(host, (result) => login && signedIn(login.id, result));
 
@@ -190,7 +190,7 @@ function LoginSteps({ host, machine, account, before, isNew, onBack, onRenew, on
   });
 
   // A login that ended while nobody pasted (its time ran out, refused on DigitalOcean's page in this browser).
-  const ended = status.data?.state === "failed" ? status.data.error : status.error ? doctlError(status.error, host) : null;
+  const ended = loginEnded(status.data, status.error, host);
   let failure: string | null = null;
   if (finish.isError) failure = doctlError(finish.error, host);
   else if (!link.isFetching && link.error) failure = doctlError(link.error, host);
@@ -212,11 +212,9 @@ function LoginSteps({ host, machine, account, before, isNew, onBack, onRenew, on
   if (said) {
     return (
       <div className="flex flex-col gap-4 px-4 pb-4">
-        {said.map((note) => (
-          <p key={note} role="alert" className="text-sm break-words">
-            {note}
-          </p>
-        ))}
+        <p role="alert" className="text-sm break-words">
+          {said}
+        </p>
         <Button type="button" onClick={onClose}>
           Close
         </Button>

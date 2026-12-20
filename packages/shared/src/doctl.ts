@@ -25,12 +25,11 @@ export interface DoctlLogin {
   url: string;
 }
 
-/** A sign-in that worked: who signed in (doctl may not say), and what went wrong afterwards. */
+/** A sign-in that worked, saved: who signed in (doctl may not say). */
 export interface DoctlLoginResult {
   ok: true;
   email: string | null;
   team: string | null;
-  warning?: string;
 }
 
 /** Where a login is: it may finish without its address, in a browser on the machine itself. */

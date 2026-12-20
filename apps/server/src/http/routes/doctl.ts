@@ -10,7 +10,7 @@ import { errorMessage, parseBody } from "../body";
  * login's two steps. Relayed to peers (`peers/relay.ts`). Nothing here is logged: the link and the address are secrets.
  */
 export function doctlRoutes(deps: AppDeps): Hono {
-  const doctl = deps.doctl ?? doctlService(systemDoctlSys());
+  const doctl = deps.doctl ?? doctlService(systemDoctlSys(deps.cfg.home));
 
   const answer = async (c: Context, work: () => Promise<object> | object) => {
     try {

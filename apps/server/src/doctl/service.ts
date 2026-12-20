@@ -1,8 +1,11 @@
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { platform, tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import type { DoctlAccount, DoctlAnswer, DoctlLogin, DoctlLoginResult, DoctlLoginStatus } from "@mojito/shared";
 import { spawnEnv } from "../env/childEnv";
-import { accountState, callbackUrl, doctlError, parseContexts, parseLoginUrl, signedInAs, type Context, type DoctlExit } from "./parse";
+import { accountState, callbackUrl, doctlConfigPath, doctlError, mergeContext, parseContexts, parseLoginUrl, signedInAs, type Context, type DoctlExit } from "./parse";
 
 /** One `doctl` process. */
 export interface DoctlChild {
@@ -18,9 +21,21 @@ export interface DoctlSys {
   spawn(args: string[]): DoctlChild;
   /** GETs a login's callback on this machine; its HTTP status. */
   call(url: string): Promise<number>;
+  /** doctl's own config file, null when there is none. */
+  readConfig(): Promise<string | null>;
+  /** Replaces it whole, in one step. */
+  writeConfig(text: string): Promise<void>;
+  /** A private copy of the config, for one login. */
+  privateConfig(text: string | null): Promise<PrivateConfig>;
   randomId(): string;
   /** A timer; the answer cancels it. */
   after(ms: number, cb: () => void): () => void;
+}
+
+export interface PrivateConfig {
+  path: string;
+  read(): Promise<string | null>;
+  remove(): Promise<void>;
 }
 
 export class DoctlError extends Error {
@@ -49,10 +64,11 @@ export interface DoctlService {
 
 const LIST_MS = 10_000;
 const CHECK_MS = 8_000;
+/** No check starts after this, so that a peer's list stays within the relay's 30 s. */
+const LIST_BUDGET_MS = 20_000;
 const LINK_MS = 15_000;
-/** With the switch back, under the peer relay's 30 s. */
-const CODE_MS = 25_000;
-const SWITCH_MS = 4_000;
+/** With the callback's own 5 s and the save, under the peer relay's 30 s. */
+const CODE_MS = 20_000;
 const WAIT_MS = 10 * 60_000;
 
 const NOT_INSTALLED = "doctl is not installed";
@@ -63,6 +79,8 @@ const isMissing = (err: unknown) => (err as { code?: unknown } | null)?.code ===
 interface Login extends DoctlLogin {
   account: string;
   child: DoctlChild;
+  /** The config the login reads and writes: never the real one. */
+  config: PrivateConfig;
   /** Its sign-in, settled once doctl has exited (and the previous context is back). */
   outcome: Promise<DoctlLoginResult>;
   status: DoctlLoginStatus;
@@ -75,12 +93,13 @@ interface Login extends DoctlLogin {
 /**
  * `doctl auth login --no-browser` in two requests: `start` answers the link it prints, `finish` calls its
  * callback with the address the browser landed on, which on a phone never loads. One per account, in memory.
- * A sign-in makes its context doctl's current one: the context current at the start is put back.
+ * Each login runs on a private copy of doctl's config: on success doctl writes back the whole file as it read it,
+ * minutes earlier, and makes its context the current one. Only the account's credentials go to the real file.
  */
 export function doctlService(sys: DoctlSys): DoctlService {
   const logins = new Map<string, Promise<Login>>();
   const byId = new Map<string, Login>();
-  // A check may renew a token and rewrite the config file, as a switch does: two at once could lose one.
+  // A check may renew a token and rewrite the config file, as a save does: two at once could lose one.
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(work: () => Promise<T>): Promise<T> => {
     const mine = queue.then(work, work);
@@ -120,9 +139,10 @@ export function doctlService(sys: DoctlSys): DoctlService {
     return parseContexts(exit.stdout);
   }
 
-  async function check({ name, current }: Context): Promise<DoctlAccount> {
+  async function check({ name, current }: Context, late: () => boolean): Promise<DoctlAccount> {
     const args = ["account", "get", `--context=${name}`, "-o", "json", "--http-retry-max=1"];
-    const exit = await serial(() => exitWithin(sys.spawn(args), CHECK_MS));
+    const exit = await serial(async () => (late() ? "late" : exitWithin(sys.spawn(args), CHECK_MS)));
+    if (exit === "late") return { name, current, email: null, team: null, state: "unknown", detail: "Not checked: DigitalOcean is answering slowly" };
     if (!exit) return { name, current, email: null, team: null, state: "unknown", detail: `DigitalOcean did not answer within ${CHECK_MS / 1000} s` };
     return { name, current, ...accountState(exit) };
   }
@@ -132,32 +152,35 @@ export function doctlService(sys: DoctlSys): DoctlService {
     login.disarm = sys.after(WAIT_MS, () => login.child.kill());
   }
 
-  /** Puts back the context that was current at the start; the answer is what to tell the human if it fails. */
-  async function switchBack(account: string, previous: string): Promise<string | null> {
-    let why: string;
+  /** Copies the account's credentials from the login's private config into doctl's own. */
+  async function save(account: string, config: PrivateConfig): Promise<void> {
     try {
-      const exit = await serial(() => exitWithin(sys.spawn(["auth", "switch", `--context=${previous}`]), SWITCH_MS));
-      if (exit?.code === 0) return null;
-      why = exit ? doctlError(`${exit.stdout}\n${exit.stderr}`, "doctl auth switch failed") : `doctl auth switch did not finish within ${SWITCH_MS / 1000} s`;
+      await serial(async () => sys.writeConfig(mergeContext(await sys.readConfig(), (await config.read()) ?? "", account)));
     } catch (err) {
-      why = err instanceof Error ? err.message : "doctl auth switch failed";
+      throw new DoctlError(500, `Signed in, but doctl's config could not be saved: ${err instanceof Error ? err.message : "unknown error"}`);
     }
-    return `Signed in, but doctl now uses "${account}" by default instead of "${previous}": ${why.replace(/\.$/, "")}. On that machine run: doctl auth switch --context ${previous}`;
+    // Written where this doctl does not read (another config folder), it would look saved and be lost.
+    if (!(await contexts()).some((c) => c.name === account)) throw new DoctlError(502, `Signed in, but doctl does not list "${account}" afterwards`);
   }
 
   /** What becomes of a login once doctl exits, by an address or by itself. */
-  async function outcome(account: string, previous: string | null, child: DoctlChild): Promise<DoctlLoginResult> {
-    const exit = await child.exited;
-    if (exit.code === null) throw new DoctlError(404, OVER);
-    if (exit.code !== 0) throw new DoctlError(502, doctlError(`${exit.stdout}\n${exit.stderr}`));
-    const who = signedInAs(exit.stdout);
-    const warning = previous !== null && previous !== account ? await switchBack(account, previous) : null;
-    return warning === null ? { ok: true, ...who } : { ok: true, ...who, warning };
+  async function outcome(account: string, child: DoctlChild, config: PrivateConfig): Promise<DoctlLoginResult> {
+    try {
+      const exit = await child.exited;
+      if (exit.code === null) throw new DoctlError(404, OVER);
+      if (exit.code !== 0) throw new DoctlError(502, doctlError(`${exit.stdout}\n${exit.stderr}`));
+      await save(account, config);
+      return { ok: true, ...signedInAs(exit.stdout) };
+    } finally {
+      await config.remove().catch(() => {});
+    }
   }
 
   /** Runs the command up to its link. */
-  async function open(account: string, previous: string | null): Promise<Login> {
-    const child = sys.spawn(["auth", "login", `--context=${account}`, "--no-browser", "--timeout=10m"]);
+  async function open(account: string): Promise<Login> {
+    const config = await sys.privateConfig(await sys.readConfig());
+    // doctl's own limit is long: Mojito ends a login nobody asked for in 10 minutes, and one handed out again lives on.
+    const child = sys.spawn(["auth", "login", `--context=${account}`, "--no-browser", "--timeout=60m", `--config=${config.path}`]);
     const url = await new Promise<string>((resolve, reject) => {
       const cancel = sys.after(LINK_MS, () => {
         reject(new DoctlError(502, `doctl auth login gave no link within ${LINK_MS / 1000} s`));
@@ -179,13 +202,17 @@ export function doctlService(sys: DoctlSys): DoctlService {
           reject(isMissing(err) ? new DoctlError(503, NOT_INSTALLED) : err);
         },
       );
+    }).catch(async (err: unknown) => {
+      await config.remove().catch(() => {});
+      throw err;
     });
     const login: Login = {
       id: sys.randomId(),
       url,
       account,
       child,
-      outcome: outcome(account, previous, child),
+      config,
+      outcome: outcome(account, child, config),
       status: { state: "waiting" },
       attempt: null,
       disarm: () => {},
@@ -199,10 +226,10 @@ export function doctlService(sys: DoctlSys): DoctlService {
   }
 
   /** The login under way for an account, or a new one. */
-  function current(account: string, previous: string | null): Promise<Login> {
+  function current(account: string): Promise<Login> {
     const known = logins.get(account);
     if (known) return known;
-    const mine = open(account, previous);
+    const mine = open(account);
     // Registered before anything is awaited, so a second tap joins this login.
     logins.set(account, mine);
     const forget = () => {
@@ -222,13 +249,18 @@ export function doctlService(sys: DoctlSys): DoctlService {
 
   /** Calls the callback and waits for doctl's outcome. */
   async function complete(login: Login, url: string): Promise<DoctlLoginResult> {
+    // A login left waiting after a failure here would take no other address: it ends, and a new link starts over.
     try {
       await sys.call(url);
     } catch (err) {
+      login.child.kill();
       throw new DoctlError(502, `doctl did not take the address: ${err instanceof Error ? err.message : "no answer"}`);
     }
     return new Promise((resolve, reject) => {
-      const cancel = sys.after(CODE_MS, () => reject(new DoctlError(504, `DigitalOcean did not answer within ${CODE_MS / 1000} s`)));
+      const cancel = sys.after(CODE_MS, () => {
+        login.child.kill();
+        reject(new DoctlError(504, `DigitalOcean did not answer within ${CODE_MS / 1000} s`));
+      });
       login.outcome.then(
         (result) => {
           cancel();
@@ -257,7 +289,11 @@ export function doctlService(sys: DoctlSys): DoctlService {
         if (err instanceof DoctlError) return { available: false, reason: err.message };
         throw err;
       }
-      return { available: true, accounts: await Promise.all(found.map(check)) };
+      let late = false;
+      const cancel = sys.after(LIST_BUDGET_MS, () => (late = true));
+      const accounts = await Promise.all(found.map((c) => check(c, () => late)));
+      cancel();
+      return { available: true, accounts };
     },
 
     async start(account, { fresh = false, isNew = false } = {}) {
@@ -266,12 +302,13 @@ export function doctlService(sys: DoctlSys): DoctlService {
       // A new account is not listed until it has signed in: a second tap still joins its login.
       if (isNew && here) throw new DoctlError(409, `There is already an account "${account}"`);
       if (!isNew && !here) throw new DoctlError(404, `There is no doctl account "${account}"`);
-      const previous = found.find((c) => c.current)?.name ?? null;
-      let login = await current(account, previous);
-      if (fresh && login.status.state === "waiting" && !login.attempt) {
+      const known = logins.has(account);
+      let login = await current(account);
+      // Over (just failed or killed): its replacement. Asked fresh: one, unless an address is on its way.
+      if (known && (login.status.state !== "waiting" || (fresh && !login.attempt))) {
         login.child.kill();
         await login.outcome.catch(() => {});
-        login = await current(account, previous);
+        login = await current(account);
       }
       if (login.status.state === "waiting" && !login.attempt) arm(login);
       return { id: login.id, url: login.url };
@@ -298,9 +335,37 @@ export function doctlService(sys: DoctlSys): DoctlService {
 }
 
 /** The real machine. */
-export function systemDoctlSys(): DoctlSys {
+export function systemDoctlSys(home: string): DoctlSys {
   const env = spawnEnv();
+  const configPath = doctlConfigPath(env, home, platform());
+  const read = async (path: string) => {
+    try {
+      return await readFile(path, "utf8");
+    } catch (err) {
+      if (isMissing(err)) return null;
+      throw err;
+    }
+  };
   return {
+    readConfig: () => read(configPath),
+    async writeConfig(text) {
+      // Through a symlink (a dotfiles repo), to the file it names; renamed into place, never half written.
+      const target = await realpath(configPath).catch(() => configPath);
+      await mkdir(dirname(target), { recursive: true, mode: 0o700 });
+      const next = `${target}.mojito-${randomBytes(4).toString("hex")}`;
+      await writeFile(next, text, { mode: 0o600 });
+      await rename(next, target).catch(async (err: unknown) => {
+        await rm(next, { force: true });
+        throw err;
+      });
+    },
+    async privateConfig(text) {
+      // A folder of its own (0700): the copy holds every account's tokens.
+      const dir = await mkdtemp(join(tmpdir(), "mojito-doctl-"));
+      const path = join(dir, "config.yaml");
+      await writeFile(path, text ?? "", { mode: 0o600 });
+      return { path, read: () => read(path), remove: () => rm(dir, { recursive: true, force: true }) };
+    },
     spawn(args) {
       const child = spawn("doctl", args, { env, stdio: ["ignore", "pipe", "pipe"] });
       let stdout = "";

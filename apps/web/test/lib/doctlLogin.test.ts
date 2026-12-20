@@ -1,7 +1,7 @@
 import type { DoctlAccount } from "@mojito/shared";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../../src/lib/api";
-import { accountChanged, doctlError, doctlIdentity, doctlStateLabel, newAccountProblem, readDoctlDraft, writeDoctlDraft } from "../../src/lib/doctlLogin";
+import { accountChanged, doctlError, doctlIdentity, doctlStateLabel, loginEnded, newAccountProblem, readDoctlDraft, writeDoctlDraft } from "../../src/lib/doctlLogin";
 
 const account = (over: Partial<DoctlAccount> = {}): DoctlAccount => ({ name: "work", current: false, email: "a@b.c", team: "Acme", state: "active", ...over });
 
@@ -53,6 +53,24 @@ describe("accountChanged", () => {
     expect(accountChanged(account(), { ok: true, email: null, team: null })).toBeNull();
     expect(accountChanged(account({ email: null }), { ok: true, email: "x@y.z", team: null })).toBeNull();
     expect(accountChanged(null, { ok: true, email: "x@y.z", team: null })).toBeNull();
+  });
+});
+
+describe("loginEnded", () => {
+  it("is what the host says ended it", () => {
+    expect(loginEnded({ state: "failed", error: "access_denied" }, null, null)).toBe("access_denied");
+    expect(loginEnded(undefined, new ApiError(404, "This login is over, start again", {}), "mac")).toBe("This login is over, start again");
+  });
+
+  it("ignores a poll that did not get through: the login may still wait for the address being copied", () => {
+    expect(loginEnded({ state: "waiting" }, new ApiError(502, "peer unreachable", {}), "mac")).toBeNull();
+    expect(loginEnded(undefined, new TypeError("Failed to fetch"), null)).toBeNull();
+    expect(loginEnded({ state: "waiting" }, null, null)).toBeNull();
+    expect(loginEnded({ state: "signed-in", result: { ok: true, email: null, team: null } }, null, null)).toBeNull();
+  });
+
+  it("takes an older peer's catch-all 404 for no login there", () => {
+    expect(loginEnded(undefined, new ApiError(404, "not found", { error: "not found" }), "mac")).toBe("mac runs an older Mojito, update it to log in to DigitalOcean there");
   });
 });
 

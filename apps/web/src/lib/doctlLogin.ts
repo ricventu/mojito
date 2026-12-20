@@ -1,4 +1,4 @@
-import { isNewDoctlAccountName, type DoctlAccount, type DoctlLoginResult } from "@mojito/shared";
+import { isNewDoctlAccountName, type DoctlAccount, type DoctlLoginResult, type DoctlLoginStatus } from "@mojito/shared";
 import { ApiError } from "./api";
 
 /** A peer on an older Mojito answers the relay's catch-all 404. */
@@ -32,6 +32,16 @@ export function newAccountProblem(name: string, listed: DoctlAccount[]): string 
 export function accountChanged(before: DoctlAccount | null, result: DoctlLoginResult): string | null {
   if (!before?.email || !result.email || before.email === result.email) return null;
   return `Signed in as ${result.email}: ${before.name} used ${before.email} before, and now uses ${result.email}.`;
+}
+
+/**
+ * Why the login the sheet shows is over, null while it may still take an address. Only the host says so: a poll that
+ * did not get through (the phone back from DigitalOcean's page before its network) leaves it waiting.
+ */
+export function loginEnded(status: DoctlLoginStatus | undefined, err: unknown, host: string | null): string | null {
+  if (status?.state === "failed") return status.error;
+  if (err instanceof ApiError && err.status === 404) return doctlError(err, host);
+  return null;
 }
 
 /** As long as the server keeps a login waiting. */

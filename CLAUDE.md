@@ -466,8 +466,15 @@ app's state, left in place.
   wrong one ends doctl's login) and wants a `code` or DigitalOcean's `error`, a bad paste a 400 that leaves it waiting;
   Mojito then GETs the **link's** `redirect_uri` (never a host from the paste) and answers doctl's exit. A browser on
   the machine itself completes the redirect alone: `GET …/logins/:id` → `DoctlLoginStatus`, which the sheet polls
-  every 2 s. A sign-in makes its context doctl's current one for every later command on the machine, so the outcome
-  runs `doctl auth switch` back to the context current at the login's start; its failure is a `warning` in a 200.
+  every 2 s. **Each login runs on a private copy of the config** (`--config`, a 0700 temp folder): on success `auth
+  login` writes back the whole file as it read it at its start — verified, one login erased another's account and
+  reverted a token renewed meanwhile — and makes its context the current one. So `save` copies only that account's
+  token (`default`'s is the top-level `access-token`) and `oauth-tokens` entry into the real file (`mergeContext`:
+  read fresh, YAML **1.1** both ways as doctl's Go parser — a context named `y` stays quoted, a section is never an
+  `!!omap` — renamed into place, serialised with the checks), then wants `auth list` to show it; the current context
+  never moves. The real file is `doctlConfigPath` (`DIGITALOCEAN_CONFIG`, else Go's user config folder; macOS's is
+  untested). A failed callback or 20 s without an exit ends the login, so a new link starts over; the list stops
+  checking after 20 s.
   doctl keeps whichever account signs in, with no question: the answer carries `Signed in as`'s email, and the sheet
   says when it differs from the one listed before. Verified on doctl 2.0.0 against a fake OAuth server
   (`--oauth-server`, `-u`), which is also how to walk it through without an account.
@@ -939,7 +946,8 @@ app's state, left in place.
   AWS card's twin, under it. Step 2 is the address of the page that does not load, pasted; the login's status is polled
   while the sheet is open, so one finished in a browser on the machine closes it too. Add account asks a name only
   (lower-cased as typed, doctl's own rule), kept in this browser for 10 minutes. A sign-in that changed the account's
-  email, or could not put the default context back, says so in the sheet (a lasting toast once it is closed).
+  email says so in the sheet (a lasting toast once it is closed). Only the host ends a login there (`loginEnded`: its
+  `failed`, or a 404): a status poll that did not get through keeps the paste field and polls on.
 - Settings (`max-w-5xl`; `/settings#<section id>` scrolls to a card): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
   are `max-w-5xl` too (a dev server's path fits whole).

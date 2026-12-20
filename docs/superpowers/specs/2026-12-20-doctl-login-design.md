@@ -21,6 +21,11 @@ state, sign one in again, and add another — as the AWS card does.
   `error=access_denied` exits 1 with the reason; a failed login writes nothing. On success it prints
   `Signed in as <email>` and makes the context the **current** one for every later `doctl` on the machine.
   The session then renews itself (a refresh token); no login is needed until it is revoked.
+- An OAuth context's credentials are its token (`auth-contexts.<name>`, `default`'s the top-level `access-token`) and
+  its `oauth-tokens.<name>` block (refresh token, expiry, issuer). On success `auth login` writes back the **whole**
+  config as it read it at its start: verified, a login finishing after another erased the other's account, and a
+  token renewed meanwhile went back to the old one. The file is `DIGITALOCEAN_CONFIG`, else Go's user config folder
+  (`$XDG_CONFIG_HOME` or `~/.config` on Linux, `~/Library/Application Support` on macOS) + `doctl/config.yaml`.
 - No `--scopes`: the human chooses the permissions on DigitalOcean's page.
 - `doctl auth init` (paste a token) needs a terminal for a named context.
 
@@ -47,10 +52,15 @@ state, sign one in again, and add another — as the AWS card does.
   `state` and a `code` (or DigitalOcean's `error`), else a 400 that leaves the login waiting; Mojito then calls the
   link's own `redirect_uri` (never a host from the paste) and answers the CLI's outcome. The same address again gets
   the same answer for 10 minutes. All four are on the peer relay.
-- After a sign-in, Mojito switches doctl back to the context that was current when the login started
-  (`doctl auth switch`); its failure is a `warning` in a 200, with the command to run.
+- Each login runs on a **private copy** of the config (`--config`, a 0700 temp folder, removed when the login ends).
+  On success Mojito copies that account's token and `oauth-tokens` entry alone into the real file (read fresh, YAML
+  1.1 as doctl reads it, written in one rename, serialised with the checks), then checks that `doctl auth list` shows
+  it. The context doctl uses by default never moves, and two logins at once keep each other's account. A failed save
+  is a 500 saying the sign-in worked but was not saved.
 - doctl replaces a context's credentials with whichever account signs in. The answer carries the email (and team
   when printed); the sheet says so when it differs from the one listed before.
+- A callback that fails or a doctl that does not exit within 20 s ends the login, so "Get a new link" starts over.
+  The list stops checking after 20 s (the rest "Not checked"), within the relay's 30 s.
 - Logins live in memory, killed 10 minutes after last asked for; link, address and code are never logged. No
   `doctl` → `available: false`; a `doctl` without `auth login` says it needs updating.
 
