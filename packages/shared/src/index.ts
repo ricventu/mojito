@@ -17,6 +17,8 @@ export * from "./priority";
 export * from "./docker";
 export * from "./devServers";
 export * from "./machine";
+export * from "./aws";
+export * from "./awsSchemas";
 export * from "./schedules";
 export * from "./scheduleSchemas";
 export * from "./notes";
