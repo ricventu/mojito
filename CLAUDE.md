@@ -37,7 +37,7 @@ app's state, left in place.
   (`DockerContainer`, `DockerAnswer`, `DockerTarget`, `DockerActionResult`, `isDockerId`,
   `isStackName`, `isLive`; `RemoveBody` in `api.ts`) and its dev servers' (`DevServer`,
   `DevServersAnswer`, `DevServerStopResult`, `isPid`), the machine's load (`MachineStatus`), the AWS login's (`AwsProfile`, `AwsAnswer`,
-  `AwsLogin`, `isAwsLoginId`; `AwsLoginBody`, `AwsCodeBody` in `awsSchemas.ts`), the schedules' (`Schedule`, `ScheduleView`,
+  `AwsLogin`, `AwsLoginResult`, `isAwsLoginId`, `isNewAwsProfileName`, `isAwsRegion`; `AwsLoginBody`, `AwsCodeBody` in `awsSchemas.ts`), the schedules' (`Schedule`, `ScheduleView`,
   `ScheduleRun`, `ScheduleOutcome`, `SchedulesAnswer`, `SCHEDULES_MAX`, `isScheduleId`,
   `canonicalDays`; `ScheduleBody` in `scheduleSchemas.ts`), the session notes' (`SessionNote`, `NoteKind`,
   `NotesAnswer`, `NoteAdded`, `NOTE_MAX_CHARS`, `NOTES_MAX`, `isNoteId`, `isHttpUrl`; `NoteBody` in
@@ -449,7 +449,11 @@ app's state, left in place.
   ends it, and the same code sent again gets the same answer for 10 minutes (a connection dropped meanwhile). Only the code is written, then the input is **closed**: signed in with another account, the CLI
   asks "overwrite?" before saving anything and fails there (a 409 naming both), so a profile never changes
   account. One login per profile, several at once, in memory, killed 10 minutes after it was last asked for;
-  the link and the code are never logged.
+  the link and the code are never logged. **A new profile** (spec `2026-12-20-aws-add-profile-design.md`) is the same
+  login with `region` in the body: the CLI creates it, only once signed in, so a login given up leaves nothing. A
+  name in the config or credentials file, of any kind, is a 409 (the CLI would take over a section with no
+  credentials); another region replaces the waiting login. The CLI does not save a region given as an option, so
+  `finish` then runs `aws configure set region`, its failure a `warning` in a 200: the sign-in worked.
 - **Git graph** (RIC-505, `git/graph.ts`, `ticketBranch.ts`, `defaultBranch.ts`, `commit.ts`,
   `http/routes/gitGraph.ts`): read-only — `GET /api/projects/:name/git/graph?skip&ticket&branch`,
   `…/git/commits/:hash` and `…/commits/:hash/diff?path&from`, and the branch's **Changes**:
@@ -911,7 +915,9 @@ app's state, left in place.
   host's profiles, read on opening and on each return to the page, never polled (each read runs the CLI).
   Log in opens the two steps: AWS's page in a new tab, the code. The link is a query that never re-reads
   itself; "Get a new link" asks for a fresh one, the only way on after a refusal that ended the login
-  (`loginIsOver`: any answer but a 400).
+  (`loginIsOver`: any answer but a 400). Add profile, under each online host's list, puts a form before them (name,
+  and the region of that host's first profile), kept in this browser for 10 minutes (`readAwsDraft`): a phone
+  that reloaded the app during the sign-in gets the same link from the same name and region.
 - Settings (`max-w-5xl`; `/settings#<section id>` scrolls to a card): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
   are `max-w-5xl` too (a dev server's path fits whole).

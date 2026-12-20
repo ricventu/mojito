@@ -85,7 +85,7 @@ export const machineKeys = {
  */
 export const awsKeys = {
   list: (host: string | null) => ["aws", host ?? "", "profiles"] as const,
-  login: (host: string | null, profile: string) => ["aws", host ?? "", "login", profile] as const,
+  login: (host: string | null, profile: string, newRegion: string | null) => ["aws", host ?? "", "login", profile, newRegion] as const,
 };
 
 /**

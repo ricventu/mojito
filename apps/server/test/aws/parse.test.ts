@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanCode, cliError, otherAccount, parseLoginProfiles, parseLoginUrl } from "../../src/aws/parse";
+import { cleanCode, cliError, otherAccount, parseLoginProfiles, parseLoginUrl, profileNames } from "../../src/aws/parse";
 
 const b64 = (s: string) => Buffer.from(s).toString("base64");
 const LINK = "https://eu-central-1.signin.aws.amazon.com/v1/authorize?response_type=code&state=S1&scope=openid&code_challenge=abc";
@@ -39,6 +39,15 @@ describe("parseLoginProfiles", () => {
 
   it("keeps a profile whose session is no ARN, without an account", () => {
     expect(parseLoginProfiles("[default]\nlogin_session = odd")).toEqual([{ name: "default", account: null, identity: null, region: null }]);
+  });
+});
+
+describe("profileNames", () => {
+  it("finds every profile of both files, whatever its kind", () => {
+    const config = ["[default]", "[profile sso]", "sso_session = x", "[sso-session corp]", '[profile "my dev"]', "[services s3]"].join("\n");
+    const credentials = ["[default]", "aws_access_key_id = x", "[keys]", "aws_access_key_id = y"].join("\r\n");
+    expect([...profileNames(config, credentials)].sort()).toEqual(["default", "keys", "my dev", "sso"]);
+    expect(profileNames("", "").size).toBe(0);
   });
 });
 

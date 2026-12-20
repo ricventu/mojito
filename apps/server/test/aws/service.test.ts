@@ -51,13 +51,14 @@ class FakeChild implements AwsChild {
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-function fake(opts: { config?: string | null; hasRegionEnv?: boolean; onSpawn?(child: FakeChild): void } = {}) {
+function fake(opts: { config?: string | null; credentials?: string; hasRegionEnv?: boolean; onSpawn?(child: FakeChild): void } = {}) {
   const children: FakeChild[] = [];
   let timers: { at: number; cb: () => void }[] = [];
   let now = 0;
   let ids = 0;
   const sys: AwsSys = {
     readConfig: async () => (opts.config === undefined ? CONFIG : opts.config),
+    readCredentials: async () => opts.credentials ?? null,
     spawn(args) {
       const child = new FakeChild(args);
       children.push(child);
@@ -100,8 +101,8 @@ describe("list", () => {
     expect(await aws.list()).toEqual({
       available: true,
       profiles: [
-        { name: "one", account: "111111111111", identity: "root", state: "active" },
-        { name: "two", account: "222222222222", identity: "bob", state: "expired" },
+        { name: "one", account: "111111111111", identity: "root", region: "eu-central-1", state: "active" },
+        { name: "two", account: "222222222222", identity: "bob", region: "eu-central-1", state: "expired" },
       ],
     });
     expect(children[0].args).toEqual(["sts", "get-caller-identity", "--profile=one", "--cli-connect-timeout=5", "--cli-read-timeout=5"]);
@@ -153,7 +154,7 @@ describe("start", () => {
   it("replaces the waiting login when a new link is asked for", async () => {
     const { aws, children } = ready();
     const old = await aws.start("one");
-    const [a, b] = await Promise.all([aws.start("one", true), aws.start("one", true)]);
+    const [a, b] = await Promise.all([aws.start("one", { fresh: true }), aws.start("one", { fresh: true })]);
     expect(a.url).toBe(link("S2"));
     expect(b).toEqual(a);
     expect(children.map((c) => c.killed)).toEqual([true, false]);
@@ -162,7 +163,7 @@ describe("start", () => {
 
   it("opens one login for a new link with none waiting", async () => {
     const { aws, children } = ready();
-    expect((await aws.start("one", true)).url).toBe(link("S1"));
+    expect((await aws.start("one", { fresh: true })).url).toBe(link("S1"));
     expect(children).toHaveLength(1);
   });
 
@@ -325,5 +326,96 @@ describe("a login nobody finishes", () => {
     await tick();
     await expect(aws.finish(id, code("S1"))).rejects.toMatchObject({ status: 404 });
     expect(timers()).toBe(0);
+  });
+});
+
+describe("a new profile", () => {
+  const region = "eu-west-1";
+
+  it("logs in under its name, with its region", async () => {
+    const { aws, children } = ready();
+    expect((await aws.start("three", { region })).url).toBe(link("S1"));
+    expect(children[0].args).toEqual(["login", "--remote", "--profile=three", "--region=eu-west-1"]);
+  });
+
+  it("works with no config file yet", async () => {
+    const { aws } = ready({ config: null });
+    expect((await aws.start("default", { region })).url).toBe(link("S1"));
+  });
+
+  it("refuses a name already taken, of any kind, and runs nothing", async () => {
+    const { aws, children } = ready({ config: `${CONFIG}\n[profile sso]\nsso_session = x`, credentials: "[keys]\naws_access_key_id = x" });
+    for (const name of ["one", "sso", "keys"]) {
+      await expect(aws.start(name, { region })).rejects.toMatchObject({ status: 409, message: `There is already a profile "${name}"` });
+    }
+    expect(children).toHaveLength(0);
+  });
+
+  it("leaves a login waiting for the profile that has the name", async () => {
+    const { aws, children } = ready();
+    const { id } = await aws.start("one");
+    await expect(aws.start("one", { region })).rejects.toMatchObject({ status: 409 });
+    expect(children[0].killed).toBe(false);
+    const done = aws.finish(id, code("S1"));
+    children[0].exit(0);
+    expect(await done).toEqual({ ok: true });
+  });
+
+  it("answers the waiting login for the same region, a new one for another", async () => {
+    const { aws, children } = ready();
+    const first = await aws.start("three", { region });
+    expect(await aws.start("three", { region })).toEqual(first);
+    expect((await aws.start("three", { region: "eu-south-1" })).url).toBe(link("S2"));
+    expect(children.map((c) => c.killed)).toEqual([true, false]);
+    expect(children[1].args).toContain("--region=eu-south-1");
+  });
+
+  /** Signs in to "three"; the child that saves its region is the second. */
+  async function signedIn() {
+    const ctx = ready();
+    const { id } = await ctx.aws.start("three", { region });
+    const done = ctx.aws.finish(id, code("S1"));
+    ctx.children[0].exit(0);
+    await tick();
+    return { ...ctx, id, done };
+  }
+
+  it("saves the region once signed in, as the CLI does not", async () => {
+    const { children, done } = await signedIn();
+    expect(children[1].args).toEqual(["configure", "set", "region", "eu-west-1", "--profile=three"]);
+    children[1].exit(0);
+    expect(await done).toEqual({ ok: true });
+  });
+
+  const WARNING = /^Signed in, but the region was not saved: .+ On that machine run: aws configure set region eu-west-1 --profile three$/;
+
+  it("says when the region was not saved, the sign-in having worked, and says it again", async () => {
+    const { aws, children, done, id } = await signedIn();
+    children[1].exit(255, "\naws: [ERROR]: Permission denied\n");
+    const answer = await done;
+    expect(answer).toEqual({ ok: true, warning: expect.stringMatching(WARNING) });
+    expect(answer.warning).toContain("Permission denied");
+    expect(await aws.finish(id, code("S1"))).toEqual(answer);
+    expect(children).toHaveLength(2);
+  });
+
+  it("gives the region 4 s: the peer relay waits 30 for the whole answer", async () => {
+    const { children, done, pass } = await signedIn();
+    await pass(4_000);
+    expect(await done).toEqual({ ok: true, warning: expect.stringMatching(WARNING) });
+    expect(children[1].killed).toBe(true);
+  });
+
+  it("saves nothing after a refused code, nor for a profile that was there", async () => {
+    const { aws, children } = ready();
+    const added = await aws.start("three", { region });
+    const refused = aws.finish(added.id, code("S1")).catch((e: unknown) => e);
+    children[0].exit(255, "\naws: [ERROR]: Nope\n");
+    expect(await refused).toMatchObject({ status: 502, message: "Nope" });
+    const known = await aws.start("one");
+    const done = aws.finish(known.id, code("S2"));
+    children[1].exit(0);
+    expect(await done).toEqual({ ok: true });
+    expect(children).toHaveLength(2);
   });
 });

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { Plus } from "lucide-react";
 import type { AwsProfile } from "@mojito/shared";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +9,7 @@ import { awsError, awsIdentity, awsStateLabel } from "@/lib/awsLogin";
 import { cn } from "@/lib/utils";
 import { AwsLoginSheet } from "./AwsLoginSheet";
 
-/** Settings → AWS login (RIC-661): every profile that uses `aws login`, on this machine and its peers. */
+/** Settings → AWS login (RIC-661): every profile that uses `aws login`, on this machine and its peers, and new ones. */
 export function AwsLoginCard() {
   const peers = usePeers().data;
   const withPeers = (peers?.peers.length ?? 0) > 0;
@@ -37,7 +38,7 @@ interface HostProps {
 
 function Host({ host, machine, online }: HostProps) {
   const list = useAwsProfiles(host, online);
-  const [open, setOpen] = useState<AwsProfile | null>(null);
+  const [open, setOpen] = useState<AwsProfile | "new" | null>(null);
 
   let body: ReactNode;
   if (!online) body = <Note>Offline</Note>;
@@ -78,7 +79,14 @@ function Host({ host, machine, online }: HostProps) {
     <section aria-label={machine ? `AWS profiles on ${machine}` : "AWS profiles"} className="flex flex-col gap-1">
       {machine && <h3 className="text-xs font-medium text-muted-foreground">{machine}</h3>}
       {body}
-      {open && <AwsLoginSheet host={host} machine={machine} profile={open} onClose={() => setOpen(null)} />}
+      {online && list.data?.available && (
+        <Button size="sm" variant="outline" className="mt-1 self-start" aria-label={machine ? `Add profile on ${machine}` : undefined} onClick={() => setOpen("new")}>
+          <Plus size={16} /> Add profile
+        </Button>
+      )}
+      {open && (
+        <AwsLoginSheet host={host} machine={machine} profile={open === "new" ? null : open} listed={list.data?.available ? list.data.profiles : []} onClose={() => setOpen(null)} />
+      )}
     </section>
   );
 }

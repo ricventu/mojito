@@ -6,14 +6,14 @@ export interface LoginProfile {
   region: string | null;
 }
 
-/** The profiles with a `login_session`, in file order: SSO, key and role profiles have another way in. */
-export function parseLoginProfiles(config: string): LoginProfile[] {
+/** The sections of one of the CLI's files that `nameOf` takes for a profile, with their keys, in file order. */
+function parseSections(text: string, nameOf: (header: string) => string | null): Map<string, Map<string, string>> {
   const sections = new Map<string, Map<string, string>>();
   let keys: Map<string, string> | null = null;
-  for (const line of config.split(/\r?\n/)) {
+  for (const line of text.split(/\r?\n/)) {
     const header = /^\s*\[([^\]]*)\]/.exec(line);
     if (header) {
-      const name = profileName(header[1].trim());
+      const name = nameOf(header[1].trim());
       keys = name === null ? null : (sections.get(name) ?? new Map<string, string>());
       if (name !== null && keys) sections.set(name, keys);
       continue;
@@ -22,10 +22,20 @@ export function parseLoginProfiles(config: string): LoginProfile[] {
     const pair = /^([\w-]+)\s*=\s*(.*)$/.exec(line);
     if (pair && keys) keys.set(pair[1], pair[2].replace(/\s+[#;].*$/, "").trim());
   }
-  return [...sections].flatMap(([name, k]) => {
+  return sections;
+}
+
+/** The profiles with a `login_session`, in file order: SSO, key and role profiles have another way in. */
+export function parseLoginProfiles(config: string): LoginProfile[] {
+  return [...parseSections(config, profileName)].flatMap(([name, k]) => {
     const session = k.get("login_session");
     return session ? [{ name, ...whose(session), region: k.get("region") || null }] : [];
   });
+}
+
+/** Every profile's name, of any kind: in the credentials file a section is named by the profile alone. */
+export function profileNames(config: string, credentials: string): Set<string> {
+  return new Set([...parseSections(config, profileName).keys(), ...parseSections(credentials, (header) => header).keys()]);
 }
 
 /** `[default]`, `[profile x]`, `[profile "x y"]`; null for any other section (`[sso-session x]`). */
@@ -60,9 +70,9 @@ export function cleanCode(raw: string, url: string): string | null {
 }
 
 /** What the CLI complained about, fit for one line of the page. */
-export function cliError(stderr: string): string {
+export function cliError(stderr: string, fallback = "aws login failed"): string {
   const said = stderr.replace(/\s+/g, " ").trim().replace(/^aws: \[ERROR\]: /, "");
-  return said.slice(0, 300) || "aws login failed";
+  return said.slice(0, 300) || fallback;
 }
 
 /** The CLI asks this before it changes the account of a profile, with nothing saved yet. */

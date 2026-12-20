@@ -33,9 +33,19 @@ describe("POST /api/aws/logins", () => {
     const res = await ctx.req("/api/aws/logins", { method: "POST", json: { profile: "my dev" } });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ id: ID, url: "https://signin.example/v1/authorize?state=S" });
-    expect(ctx.aws.start).toHaveBeenCalledWith("my dev", false);
+    expect(ctx.aws.start).toHaveBeenCalledWith("my dev", { fresh: undefined, region: undefined });
     await ctx.req("/api/aws/logins", { method: "POST", json: { profile: "my dev", fresh: true } });
-    expect(ctx.aws.start).toHaveBeenLastCalledWith("my dev", true);
+    expect(ctx.aws.start).toHaveBeenLastCalledWith("my dev", { fresh: true, region: undefined });
+  });
+
+  it("starts one for a new profile, which needs a plain name and a region", async () => {
+    const ctx = withAws();
+    expect((await ctx.req("/api/aws/logins", { method: "POST", json: { profile: "dev", region: "eu-west-1" } })).status).toBe(200);
+    expect(ctx.aws.start).toHaveBeenCalledWith("dev", { fresh: undefined, region: "eu-west-1" });
+    for (const json of [{ profile: "my dev", region: "eu-west-1" }, { profile: "dev", region: "" }]) {
+      expect((await ctx.req("/api/aws/logins", { method: "POST", json })).status).toBe(400);
+    }
+    expect(ctx.aws.start).toHaveBeenCalledTimes(1);
   });
 
   it("wants a profile", async () => {
