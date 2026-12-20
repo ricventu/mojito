@@ -81,6 +81,16 @@ describe("matchRelay", () => {
     expect(matchRelay("DELETE", ["aws", "logins", "0123456789abcdef"])).toBeNull();
   });
 
+  it("relays the DigitalOcean login: the accounts, a start, its status and its address", () => {
+    expect(matchRelay("GET", ["doctl"])).toBe("/api/doctl");
+    expect(matchRelay("POST", ["doctl", "logins"])).toBe("/api/doctl/logins");
+    expect(matchRelay("GET", ["doctl", "logins", "0123456789abcdef"])).toBe("/api/doctl/logins/0123456789abcdef");
+    expect(matchRelay("POST", ["doctl", "logins", "0123456789abcdef", "callback"])).toBe("/api/doctl/logins/0123456789abcdef/callback");
+    expect(matchRelay("POST", ["doctl"])).toBeNull();
+    expect(matchRelay("GET", ["doctl", "logins"])).toBeNull();
+    expect(matchRelay("POST", ["doctl", "logins", "0123456789abcdef"])).toBeNull();
+  });
+
   it("relays the machine's load, read only", () => {
     expect(matchRelay("GET", ["machine"])).toBe("/api/machine");
     expect(matchRelay("POST", ["machine"])).toBeNull();

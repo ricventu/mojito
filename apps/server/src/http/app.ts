@@ -28,7 +28,9 @@ import type { DevServerService } from "../devservers/service";
 import { machineRoutes } from "./routes/machine";
 import type { MachineService } from "../machine/service";
 import { awsRoutes } from "./routes/aws";
+import { doctlRoutes } from "./routes/doctl";
 import type { AwsService } from "../aws/service";
+import type { DoctlService } from "../doctl/service";
 import { fsRoutes } from "./routes/fs";
 import { gitGraphRoutes, type GitReader } from "./routes/gitGraph";
 import { healthRoutes } from "./routes/health";
@@ -76,6 +78,8 @@ export interface AppDeps {
   machine?: MachineService;
   /** The AWS CLI's login (Settings). Default: this machine's `aws` (`awsService`). */
   aws?: AwsService;
+  /** The DigitalOcean CLI's login (Settings). Default: this machine's `doctl` (`doctlService`). */
+  doctl?: DoctlService;
   /** The other instances (`MOJITO_PEERS`); none when absent. */
   peers?: PeerRegistry;
   /** The fetch a launch on a peer goes through. Default: the global one. */
@@ -120,6 +124,7 @@ export function createApp(deps: AppDeps): Hono {
   app.route("/api", devServerRoutes(deps));
   app.route("/api", machineRoutes(deps));
   app.route("/api", awsRoutes(deps));
+  app.route("/api", doctlRoutes(deps));
   app.route("/api", settingsRoutes(deps));
   app.route("/api", ticketRoutes(deps));
   app.route("/api", sessionRoutes(deps));
