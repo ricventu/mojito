@@ -72,6 +72,15 @@ describe("matchRelay", () => {
     expect(matchRelay("GET", ["docker", "containers", "6500db1228e6", "stop"])).toBeNull();
   });
 
+  it("relays the AWS login: the profiles, a start and its code", () => {
+    expect(matchRelay("GET", ["aws"])).toBe("/api/aws");
+    expect(matchRelay("POST", ["aws", "logins"])).toBe("/api/aws/logins");
+    expect(matchRelay("POST", ["aws", "logins", "0123456789abcdef", "code"])).toBe("/api/aws/logins/0123456789abcdef/code");
+    expect(matchRelay("POST", ["aws"])).toBeNull();
+    expect(matchRelay("GET", ["aws", "logins"])).toBeNull();
+    expect(matchRelay("DELETE", ["aws", "logins", "0123456789abcdef"])).toBeNull();
+  });
+
   it("relays the machine's load, read only", () => {
     expect(matchRelay("GET", ["machine"])).toBe("/api/machine");
     expect(matchRelay("POST", ["machine"])).toBeNull();

@@ -27,6 +27,8 @@ import { devServerRoutes } from "./routes/devServers";
 import type { DevServerService } from "../devservers/service";
 import { machineRoutes } from "./routes/machine";
 import type { MachineService } from "../machine/service";
+import { awsRoutes } from "./routes/aws";
+import type { AwsService } from "../aws/service";
 import { fsRoutes } from "./routes/fs";
 import { gitGraphRoutes, type GitReader } from "./routes/gitGraph";
 import { healthRoutes } from "./routes/health";
@@ -72,6 +74,8 @@ export interface AppDeps {
   devServers?: DevServerService;
   /** This machine's load, on the same page. Default: read from the system (`machineService`). */
   machine?: MachineService;
+  /** The AWS CLI's login (Settings). Default: this machine's `aws` (`awsService`). */
+  aws?: AwsService;
   /** The other instances (`MOJITO_PEERS`); none when absent. */
   peers?: PeerRegistry;
   /** The fetch a launch on a peer goes through. Default: the global one. */
@@ -115,6 +119,7 @@ export function createApp(deps: AppDeps): Hono {
   app.route("/api", dockerRoutes(deps));
   app.route("/api", devServerRoutes(deps));
   app.route("/api", machineRoutes(deps));
+  app.route("/api", awsRoutes(deps));
   app.route("/api", settingsRoutes(deps));
   app.route("/api", ticketRoutes(deps));
   app.route("/api", sessionRoutes(deps));
