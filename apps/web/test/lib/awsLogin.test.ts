@@ -12,6 +12,13 @@ describe("awsError", () => {
     expect(awsError(missing, null)).toBe("not found");
   });
 
+  it("names a peer that logs in but does not add profiles yet: it looks for one by that name", () => {
+    const unknown = new ApiError(404, 'no AWS login profile "dev"', {});
+    expect(awsError(unknown, "mac", true)).toBe("mac runs an older Mojito, update it to add a profile there");
+    expect(awsError(unknown, "mac")).toBe('no AWS login profile "dev"');
+    expect(awsError(new ApiError(409, 'There is already a profile "dev"', {}), "mac", true)).toBe('There is already a profile "dev"');
+  });
+
   it("keeps every other message", () => {
     expect(awsError(new ApiError(404, "This login is over, start again", {}), "mac")).toBe("This login is over, start again");
     expect(awsError("odd", null)).toBe("unknown error");

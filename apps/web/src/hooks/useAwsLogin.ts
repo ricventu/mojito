@@ -46,7 +46,7 @@ export function useAwsLoginLink(host: string | null, profile: string, newRegion:
 
 /**
  * Hands the code over. The whole list is re-read: profiles on the same session are signed in together.
- * `onSignedIn` runs from the mutation itself, so it also does once the sheet is closed.
+ * `onSignedIn` runs from the mutation itself, so it also does once the sheet is closed: the warning is its own to show.
  */
 export function useAwsCode(host: string | null, profile: string, onSignedIn: (result: AwsLoginResult) => void) {
   const qc = useQueryClient();

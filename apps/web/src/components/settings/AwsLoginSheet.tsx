@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ExternalLink, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 import { isHttpUrl, type AwsProfile } from "@mojito/shared";
 import { SHEET_CONTENT_CLASS } from "@/components/sheets/styles";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,9 @@ export function AwsLoginSheet({ host, machine, profile, listed, onClose }: Props
   const name = profile?.name ?? draft.name;
   const identity = profile && awsIdentity(profile);
 
+  // Dated again whenever the host starts the login's time again.
+  const keepDraft = () => saveDraft(writeAwsDraft(host, draft, Date.now()));
+
   let what: string;
   if (adding) what = named ? "The account you sign in with becomes this profile's." : "It is created once you have signed in.";
   else what = identity ? `Sign in as ${identity}.` : "Sign in with the account this profile uses.";
@@ -61,7 +65,7 @@ export function AwsLoginSheet({ host, machine, profile, listed, onClose }: Props
             listed={listed}
             onChange={setDraft}
             onContinue={() => {
-              saveDraft(writeAwsDraft(host, draft, Date.now()));
+              keepDraft();
               setNamed(true);
             }}
           />
@@ -71,7 +75,11 @@ export function AwsLoginSheet({ host, machine, profile, listed, onClose }: Props
             profile={name}
             newRegion={adding ? draft.region : null}
             onBack={adding ? () => setNamed(false) : undefined}
-            onSignedIn={adding ? () => saveDraft(null) : undefined}
+            onRenew={adding ? keepDraft : undefined}
+            onSignedIn={() => {
+              // By then another profile may be on its way: its draft stays.
+              if (adding && readAwsDraft(loadDraft(), host, Date.now())?.name === draft.name) saveDraft(null);
+            }}
             onClose={onClose}
           />
         )}
@@ -140,26 +148,35 @@ interface StepsProps {
   newRegion: string | null;
   /** Back to the new profile's name and region. */
   onBack?: () => void;
-  onSignedIn?: () => void;
+  onRenew?: () => void;
+  onSignedIn: () => void;
   onClose: () => void;
 }
 
-function LoginSteps({ host, profile, newRegion, onBack, onSignedIn, onClose }: StepsProps) {
+function LoginSteps({ host, profile, newRegion, onBack, onRenew, onSignedIn, onClose }: StepsProps) {
   const [code, setCode] = useState("");
   const { link, renew } = useAwsLoginLink(host, profile, newRegion);
+  // Closed while the code was on its way, the sheet that is open by then may be another's.
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = true;
+    return () => void (shown.current = false);
+  }, []);
   const finish = useAwsCode(host, profile, ({ warning }) => {
-    onSignedIn?.();
-    // A warning is read here first.
-    if (!warning) onClose();
+    onSignedIn();
+    if (!warning && shown.current) onClose();
+    if (warning && !shown.current) toast.warning(warning, { duration: Infinity, closeButton: true });
   });
 
   const login = link.isFetching ? undefined : link.data;
   const over = finish.isError && loginIsOver(finish.error);
   const failure = finish.isError ? finish.error : link.isFetching ? null : link.error;
+  const said = failure && awsError(failure, host, newRegion !== null && !finish.isError);
 
   function restart() {
     setCode("");
     finish.reset();
+    onRenew?.();
     void renew();
   }
 
@@ -186,7 +203,7 @@ function LoginSteps({ host, profile, newRegion, onBack, onSignedIn, onClose }: S
       {failure && (over || !login) ? (
         <>
           <p role="alert" className="text-sm break-words text-destructive">
-            {awsError(failure, host)}
+            {said}
           </p>
           {/* With no link at all it is most often the name or the region that was refused. */}
           {onBack && (
@@ -251,7 +268,7 @@ function LoginSteps({ host, profile, newRegion, onBack, onSignedIn, onClose }: S
             </div>
             {failure && (
               <p id="aws-code-error" role="alert" className="text-sm break-words text-destructive">
-                {awsError(failure, host)}
+                {said}
               </p>
             )}
           </div>

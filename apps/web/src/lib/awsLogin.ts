@@ -1,8 +1,12 @@
 import { isAwsRegion, isNewAwsProfileName, type AwsProfile } from "@mojito/shared";
 import { ApiError } from "./api";
 
-/** A peer on an older Mojito answers the relay's catch-all 404. */
-export function awsError(err: unknown, host: string | null): string {
+/**
+ * A peer on an older Mojito answers the relay's catch-all 404. One that has the login but cannot add a
+ * profile (`adding`: its start was refused) ignores the region and looks for the profile instead.
+ */
+export function awsError(err: unknown, host: string | null, adding = false): string {
+  if (adding && host !== null && err instanceof ApiError && err.status === 404) return `${host} runs an older Mojito, update it to add a profile there`;
   if (host !== null && err instanceof ApiError && err.status === 404 && err.message === "not found") {
     return `${host} runs an older Mojito, update it to log in to AWS there`;
   }

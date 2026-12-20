@@ -9,8 +9,8 @@ export interface AwsProfile {
   /** The account and the name its session belongs to: the same one must sign in again. Null when unreadable. */
   account: string | null;
   identity: string | null;
-  /** Null when the config file gives it none. */
-  region: string | null;
+  /** Null when the config file gives it none, absent from an older peer. */
+  region?: string | null;
   state: AwsSessionState;
   /** The CLI's words, with `unknown` only. */
   detail?: string;

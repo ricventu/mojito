@@ -370,6 +370,15 @@ describe("a new profile", () => {
     expect(children[1].args).toContain("--region=eu-south-1");
   });
 
+  it("never answers a login that would save another region than the one asked for", async () => {
+    const { aws, children } = ready();
+    await aws.start("three", { region });
+    const [b, c] = await Promise.allSettled([aws.start("three", { region: "eu-south-1" }), aws.start("three", { region: "eu-north-1" })]);
+    expect(b).toMatchObject({ status: "fulfilled", value: { url: link("S2") } });
+    expect(children[1].args).toContain("--region=eu-south-1");
+    expect(c).toMatchObject({ status: "rejected", reason: { status: 409, message: 'Another login for "three" has just started, try again' } });
+  });
+
   /** Signs in to "three"; the child that saves its region is the second. */
   async function signedIn() {
     const ctx = ready();

@@ -916,7 +916,7 @@ app's state, left in place.
   Log in opens the two steps: AWS's page in a new tab, the code. The link is a query that never re-reads
   itself; "Get a new link" asks for a fresh one, the only way on after a refusal that ended the login
   (`loginIsOver`: any answer but a 400). Add profile, under each online host's list, puts a form before them (name,
-  and the region of that host's first profile), kept in this browser for 10 minutes (`readAwsDraft`): a phone
+  and the region of that host's first profile that has one), kept in this browser for 10 minutes (`readAwsDraft`): a phone
   that reloaded the app during the sign-in gets the same link from the same name and region.
 - Settings (`max-w-5xl`; `/settings#<section id>` scrolls to a card): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules

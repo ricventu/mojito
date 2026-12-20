@@ -246,6 +246,8 @@ export function awsService(sys: AwsSys): AwsService {
         if (!login.attempt) login.child.kill();
         await login.child.exited.catch(() => {});
         login = await current(name, newRegion);
+        // Two requests for two regions replaced the same login: the first one's is not this one's.
+        if (login.newRegion !== newRegion) throw new AwsError(409, `Another login for "${name}" has just started, try again`);
       }
       // Handed out again, it gets its whole time again: the human is about to use it.
       if (!login.attempt) arm(login);
