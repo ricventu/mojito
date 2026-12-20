@@ -26,7 +26,7 @@ export function awsRoutes(deps: AppDeps): Hono {
     .post("/aws/logins", async (c) => {
       const body = await parseBody(c, AwsLoginBody);
       if (!body.ok) return c.json({ error: body.error }, 400);
-      return answer(c, () => aws.start(body.data.profile));
+      return answer(c, () => aws.start(body.data.profile, body.data.fresh ?? false));
     })
     .post("/aws/logins/:id/code", async (c) => {
       const id = c.req.param("id");

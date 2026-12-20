@@ -23,7 +23,7 @@ interface Props {
  */
 export function AwsLoginSheet({ host, machine, profile, onClose }: Props) {
   const [code, setCode] = useState("");
-  const link = useAwsLoginLink(host, profile.name);
+  const { link, renew } = useAwsLoginLink(host, profile.name);
   const finish = useAwsCode(host, profile.name, onClose);
   const identity = awsIdentity(profile);
 
@@ -34,7 +34,7 @@ export function AwsLoginSheet({ host, machine, profile, onClose }: Props) {
   function restart() {
     setCode("");
     finish.reset();
-    void link.refetch();
+    void renew();
   }
 
   function submit(e: React.FormEvent) {
@@ -86,6 +86,10 @@ export function AwsLoginSheet({ host, machine, profile, onClose }: Props) {
                     <Loader2 size={16} className="animate-spin" /> Getting the link…
                   </Button>
                 )}
+                {/* The host keeps answering the login that waits: one gone stale at AWS needs a way out. */}
+                <Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" disabled={!login || finish.isPending} onClick={restart}>
+                  Get a new link
+                </Button>
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="aws-code">2. Paste the code</Label>

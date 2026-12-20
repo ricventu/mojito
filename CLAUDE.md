@@ -443,10 +443,10 @@ app's state, left in place.
   get-caller-identity` (`expired` = the CLI says to run `aws login`; offline is `unknown`, with its words).
   `POST /api/aws/logins {profile}` → `{id, url}`, the link the command prints; the process then waits for its
   code. A login still waiting is **answered again**: a double tap is one login, and a phone that reloaded the
-  app while its owner was on AWS's page gets the link its code belongs to. `POST …/logins/:id/code` types it:
+  app while its owner was on AWS's page gets the link its code belongs to; `fresh: true` drops it for a new link. `POST …/logins/:id/code` types it:
   the CLI ends on the first bad code, so `cleanCode` checks it first (base64 of `state=…&code=…`, `state` the
   link's own, whitespace dropped) and a bad paste is a 400 that leaves the login waiting; every other failure
-  ends it. Only the code is written, then the input is **closed**: signed in with another account, the CLI
+  ends it, and the same code sent again gets the same answer for 10 minutes (a connection dropped meanwhile). Only the code is written, then the input is **closed**: signed in with another account, the CLI
   asks "overwrite?" before saving anything and fails there (a 409 naming both), so a profile never changes
   account. One login per profile, several at once, in memory, killed 10 minutes after it was last asked for;
   the link and the code are never logged.
@@ -910,7 +910,8 @@ app's state, left in place.
 - Settings → AWS login (`AwsLoginCard`, `AwsLoginSheet`, `hooks/useAwsLogin.ts`, `lib/awsLogin.ts`): every
   host's profiles, read on opening and on each return to the page, never polled (each read runs the CLI).
   Log in opens the two steps: AWS's page in a new tab, the code. The link is a query that never re-reads
-  itself; a refusal that ended the login (`loginIsOver`: any answer but a 400) offers "Get a new link".
+  itself; "Get a new link" asks for a fresh one, the only way on after a refusal that ended the login
+  (`loginIsOver`: any answer but a 400).
 - Settings (`max-w-5xl`; `/settings#<section id>` scrolls to a card): from `@4xl` a sticky index of its cards (`SECTIONS`) sits beside them —
   buttons that scroll, not hash links, so jumping around stacks no history. Services and Schedules
   are `max-w-5xl` too (a dev server's path fits whole).

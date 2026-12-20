@@ -46,7 +46,8 @@ export class AwsError extends Error {
 
 export interface AwsService {
   list(): Promise<AwsAnswer>;
-  start(profile: string): Promise<AwsLogin>;
+  /** `fresh`: a new link in place of the one still waiting. */
+  start(profile: string, fresh?: boolean): Promise<AwsLogin>;
   finish(id: string, code: string): Promise<{ ok: true }>;
 }
 
@@ -62,7 +63,10 @@ const isMissing = (err: unknown) => (err as { code?: unknown } | null)?.code ===
 /** A login waiting for its code. */
 interface Waiting extends AwsLogin {
   child: AwsChild;
-  finishing: boolean;
+  /** The code typed into it and what becomes of it, once there is one. */
+  attempt: { code: string; result: Promise<{ ok: true }> } | null;
+  /** Its process has exited. */
+  over: boolean;
   /** Cancels the timer that ends a login nobody finishes. */
   disarm(): void;
 }
@@ -141,9 +145,46 @@ export function awsService(sys: AwsSys): AwsService {
         },
       );
     });
-    const login: Waiting = { id: sys.randomId(), url, child, finishing: false, disarm: () => {} };
+    const login: Waiting = { id: sys.randomId(), url, child, attempt: null, over: false, disarm: () => {} };
     byId.set(login.id, login);
     return login;
+  }
+
+  /** The login under way for a profile, or a new one. */
+  function current(name: string): Promise<Waiting> {
+    const known = logins.get(name);
+    if (known) return known;
+    const mine = open(name);
+    // Registered before anything is awaited, so a second tap joins this login.
+    logins.set(name, mine);
+    const forget = () => {
+      if (logins.get(name) === mine) logins.delete(name);
+    };
+    mine.then((login) => {
+      const over = () => {
+        login.over = true;
+        login.disarm();
+        forget();
+        // One that got its code still answers for it a while: the connection may have dropped meanwhile.
+        if (login.attempt) sys.after(WAIT_MS, () => byId.delete(login.id));
+        else byId.delete(login.id);
+      };
+      login.child.exited.then(over, over);
+    }, forget);
+    return mine;
+  }
+
+  /** Types the code and reads the outcome. */
+  async function complete(login: Waiting, code: string): Promise<{ ok: true }> {
+    // One line and no more: asked whether to move the profile to another account, the CLI finds its
+    // input closed and fails before it has saved anything.
+    login.child.end(`${code}\n`);
+    const exit = await exitWithin(login.child, CODE_MS);
+    if (!exit) throw new AwsError(504, `AWS did not answer within ${CODE_MS / 1000} s`);
+    if (exit.code === 0) return { ok: true };
+    const other = otherAccount(exit.stdout);
+    if (other) throw new AwsError(409, `You signed in as ${other.got}, but this profile uses ${other.expected}. Nothing was changed.`);
+    throw new AwsError(502, cliError(exit.stderr));
   }
 
   return {
@@ -156,48 +197,34 @@ export function awsService(sys: AwsSys): AwsService {
       }
     },
 
-    async start(name) {
-      let opening = logins.get(name);
-      if (!opening) {
-        const mine = open(name);
-        opening = mine;
-        // Registered before anything is awaited, so a second tap joins this login.
-        logins.set(name, mine);
-        const forget = () => {
-          if (logins.get(name) === mine) logins.delete(name);
-        };
-        mine.then((login) => {
-          const over = () => {
-            login.disarm();
-            byId.delete(login.id);
-            forget();
-          };
-          login.child.exited.then(over, over);
-        }, forget);
+    async start(name, fresh = false) {
+      const replace = fresh && logins.has(name);
+      let login = await current(name);
+      if (replace || login.attempt) {
+        // A login whose code is in runs to its end: killed, it could leave a half-made sign-in.
+        if (!login.attempt) login.child.kill();
+        await login.child.exited.catch(() => {});
+        login = await current(name);
       }
-      const login = await opening;
       // Handed out again, it gets its whole time again: the human is about to use it.
-      if (!login.finishing) arm(login);
+      if (!login.attempt) arm(login);
       return { id: login.id, url: login.url };
     },
 
     async finish(id, raw) {
       const login = byId.get(id);
       if (!login) throw new AwsError(404, "This login is over, start again");
-      if (login.finishing) throw new AwsError(409, "This login is already being completed");
       const code = cleanCode(raw, login.url);
       if (!code) throw new AwsError(400, "That is not the code AWS showed for this link");
-      login.finishing = true;
+      if (login.attempt) {
+        // The same code again: a retry after a dropped connection, owed the answer it missed.
+        if (login.attempt.code === code) return login.attempt.result;
+        if (!login.over) throw new AwsError(409, "This login is already being completed");
+        throw new AwsError(404, "This login is over, start again");
+      }
       login.disarm();
-      // One line and no more: asked whether to move the profile to another account, the CLI finds its
-      // input closed and fails before it has saved anything.
-      login.child.end(`${code}\n`);
-      const exit = await exitWithin(login.child, CODE_MS);
-      if (!exit) throw new AwsError(504, `AWS did not answer within ${CODE_MS / 1000} s`);
-      if (exit.code === 0) return { ok: true };
-      const other = otherAccount(exit.stdout);
-      if (other) throw new AwsError(409, `You signed in as ${other.got}, but this profile uses ${other.expected}. Nothing was changed.`);
-      throw new AwsError(502, cliError(exit.stderr));
+      login.attempt = { code, result: complete(login, code) };
+      return login.attempt.result;
     },
   };
 }

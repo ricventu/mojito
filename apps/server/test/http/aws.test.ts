@@ -33,7 +33,9 @@ describe("POST /api/aws/logins", () => {
     const res = await ctx.req("/api/aws/logins", { method: "POST", json: { profile: "my dev" } });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ id: ID, url: "https://signin.example/v1/authorize?state=S" });
-    expect(ctx.aws.start).toHaveBeenCalledWith("my dev");
+    expect(ctx.aws.start).toHaveBeenCalledWith("my dev", false);
+    await ctx.req("/api/aws/logins", { method: "POST", json: { profile: "my dev", fresh: true } });
+    expect(ctx.aws.start).toHaveBeenLastCalledWith("my dev", true);
   });
 
   it("wants a profile", async () => {

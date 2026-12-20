@@ -59,12 +59,15 @@ SSO and access-key profiles, creating a profile, logging out, telling the human 
   - `POST /api/aws/logins {profile}` → `{id, url}`. A profile not in the list is a 404. A login still
     waiting for that profile is **answered again**: a double tap is one login, and a phone that reloaded
     the app while the human was on AWS's page gets the same link back, so the code it holds still works.
+    `fresh: true` (the sheet's "Get a new link") drops the waiting login for a new one, its link having gone
+    stale at AWS; one whose code is already in is waited for instead, never handed back.
   - `POST /api/aws/logins/:id/code {code}` → `{ok: true}`. Whitespace is dropped (a copied code may
     wrap); one that does not decode, or whose `state` is another link's, is a 400 that leaves the login
     waiting. Then the code is written, the input closed, and the exit code is the answer, within 25 s
     (the relay allows 30). Another account is a 409 naming both, the CLI's own error a 502. Either way
-    that login is over.
-- A login nobody finishes is killed after 10 minutes. Logins live in memory: a restart of Mojito ends them.
+    that login is over, but the same code sent again gets the same answer for 10 minutes: a phone whose
+    connection dropped meanwhile learns what became of it.
+- A login nobody finishes is killed 10 minutes after it was last asked for. Logins live in memory: a restart of Mojito ends them.
 - **Web**: an "AWS login" card after Commands. With peers, a heading per machine, an offline one saying
   so. A row is the profile, `account · name`, its state ("Signed in", "Expired" in the warning tone, "Could
   not check") and Log in. The sheet: 1. Open AWS sign-in (a link, new tab), 2. the code and Log in. A

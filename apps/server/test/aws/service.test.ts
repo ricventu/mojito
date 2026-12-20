@@ -150,6 +150,35 @@ describe("start", () => {
     expect(children).toHaveLength(1);
   });
 
+  it("replaces the waiting login when a new link is asked for", async () => {
+    const { aws, children } = ready();
+    const old = await aws.start("one");
+    const [a, b] = await Promise.all([aws.start("one", true), aws.start("one", true)]);
+    expect(a.url).toBe(link("S2"));
+    expect(b).toEqual(a);
+    expect(children.map((c) => c.killed)).toEqual([true, false]);
+    await expect(aws.finish(old.id, code("S1"))).rejects.toMatchObject({ status: 404 });
+  });
+
+  it("opens one login for a new link with none waiting", async () => {
+    const { aws, children } = ready();
+    expect((await aws.start("one", true)).url).toBe(link("S1"));
+    expect(children).toHaveLength(1);
+  });
+
+  it("never hands back a login whose code is already in: it waits for it, then opens another", async () => {
+    const { aws, children } = ready();
+    const { id } = await aws.start("one");
+    const done = aws.finish(id, code("S1"));
+    const next = aws.start("one");
+    await tick();
+    expect(children).toHaveLength(1);
+    children[0].exit(0);
+    expect(await done).toEqual({ ok: true });
+    expect((await next).url).toBe(link("S2"));
+    expect(children[0].killed).toBe(false);
+  });
+
   it("reports an exit before the link, and the next start tries again", async () => {
     const { aws, children } = fake({ onSpawn: (c) => c.exit(255, "\naws: [ERROR]: Profile 'one' is already configured with SSO credentials.\n") });
     await expect(aws.start("one")).rejects.toMatchObject({ status: 502, message: "Profile 'one' is already configured with SSO credentials." });
@@ -184,14 +213,34 @@ describe("start", () => {
 
 describe("finish", () => {
   it("hands the code over, and nothing after it", async () => {
-    const { aws, children, timers } = ready();
+    const { aws, children } = ready();
     const { id } = await aws.start("one");
     const done = aws.finish(id, ` ${code("S1")}\n`);
     expect(children[0].written).toEqual([`${code("S1")}\n`]);
     children[0].exit(0);
     expect(await done).toEqual({ ok: true });
-    expect(timers()).toBe(0);
+  });
+
+  it("answers the same code again with what became of it: the connection dropped before the answer", async () => {
+    const { aws, children, pass, timers } = ready();
+    const { id } = await aws.start("one");
+    const first = aws.finish(id, code("S1"));
+    const during = aws.finish(id, code("S1"));
+    children[0].exit(0);
+    expect(await Promise.all([first, during, aws.finish(id, code("S1"))])).toEqual([{ ok: true }, { ok: true }, { ok: true }]);
+    expect(children[0].written).toHaveLength(1);
+    await pass(10 * 60_000);
     await expect(aws.finish(id, code("S1"))).rejects.toMatchObject({ status: 404, message: "This login is over, start again" });
+    expect(timers()).toBe(0);
+  });
+
+  it("repeats a refusal too", async () => {
+    const { aws, children } = ready();
+    const { id } = await aws.start("one");
+    const done = aws.finish(id, code("S1")).catch((e: unknown) => e);
+    children[0].exit(255, "\naws: [ERROR]: Nope\n");
+    await done;
+    await expect(aws.finish(id, code("S1"))).rejects.toMatchObject({ status: 502, message: "Nope" });
   });
 
   it("keeps the login waiting after a bad paste", async () => {
@@ -234,10 +283,12 @@ describe("finish", () => {
   it("takes one code at a time", async () => {
     const { aws, children } = ready();
     const { id } = await aws.start("one");
+    const another = Buffer.from("state=S1&code=other").toString("base64");
     const first = aws.finish(id, code("S1"));
-    await expect(aws.finish(id, code("S1"))).rejects.toMatchObject({ status: 409, message: "This login is already being completed" });
+    await expect(aws.finish(id, another)).rejects.toMatchObject({ status: 409, message: "This login is already being completed" });
     children[0].exit(0);
     expect(await first).toEqual({ ok: true });
+    await expect(aws.finish(id, another)).rejects.toMatchObject({ status: 404 });
   });
 
   it("keeps two profiles' logins apart", async () => {
