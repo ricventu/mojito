@@ -80,6 +80,15 @@ export const machineKeys = {
 };
 
 /**
+ * Each host's AWS profiles (Settings) and a login under way on one. Outside `qk`: every read runs the AWS
+ * CLI, so only the card asks, and a login's link must not change under the reader.
+ */
+export const awsKeys = {
+  list: (host: string | null) => ["aws", host ?? "", "profiles"] as const,
+  login: (host: string | null, profile: string) => ["aws", host ?? "", "login", profile] as const,
+};
+
+/**
  * Every node's commands, one list per host, for the sync comparison: outside `qk` like `gitKeys` (a
  * snapshot, not refetched under the reader by the reconnect sweep). The write paths invalidate it.
  */
