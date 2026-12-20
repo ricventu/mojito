@@ -19,6 +19,8 @@ export * from "./devServers";
 export * from "./machine";
 export * from "./aws";
 export * from "./awsSchemas";
+export * from "./doctl";
+export * from "./doctlSchemas";
 export * from "./schedules";
 export * from "./scheduleSchemas";
 export * from "./notes";
