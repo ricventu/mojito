@@ -30,7 +30,7 @@ export function SessionRow({ session, title }: { session: BoardSession; title: s
         to={sessionHref(session.host ?? null, session.id)}
         data-card-focus=""
         className={cn(
-          "grid min-w-0 grid-cols-[0.5rem_minmax(0,1fr)] gap-x-2.5 gap-y-1 rounded-md px-2 py-2 outline-none hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "grid min-w-0 grid-cols-[0.5rem_minmax(0,1fr)] gap-x-2.5 gap-y-1 rounded-md px-2 py-2 outline-none pointer-coarse:py-2.5 hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           session.state === "needs-input" && "ring-1 ring-attention/70 ring-inset",
         )}
       >
