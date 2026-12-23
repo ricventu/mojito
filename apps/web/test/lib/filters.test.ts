@@ -8,6 +8,7 @@ import {
   filterCount,
   filterSearch,
   isFiltered,
+  narrowsTickets,
   parseFilters,
   sheetProjects,
 } from "@/lib/filters";
@@ -157,6 +158,15 @@ describe("filterCount", () => {
     expect(filterCount({ projects: ["a", "b"], statuses: ["Todo"], priorities: [], labels: [], live: false, q: "x" })).toBe(3);
     expect(filterCount({ projects: ["a", "b"], statuses: ["Todo"], priorities: [], labels: ["Bug"], live: true, q: "x" })).toBe(5);
     expect(filterCount({ ...NO_FILTERS, priorities: ["urgent", "high"] })).toBe(2);
+  });
+});
+
+describe("narrowsTickets", () => {
+  it("is any filter but a project pick", () => {
+    for (const f of [NO_FILTERS, { ...NO_FILTERS, projects: ["a"] }, { ...NO_FILTERS, q: "  " }]) expect(narrowsTickets(f)).toBe(false);
+    for (const by of [{ statuses: ["Todo"] }, { priorities: ["high"] }, { labels: ["Bug"] }, { live: true }, { q: "x" }]) {
+      expect(narrowsTickets({ ...NO_FILTERS, ...by })).toBe(true);
+    }
   });
 });
 

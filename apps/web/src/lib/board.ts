@@ -1,5 +1,5 @@
 import type { BoardTickets, ProjectRow, SessionMeta, TaskRecord, TicketSummary } from "@mojito/shared";
-import type { BoardFilters } from "@/lib/filters";
+import { narrowsTickets, type BoardFilters } from "@/lib/filters";
 import { priorityInfo, priorityRank, ticketPriority } from "@/lib/priority";
 
 /** Board order of the active statuses; any other non-Backlog status sorts after the last of these. */
@@ -97,7 +97,7 @@ export function filterBoard(sections: BoardSection[], f: BoardFilters, sessions:
     (!f.live || liveTickets.has(t.identifier)) &&
     (q === "" || has(t.identifier) || has(t.title) || t.labels.some(has));
   const backlogShown = !hasStatus || f.statuses.includes("Backlog");
-  const narrowed = hasStatus || hasPriority || hasLabel || f.live || q !== "";
+  const narrowed = narrowsTickets(f);
 
   return sections
     .filter((s) => f.projects.length === 0 || f.projects.includes(s.project))
@@ -188,9 +188,12 @@ export const TODO_CAP = 5;
  */
 export const CAPPED_COLUMNS: ReadonlySet<string> = new Set(["Todo", "In Review"]);
 
-/** Whether groups are capped: on a plain board only — a search, priority, label or `live` filter must never hide a match. */
+/**
+ * Whether groups are capped: on a plain board only — a search, priority, label or `live` filter must
+ * never hide a match, and a project shown alone has the page to itself.
+ */
 export const capsTodo = (f: BoardFilters): boolean =>
-  f.q.trim() === "" && f.priorities.length === 0 && f.labels.length === 0 && !f.live;
+  f.projects.length !== 1 && f.q.trim() === "" && f.priorities.length === 0 && f.labels.length === 0 && !f.live;
 
 /**
  * The banner for a refetch that failed while the board keeps its last data: what failed, and

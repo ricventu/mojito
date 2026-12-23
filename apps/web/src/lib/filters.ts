@@ -80,6 +80,11 @@ export function isFiltered(f: BoardFilters): boolean {
   );
 }
 
+/** Whether anything but a project pick narrows the tickets: then only the projects with a match stay on Home. */
+export function narrowsTickets(f: BoardFilters): boolean {
+  return isFiltered({ ...f, projects: [] });
+}
+
 /** What the filter button's badge counts: chips, not the search text. */
 export function filterCount(f: BoardFilters): number {
   return f.projects.length + f.statuses.length + f.priorities.length + f.labels.length + (f.live ? 1 : 0);

@@ -445,7 +445,9 @@ describe("byProject", () => {
 describe("capsTodo", () => {
   it("caps Todo groups on a plain board only: a narrowing filter must not hide a match", () => {
     expect(capsTodo(NO_FILTERS)).toBe(true);
-    expect(capsTodo({ ...NO_FILTERS, projects: ["Alpha"] })).toBe(true);
+    // Alone on the page, a project has the room for all of its cards.
+    expect(capsTodo({ ...NO_FILTERS, projects: ["Alpha"] })).toBe(false);
+    expect(capsTodo({ ...NO_FILTERS, projects: ["Alpha", "Beta"] })).toBe(true);
     expect(capsTodo({ ...NO_FILTERS, statuses: ["Todo"] })).toBe(true);
     expect(capsTodo({ ...NO_FILTERS, q: "x" })).toBe(false);
     expect(capsTodo({ ...NO_FILTERS, live: true })).toBe(false);
