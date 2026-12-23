@@ -124,14 +124,15 @@ export function FilterBar({ filters, setFilters }: Props) {
           onKeyDown={(e) => {
             if (e.key === "Escape") e.currentTarget.blur();
           }}
-          className="peer pr-9 pl-8 [&::-webkit-search-cancel-button]:appearance-none"
+          // As tall as the buttons beside it.
+          className="peer h-8 pr-9 pl-8 [&::-webkit-search-cancel-button]:appearance-none"
         />
         {draft !== "" ? (
           <Button
             variant="ghost"
             size="icon-sm"
             aria-label="Clear search"
-            className="absolute top-1/2 right-0.5 -translate-y-1/2"
+            className="absolute top-1/2 right-0.5 size-7 -translate-y-1/2"
             onClick={() => {
               setDraft("");
               setFilters({ ...filters, q: "" });

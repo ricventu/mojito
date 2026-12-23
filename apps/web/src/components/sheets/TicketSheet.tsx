@@ -568,7 +568,7 @@ function TicketBody({ ticket, onClose }: Props) {
 
   return (
     <>
-      <SheetHeader className="pr-12">
+      <SheetHeader className="pr-12 pb-0">
         <div className="flex flex-wrap items-center gap-2">
           <a
             href={safeHref(ticket.url)}

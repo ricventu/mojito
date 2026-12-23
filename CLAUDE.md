@@ -634,7 +634,8 @@ app's state, left in place.
   "Remove all" — this project's only, two taps, the second says how many and on how many machines
   (`removeAllLabel`: the peers' too, shown or not). With the tickets failed the blocks still show their
   sessions, and every ended one: nothing tells which have a card; a filter on
-  tickets then drops none of them.
+  tickets then drops none of them. The project line then lists every project uncounted (`projectLine` with null tickets): "nothing open"
+  would be untrue. With this instance's sessions failed, the column keeps the peers' under the error, without a count.
   Tickets are read from Linear page by page (`listOpenIssues` follows `pageInfo`, at most 20 pages of
   100): cut at the first 100 the board once dropped tickets silently. Tasks (`TaskStrip`) wear neutral
   pills (a spinner, a check; red only for Failed: emerald and sky are a session's); the created ones fold

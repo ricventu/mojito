@@ -7,7 +7,7 @@ import { BlockHeading } from "./BlockHeading";
 import { BlockSessions } from "./BlockSessions";
 import { Disclosure } from "./Disclosure";
 import { EndedList } from "./EndedList";
-import { StatusCards } from "./StatusCards";
+import { COLUMN_HEADING, StatusCards } from "./StatusCards";
 
 interface Props {
   block: HomeBlock;
@@ -91,7 +91,7 @@ export function ProjectBlock({ block, alone, capped, saysNothingOpen, folded, ti
       </BlockHeading>
       {shut ? null : oneLine ? (
         (sessions || endedRows || backlogCards || saysNothingOpen) && (
-          <div className="flex flex-col gap-3 pb-2">
+          <div className="flex flex-col gap-3 pb-5">
             {sessions}
             {saysNothingOpen && <p className="text-sm text-muted-foreground">No active tickets in {project}.</p>}
             {endedRows}
@@ -99,7 +99,7 @@ export function ProjectBlock({ block, alone, capped, saysNothingOpen, folded, ti
           </div>
         )
       ) : (
-        <div className="flex flex-col gap-4 pt-1 pb-2 @[60rem]/block:grid @[60rem]/block:grid-cols-[15rem_minmax(0,1fr)] @[60rem]/block:gap-x-6">
+        <div className="flex flex-col gap-4 pt-1 pb-5 @[60rem]/block:grid @[60rem]/block:grid-cols-[15rem_minmax(0,1fr)] @[60rem]/block:gap-x-6">
           {/* A box of its own from `@3xl`; on a phone its two parts go to the two ends of the list. */}
           <div
             className={cn(
@@ -107,7 +107,7 @@ export function ProjectBlock({ block, alone, capped, saysNothingOpen, folded, ti
               live.length + endedCount === 0 && "@3xl/block:hidden @[60rem]/block:flex",
             )}
           >
-            <h4 className="hidden items-center gap-2 border-b pb-2 text-sm font-medium @[60rem]/block:flex">
+            <h4 className={cn("hidden text-sm font-medium @[60rem]/block:flex", COLUMN_HEADING)}>
               Sessions <span className="text-xs font-normal text-muted-foreground tabular-nums">{live.length}</span>
             </h4>
             {sessions}

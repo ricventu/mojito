@@ -114,7 +114,7 @@ export function Projects({
               .
             </p>
           ) : (
-            <ProjectLine projects={projects} tickets={tickets} selected={filters.projects} onSelect={pick} />
+            <ProjectLine projects={projects} tickets={ticketsError ? null : tickets} selected={filters.projects} onSelect={pick} />
           )}
           {ticketsError ? <LoadError what="The tickets" error={ticketsError} onRetry={onRetry} /> : null}
           {blocks.length === 0 && isFiltered(filters) && !ticketsError && (
@@ -125,7 +125,8 @@ export function Projects({
               </Button>
             </div>
           )}
-          <div className="flex flex-col gap-3">
+          {/* No gap: a block with something under its heading pays its own foot, one without is an even line. */}
+          <div className="flex flex-col">
             {blocks.map((block) => (
               <ProjectBlock
                 key={block.project ?? ""}

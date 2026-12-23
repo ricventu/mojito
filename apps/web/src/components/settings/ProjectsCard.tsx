@@ -32,7 +32,7 @@ export function ProjectsCard() {
         <CardTitle>Projects</CardTitle>
         <CardDescription>The repos Mojito launches sessions in.</CardDescription>
         <CardAction>
-          <Button size="sm" onClick={() => setEditing(null)}>
+          <Button variant="outline" size="sm" onClick={() => setEditing(null)}>
             <Plus size={14} /> Add
           </Button>
         </CardAction>

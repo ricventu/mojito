@@ -3,6 +3,7 @@ import type { TicketSummary } from "@mojito/shared";
 import { StatusBadge } from "@/components/StatusBadge";
 import { CAPPED_COLUMNS, TODO_CAP } from "@/lib/board";
 import type { StatusColumn } from "@/lib/homeBlocks";
+import { cn } from "@/lib/utils";
 import { ShowMore } from "./ShowMore";
 
 interface Props {
@@ -12,6 +13,9 @@ interface Props {
   card: (ticket: TicketSummary) => ReactNode;
 }
 
+/** A block's column headings, the sessions' too: one height, so that their lines meet across the block. */
+export const COLUMN_HEADING = "h-8 items-center gap-2 border-b pb-2";
+
 /** A project's tickets in one status. Empty, its heading keeps the column's place. */
 export function StatusCards({ column, capped, card }: Props) {
   const [opened, setOpened] = useState(false);
@@ -20,7 +24,7 @@ export function StatusCards({ column, capped, card }: Props) {
   const more = tickets.length - shown.length;
   return (
     <section aria-label={status} className="flex min-w-0 flex-col gap-2">
-      <h4 className="flex items-center gap-2 border-b pb-2">
+      <h4 className={cn("flex", COLUMN_HEADING)}>
         <StatusBadge status={status} />
         <span className="text-xs text-muted-foreground tabular-nums">{tickets.length}</span>
       </h4>

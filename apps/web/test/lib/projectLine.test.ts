@@ -37,6 +37,17 @@ describe("projectLine", () => {
     });
   });
 
+  it("puts every project on the line, uncounted, when the tickets never loaded: none can be said to have nothing open", () => {
+    expect(projectLine([project("Weflo"), project("CV")], null, ["Gone"])).toEqual({
+      open: [
+        { project: "CV", count: null },
+        { project: "Gone", count: null },
+        { project: "Weflo", count: null },
+      ],
+      quiet: [],
+    });
+  });
+
   it("leaves out a project with tickets that is not mapped here: it has no card either", () => {
     expect(projectLine([], [ticket("RIC-1", "Todo", "Gone")], [])).toEqual({ open: [], quiet: [] });
     expect(projectLine([], [ticket("RIC-1", "Todo", "Gone")], ["Gone"])).toEqual({ open: [{ project: "Gone", count: 0 }], quiet: [] });

@@ -14,8 +14,8 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   projects: ProjectRow[];
-  /** Before any filter: the counts are the whole board's. */
-  tickets: TicketSummary[];
+  /** Before any filter: the counts are the whole board's. Null when they never loaded. */
+  tickets: TicketSummary[] | null;
   selected: readonly string[];
   onSelect: (projects: string[]) => void;
 }
@@ -54,7 +54,8 @@ export function ProjectLine({ projects, tickets, selected, onSelect }: Props) {
         </Name>
         {open.map(({ project, count }) => (
           <Name key={project} pressed={selected.includes(project)} onClick={() => onSelect(pickProject(selected, project))}>
-            {project} <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span>
+            {project}
+            {count !== null && <span className="text-xs font-normal text-muted-foreground tabular-nums">{count}</span>}
           </Name>
         ))}
         <DropdownMenu modal={false}>

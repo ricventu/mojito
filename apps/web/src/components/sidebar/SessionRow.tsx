@@ -35,7 +35,7 @@ interface Props {
 /**
  * A live session in the sidebar: one link to its terminal, saying what it is, what claude last told the
  * human (its end: the question) or what it is blocked on, and since when. The state (the dot alone
- * when it says enough) stays on the name's line; in the desktop's column a name wraps instead of being cut.
+ * when it says enough) stays on the name's line; a name takes two lines at most on a phone, as many as it needs in the desktop's column.
  */
 export function SessionRow({ session, title, current, replace }: Props) {
   const message = rowMessage(session);
@@ -55,8 +55,8 @@ export function SessionRow({ session, title, current, replace }: Props) {
         )}
       >
         <span aria-hidden className={cn("mt-1.5 size-2 rounded-full", stateLook(session).dot)} />
-        <span className="flex min-w-0 items-start justify-between gap-2">
-          <span className="min-w-0 truncate text-sm font-medium lg:break-words lg:whitespace-normal">
+        <span className="flex min-w-0 items-baseline justify-between gap-2">
+          <span className="line-clamp-2 min-w-0 text-sm font-medium break-words lg:line-clamp-none">
             {isTicket ? (
               <>
                 <span className="font-mono">{session.ticket}</span>

@@ -36,6 +36,8 @@ export function SessionSidebar({ current, onHide }: Props) {
   const live = useMemo(() => liveEverywhere(sessions.data ?? [], peers), [sessions.data, peers]);
   const offline = offlineLine(peers);
   const loading = sessions.data === undefined;
+  // This instance's never loaded. The peers' are still known, and one of them may be waiting.
+  const failed = loading && sessions.error !== null;
 
   const column = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -54,7 +56,7 @@ export function SessionSidebar({ current, onHide }: Props) {
       <div className="flex items-center gap-2 lg:sticky lg:top-0 lg:z-[1] lg:min-h-12 lg:border-b lg:bg-background lg:pr-2 lg:pl-4">
         <h2 id="active-sessions" className="min-w-0 flex-1 truncate text-base font-semibold">
           Active sessions{" "}
-          {live.length > 0 && <span className="font-normal text-muted-foreground tabular-nums">{live.length}</span>}
+          {!loading && live.length > 0 && <span className="font-normal text-muted-foreground tabular-nums">{live.length}</span>}
         </h2>
         {onHide && (
           <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Hide sessions" onClick={onHide}>
@@ -62,13 +64,18 @@ export function SessionSidebar({ current, onHide }: Props) {
           </Button>
         )}
       </div>
-      {loading && sessions.error ? (
+      {failed && (
         <div className="lg:p-4">
-          <LoadError what="The sessions" error={sessions.error} onRetry={() => void sessions.refetch()} />
+          <LoadError
+            what={live.length > 0 ? `The sessions on ${answer?.self ?? "this machine"}` : "The sessions"}
+            error={sessions.error}
+            onRetry={() => void sessions.refetch()}
+          />
         </div>
-      ) : loading || live.length === 0 ? (
+      )}
+      {(loading && !failed) || (!loading && live.length === 0) ? (
         <p className="text-sm text-muted-foreground lg:p-4">{loading ? "Loading…" : "No sessions running."}</p>
-      ) : (
+      ) : live.length > 0 ? (
         <div className="divide-y px-2 max-lg:rounded-lg max-lg:border max-lg:bg-card">
           <SessionGroups
             groups={sessionGroups(live, answer?.self ?? "", peers)}
@@ -83,7 +90,7 @@ export function SessionSidebar({ current, onHide }: Props) {
             )}
           />
         </div>
-      )}
+      ) : null}
       {offline && <p className="text-xs text-muted-foreground lg:mt-auto lg:border-t lg:px-4 lg:py-3">{offline}</p>}
     </section>
   );

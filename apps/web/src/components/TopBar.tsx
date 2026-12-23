@@ -66,7 +66,7 @@ export function TopBar({ current, project = null, host = null, homeHref = "/", s
       ref={bar}
       className="@container/bar sticky top-0 z-10 border-b bg-background pt-[var(--sat)] pr-[var(--sar)] pl-[var(--sal)]"
     >
-      <div className={cn("mx-auto flex max-w-[120rem] items-center gap-2 px-4 py-2 lg:px-6", !phone && "max-sm:hidden")}>
+      <div className={cn("mx-auto flex max-w-[120rem] items-center gap-2 px-4 py-2 lg:pr-6", !phone && "max-sm:hidden")}>
         <Brand />
         <nav aria-label="Pages" className="hidden items-center gap-1 @4xl/bar:flex">
           {PAGES.map((page) => (
