@@ -252,6 +252,43 @@ describe("LinearClient.issueDescription", () => {
   });
 });
 
+describe("LinearClient.issueBlockers", () => {
+  const relation = (type: string, n: number, title: string, state: { name: string; type: string }) => ({
+    type,
+    issue: { identifier: `RIC-${n}`, title, url: `https://linear.app/x/issue/RIC-${n}`, state },
+  });
+  const todo = { name: "Todo", type: "unstarted" };
+
+  it("reads the open issues that block this one, dropping closed blockers and other relations", async () => {
+    const nodes = [
+      relation("blocks", 1, "One", todo),
+      relation("blocks", 2, "Two", { name: "In Review", type: "started" }),
+      relation("blocks", 3, "Three", { name: "Done", type: "completed" }),
+      relation("blocks", 4, "Four", { name: "Canceled", type: "canceled" }),
+      relation("blocks", 5, "Five", { name: "Duplicate", type: "duplicate" }),
+      relation("related", 6, "Six", todo),
+    ];
+    const { fetchImpl, calls } = seq([{ issues: { nodes: [{ inverseRelations: { nodes } }] } }]);
+    expect(await new LinearClient("k", fetchImpl).issueBlockers("RIC-9")).toEqual([
+      { identifier: "RIC-1", title: "One", url: "https://linear.app/x/issue/RIC-1", statusName: "Todo" },
+      { identifier: "RIC-2", title: "Two", url: "https://linear.app/x/issue/RIC-2", statusName: "In Review" },
+    ]);
+    expect(calls[0].body.variables).toEqual({ key: "RIC", n: 9 });
+    // `relations` are the ones this issue is the source of: what it blocks, not what blocks it.
+    expect(calls[0].body.query).toContain("inverseRelations");
+  });
+
+  it("answers an empty list for an issue nothing blocks", async () => {
+    const { fetchImpl } = seq([{ issues: { nodes: [{ inverseRelations: { nodes: [] } }] } }]);
+    expect(await new LinearClient("k", fetchImpl).issueBlockers("RIC-9")).toEqual([]);
+  });
+
+  it("answers null for an issue Linear does not have", async () => {
+    const { fetchImpl } = seq([{ issues: { nodes: [] } }]);
+    expect(await new LinearClient("k", fetchImpl).issueBlockers("RIC-9")).toBeNull();
+  });
+});
+
 describe("LinearClient.assignToMe", () => {
   it("assigns to the viewer", async () => {
     const { fetchImpl, calls } = seq([

@@ -59,6 +59,14 @@ export interface TicketSummary {
   priority?: number;
 }
 
+/** An open ticket that blocks another (RIC-666), read live from Linear for the launch form's warning. */
+export interface TicketBlocker {
+  identifier: string;
+  title: string;
+  url: string;
+  statusName: string;
+}
+
 export interface BoardTickets {
   tickets: TicketSummary[];
   fetchedAt: number | null;

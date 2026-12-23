@@ -85,6 +85,41 @@ describe("GET /api/tickets/:id/description", () => {
   });
 });
 
+describe("GET /api/tickets/:id/blockers", () => {
+  it("answers the open tickets blocking the issue, read live from Linear", async () => {
+    const { req, linear } = setup();
+    const blockers = [{ identifier: "RIC-2", title: "Two", url: "https://linear.app/x/issue/RIC-2", statusName: "Todo" }];
+    linear.issueBlockers.mockResolvedValue(blockers);
+    const res = await req("/api/tickets/RIC-1/blockers");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ blockers });
+    expect(linear.issueBlockers).toHaveBeenCalledWith("RIC-1");
+  });
+
+  it("refuses an invalid id before asking Linear", async () => {
+    const { req, linear } = setup();
+    const res = await req("/api/tickets/nope/blockers");
+    expect(res.status).toBe(400);
+    expect(linear.issueBlockers).not.toHaveBeenCalled();
+  });
+
+  it("answers 404 for an issue Linear does not have", async () => {
+    const { req, linear } = setup();
+    linear.issueBlockers.mockResolvedValue(null);
+    const res = await req("/api/tickets/RIC-1/blockers");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "issue not found: RIC-1" });
+  });
+
+  it("answers 502 when Linear fails", async () => {
+    const { req, linear } = setup();
+    linear.issueBlockers.mockRejectedValue(new Error("Linear API error: 503"));
+    const res = await req("/api/tickets/RIC-1/blockers");
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: "Linear API error: 503" });
+  });
+});
+
 describe("POST /api/tickets/:id/status", () => {
   it("moves the ticket and refreshes the board", async () => {
     const { req, linear, refresh } = setup();

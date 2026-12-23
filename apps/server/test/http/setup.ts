@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { MojitoEvent, SessionMeta } from "@mojito/shared";
+import type { MojitoEvent, SessionMeta, TicketBlocker } from "@mojito/shared";
 import type { ServerConfig } from "../../src/config";
 import { openDb } from "../../src/db/db";
 import { NotesRepo } from "../../src/db/notes";
@@ -65,6 +65,7 @@ export function setup(over: Partial<AppDeps> = {}) {
     setStatus: vi.fn(async (_id: string, _status: string) => {}),
     setPriority: vi.fn(async (_id: string, _priority: number) => {}),
     issueDescription: vi.fn(async (_id: string): Promise<string | null> => ""),
+    issueBlockers: vi.fn(async (_id: string): Promise<TicketBlocker[] | null> => []),
     assignToMe: vi.fn(async (_id: string) => {}),
     uploadImage: vi.fn(async (_file: { filename: string; contentType: string; size: number; bytes: Uint8Array }) => "https://uploads.linear.app/x"),
   };

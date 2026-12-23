@@ -54,7 +54,7 @@ export interface AppDeps {
   schedules: SchedulesRepo;
   notes: NotesRepo;
   bus: EventBus;
-  linear: Pick<LinearClient, "listTeamStates" | "setStatus" | "setPriority" | "uploadImage" | "issueDescription">;
+  linear: Pick<LinearClient, "listTeamStates" | "setStatus" | "setPriority" | "uploadImage" | "issueDescription" | "issueBlockers">;
   tickets: TicketCache;
   launch: LaunchDeps;
   taskQueue: Pick<TaskQueue, "enqueue" | "retry">;

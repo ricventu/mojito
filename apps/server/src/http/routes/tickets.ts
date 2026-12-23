@@ -29,6 +29,17 @@ export function ticketRoutes(deps: AppDeps): Hono {
         return c.json({ error: errorMessage(err) }, 502);
       }
     })
+    .get("/tickets/:id/blockers", async (c) => {
+      const id = c.req.param("id");
+      if (!validTicket(id)) return c.json({ error: `invalid ticket id: ${id}` }, 400);
+      try {
+        const blockers = await deps.linear.issueBlockers(id);
+        if (blockers === null) return c.json({ error: `issue not found: ${id}` }, 404);
+        return c.json({ blockers });
+      } catch (err) {
+        return c.json({ error: errorMessage(err) }, 502);
+      }
+    })
     .post("/tickets/:id/status", async (c) => {
       const id = c.req.param("id");
       if (!validTicket(id)) return c.json({ error: `invalid ticket id: ${id}` }, 400);

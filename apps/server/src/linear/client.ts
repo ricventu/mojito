@@ -1,4 +1,4 @@
-import { isPriority, type TicketSummary } from "@mojito/shared";
+import { isPriority, type TicketBlocker, type TicketSummary } from "@mojito/shared";
 
 const ENDPOINT = "https://api.linear.app/graphql";
 
@@ -57,6 +57,9 @@ function mapIssueNode(node: IssueNode): TicketSummary {
     priority: isPriority(node.priority) ? node.priority : 0,
   };
 }
+
+/** State types of an issue that no longer blocks anything. */
+const CLOSED_STATE_TYPES = ["completed", "canceled", "duplicate"];
 
 /** Direct GraphQL client for Linear. Every value reaches the API as a variable, never interpolated. */
 export class LinearClient {
@@ -192,6 +195,39 @@ export class LinearClient {
     });
     const node = data.issues.nodes[0];
     return node ? (node.description ?? "") : null;
+  }
+
+  /**
+   * The open issues that block this one, in any project; null when Linear has no such issue. In a
+   * `blocks` relation the source (`issue`) blocks the target, so they are the inverse relations. A
+   * relation outlives its blocker's closing: the state decides. In Review still blocks.
+   */
+  async issueBlockers(identifier: string): Promise<TicketBlocker[] | null> {
+    const { teamKey, number } = parseIdentifier(identifier);
+    const data = await this.query<{
+      issues: { nodes: { inverseRelations: { nodes: { type: string; issue: IssueNode }[] } }[] };
+    }>({
+      query: `query ($key: String!, $n: Float!) {
+        issues(filter: { team: { key: { eq: $key } }, number: { eq: $n } }, first: 1) {
+          nodes {
+            inverseRelations(first: 100) {
+              nodes { type issue { identifier title url state { name type } } }
+            }
+          }
+        }
+      }`,
+      variables: { key: teamKey, n: number },
+    });
+    const node = data.issues.nodes[0];
+    if (!node) return null;
+    return node.inverseRelations.nodes
+      .filter((r) => r.type === "blocks" && !CLOSED_STATE_TYPES.includes(r.issue.state?.type ?? ""))
+      .map(({ issue }) => ({
+        identifier: issue.identifier ?? "",
+        title: issue.title ?? "",
+        url: issue.url ?? "",
+        statusName: issue.state?.name ?? "",
+      }));
   }
 
   /** Assigns the issue to the API key's owner. */
