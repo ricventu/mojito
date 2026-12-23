@@ -10,9 +10,15 @@ export type BlockCheck =
   | { kind: "blocked"; blockers: TicketBlocker[] }
   | { kind: "unknown" };
 
-/** A failed read is `unknown`, never `clear`; one that fails after a good one keeps what was read. */
-export function blockCheck(read: { data: TicketBlocker[] | undefined; isError: boolean }): BlockCheck {
-  if (read.data) return read.data.length > 0 ? { kind: "blocked", blockers: read.data } : { kind: "clear" };
+/**
+ * A failed read is `unknown`, never `clear`; one that fails after a good one keeps what was read.
+ * While it is read again known blockers stay (that Launch is guarded anyway), but an old `clear`
+ * is `checking`: a blocker added while the page was away must not slip past a quick tap.
+ */
+export function blockCheck(read: { data: TicketBlocker[] | undefined; isError: boolean; isFetching: boolean }): BlockCheck {
+  if (read.data && read.data.length > 0) return { kind: "blocked", blockers: read.data };
+  if (read.isFetching) return { kind: "checking" };
+  if (read.data) return { kind: "clear" };
   return { kind: read.isError ? "unknown" : "checking" };
 }
 

@@ -847,8 +847,8 @@ app's state, left in place.
   with no session in sight may still run there: the Launch form then says so (`offlineRisk`) and
   Launch becomes "Launch anyway", two taps (`confirmTap`). The same guard stands for a blocked ticket
   (`useBlockers`, `lib/blockers.ts`): its open blockers are listed, read live when the form opens and on
-  each return to the page; Launch is disabled meanwhile, 5 s at most, and a read that fails says so with
-  Retry (`unknown`, never `clear`) — Linear being down never prevents a launch. Resume has no guard.
+  each return to the page; Launch is disabled meanwhile (unless blockers are already known), 5 s at most. A
+  read that fails says so with Retry (`unknown`, never `clear`), a re-read that fails keeps what was read — Linear being down never prevents a launch. Resume has no guard.
   Mod-Enter launches from inside the sheet.
   The card shows that session's state too (RIC-617,
   `cardSession`, the sheet's order: live here → live on a peer → ended here), in a fixed slot at the

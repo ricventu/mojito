@@ -6,24 +6,29 @@ const blocker: TicketBlocker = { identifier: "RIC-1", title: "One", url: "https:
 
 describe("blockCheck", () => {
   it("is checking until the first answer", () => {
-    expect(blockCheck({ data: undefined, isError: false })).toEqual({ kind: "checking" });
+    expect(blockCheck({ data: undefined, isError: false, isFetching: true })).toEqual({ kind: "checking" });
   });
 
   it("is clear when nothing blocks the ticket", () => {
-    expect(blockCheck({ data: [], isError: false })).toEqual({ kind: "clear" });
+    expect(blockCheck({ data: [], isError: false, isFetching: false })).toEqual({ kind: "clear" });
   });
 
   it("carries the open blockers", () => {
-    expect(blockCheck({ data: [blocker], isError: false })).toEqual({ kind: "blocked", blockers: [blocker] });
+    expect(blockCheck({ data: [blocker], isError: false, isFetching: false })).toEqual({ kind: "blocked", blockers: [blocker] });
   });
 
   it("is unknown, never clear, when the read failed", () => {
-    expect(blockCheck({ data: undefined, isError: true })).toEqual({ kind: "unknown" });
+    expect(blockCheck({ data: undefined, isError: true, isFetching: false })).toEqual({ kind: "unknown" });
   });
 
   it("keeps what was read when a re-read fails", () => {
-    expect(blockCheck({ data: [blocker], isError: true })).toEqual({ kind: "blocked", blockers: [blocker] });
-    expect(blockCheck({ data: [], isError: true })).toEqual({ kind: "clear" });
+    expect(blockCheck({ data: [blocker], isError: true, isFetching: false })).toEqual({ kind: "blocked", blockers: [blocker] });
+    expect(blockCheck({ data: [], isError: true, isFetching: false })).toEqual({ kind: "clear" });
+  });
+
+  it("does not trust an old clear answer while it is read again, but keeps known blockers", () => {
+    expect(blockCheck({ data: [], isError: false, isFetching: true })).toEqual({ kind: "checking" });
+    expect(blockCheck({ data: [blocker], isError: false, isFetching: true })).toEqual({ kind: "blocked", blockers: [blocker] });
   });
 });
 
