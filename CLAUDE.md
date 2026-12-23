@@ -625,14 +625,16 @@ app's state, left in place.
   **Folds** (`lib/homeFolds.ts`, `hooks/useFolds.ts`): only the human folds a block; kept in this browser
   (`localStorage` `mojito-home-folded`). A folded heading still counts its tickets and sessions, with an amber
   dot when one waits. A filter on tickets, or a project alone, holds every block open without touching the
-  kept choice (a match must not hide in a fold); a fold made meanwhile lasts until the search changes.
+  kept choice (a match must not hide in a fold); a fold made meanwhile lasts until the search changes, and
+  is not there when that search comes back (`foldsUnder`).
   **Ended sessions** (`endedLoose`: this instance's, without those whose ticket has a card here, and every
   online peer's, all of them, since the ticket sheet cannot resume those) are closed under "N ended" in their
   project's block (`EndedList`): by machine, the `TODO_CAP` latest of each then "Show N more", with Resume,
   Remove (`hooks/useRemoveSession.ts`: off at once, a 3 s Undo toast, then the session's node forgets it) and
   "Remove all" — this project's only, two taps, the second says how many and on how many machines
   (`removeAllLabel`: the peers' too, shown or not). With the tickets failed the blocks still show their
-  sessions, and every ended one: nothing tells which have a card.
+  sessions, and every ended one: nothing tells which have a card; a filter on
+  tickets then drops none of them.
   Tickets are read from Linear page by page (`listOpenIssues` follows `pageInfo`, at most 20 pages of
   100): cut at the first 100 the board once dropped tickets silently. Tasks (`TaskStrip`) wear neutral
   pills (a spinner, a check; red only for Failed: emerald and sky are a session's); the created ones fold

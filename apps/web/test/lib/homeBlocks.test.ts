@@ -124,6 +124,12 @@ describe("homeBlocks", () => {
     const [alpha] = blocks({ projects: [project("Alpha")], ended: [session("x", { state: "ended" })] });
     expect(alpha!.ended[0]!.sessions).toHaveLength(1);
   });
+
+  it("with the tickets failed a filter on them drops no block, a project pick still does", () => {
+    const all = { projects: [project("Alpha"), project("Weflo")], live: [session("g", { project: null })], tickets: null };
+    expect(names(blocks({ ...all, filters: { ...NO_FILTERS, q: "x", live: true } }))).toEqual(["Alpha", "Weflo", null]);
+    expect(names(blocks({ ...all, filters: { ...NO_FILTERS, q: "x", projects: ["Weflo"] } }))).toEqual(["Weflo"]);
+  });
 });
 
 describe("statusColumns", () => {

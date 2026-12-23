@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NO_FILTERS } from "@/lib/filters";
-import { isFolded, keepFolds, readFolds, toggleFold } from "@/lib/homeFolds";
+import { foldsUnder, isFolded, keepFolds, readFolds, toggleFold } from "@/lib/homeFolds";
 
 const alone = { ...NO_FILTERS, projects: ["Alpha"] };
 const search = (q: string) => ({ ...NO_FILTERS, q });
@@ -34,6 +34,19 @@ describe("folds", () => {
     expect(isFolded(f, search("xy"), "Alpha")).toBe(false);
     expect(isFolded(f, NO_FILTERS, "Alpha")).toBe(false);
     expect(isFolded(toggleFold(f, search("x"), "Alpha"), search("x"), "Alpha")).toBe(false);
+  });
+
+  it("a fold made under a search is gone once that search is left, also when it comes back", () => {
+    const kept = toggleFold(readFolds(store()), NO_FILTERS, "Weflo");
+    const f = toggleFold(kept, search("fo"), "Alpha");
+    expect(foldsUnder(f, search("fo"))).toBe(f);
+    for (const left of [search("foo"), NO_FILTERS]) {
+      const back = foldsUnder(foldsUnder(f, left), search("fo"));
+      expect(isFolded(back, search("fo"), "Alpha")).toBe(false);
+      expect(isFolded(back, NO_FILTERS, "Weflo")).toBe(true);
+    }
+    // Nothing to drop is no change: the hook sets its state while rendering.
+    expect(foldsUnder(kept, search("foo"))).toBe(kept);
   });
 
   it("folds nothing when the stored value is broken, of another shape, or out of reach", () => {

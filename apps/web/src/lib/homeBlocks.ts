@@ -1,6 +1,6 @@
 import type { PeerSnapshot, ProjectRow, TicketSummary } from "@mojito/shared";
 import { byProjectName, DESK_ORDER, filterBoard, groupBoard, LIST_ORDER, type BoardSession } from "@/lib/board";
-import { narrowsTickets, type BoardFilters } from "@/lib/filters";
+import { narrowsTickets, NO_FILTERS, type BoardFilters } from "@/lib/filters";
 import { sessionGroups, type MachineGroup } from "@/lib/homeSessions";
 
 export interface StatusColumn {
@@ -61,12 +61,13 @@ export function homeBlocks({
   tickets,
   live,
   ended,
-  filters,
+  filters: asked,
   self,
   peers,
 }: {
   projects: ProjectRow[];
-  tickets: TicketSummary[];
+  /** Null when they never loaded: nothing can match a filter on them then, so only a project pick counts. */
+  tickets: TicketSummary[] | null;
   /** `liveEverywhere`'s and `endedLoose`'s, in their order. */
   live: BoardSession[];
   ended: BoardSession[];
@@ -74,8 +75,9 @@ export function homeBlocks({
   self: string;
   peers: PeerSnapshot[];
 }): HomeBlock[] {
+  const filters = tickets === null ? { ...NO_FILTERS, projects: asked.projects } : asked;
   const mapped = new Set(projects.map((p) => p.name));
-  const sections = new Map(filterBoard(groupBoard(projects, tickets), filters, live).map((s) => [s.project, s]));
+  const sections = new Map(filterBoard(groupBoard(projects, tickets ?? []), filters, live).map((s) => [s.project, s]));
   const picked = (project: string | null) =>
     filters.projects.length === 0 || (project !== null && filters.projects.includes(project));
   const onlySessions = narrowsTickets(filters)

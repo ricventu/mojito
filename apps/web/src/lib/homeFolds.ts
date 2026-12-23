@@ -48,6 +48,13 @@ function passingNow(folds: Folds, filters: BoardFilters): ReadonlySet<string> {
   return folds.passing.search === canonicalSearch(filters) ? folds.passing.folded : NONE;
 }
 
+/** The folds once the filters are these: one made under a search goes when it is left, so typing it again hides no match. */
+export function foldsUnder(folds: Folds, filters: BoardFilters): Folds {
+  const { search, folded } = folds.passing;
+  if (folded.size === 0 || search === canonicalSearch(filters)) return folds;
+  return { ...folds, passing: { search: "", folded: NONE } };
+}
+
 export function isFolded(folds: Folds, filters: BoardFilters, project: string | null): boolean {
   return (holdsOpen(filters) ? passingNow(folds, filters) : folds.kept).has(keyOf(project));
 }

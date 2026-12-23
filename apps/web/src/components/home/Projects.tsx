@@ -66,8 +66,8 @@ export function Projects({
   onDoneTicket,
 }: Props) {
   const blocks = useMemo(
-    () => homeBlocks({ projects, tickets, live, ended, filters, self, peers }),
-    [projects, tickets, live, ended, filters, self, peers],
+    () => homeBlocks({ projects, tickets: ticketsError ? null : tickets, live, ended, filters, self, peers }),
+    [projects, tickets, ticketsError, live, ended, filters, self, peers],
   );
   const folds = useFolds(filters);
   const alone = filters.projects.length === 1;
