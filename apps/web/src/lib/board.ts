@@ -116,51 +116,8 @@ export function filterBoard(sections: BoardSection[], f: BoardFilters, sessions:
 /** The wide view's status columns, in workflow order left to right (the list reads the other way: `LIST_ORDER`). */
 export const DESK_ORDER = ["Todo", "In Progress", "In Review"] as const;
 
-export interface DeskGroup {
-  project: string;
-  tickets: TicketSummary[];
-}
-
-export interface DeskColumn {
-  /** A status of `DESK_ORDER`, or "Other" for any status outside it. */
-  status: string;
-  /** Tickets in the column, every project together. */
-  count: number;
-  /** One group per project with a ticket here, in the sections' (board) order. */
-  groups: DeskGroup[];
-}
-
-/**
- * The status columns: every section's active tickets by status, then by project. Every
- * column of `DESK_ORDER` is there even when empty, unless a status filter leaves it out; an
- * "Other" column (a custom Linear status) only when it has a ticket. A project with nothing in a
- * column has no group there. Each group keeps its section's order (priority, then number).
- */
-export function deskColumns(sections: BoardSection[], statusFilter: readonly string[]): DeskColumn[] {
-  const known: readonly string[] = DESK_ORDER;
-  const column = (status: string, inColumn: (t: TicketSummary) => boolean): DeskColumn => {
-    const groups = sections
-      .map((s) => ({ project: s.project, tickets: s.active.filter(inColumn) }))
-      .filter((g) => g.tickets.length > 0);
-    return { status, count: groups.reduce((n, g) => n + g.tickets.length, 0), groups };
-  };
-  const columns = DESK_ORDER.filter((s) => statusFilter.length === 0 || statusFilter.includes(s)).map((status) =>
-    column(status, (t) => t.statusName === status),
-  );
-  const other = column("Other", (t) => !known.includes(t.statusName));
-  if (other.count > 0) columns.push(other);
-  return columns;
-}
-
 /** The narrow list's order: what is closest to done first, then the queue. */
 export const LIST_ORDER = [...STATUS_ORDER, "Other"];
-
-/** The same columns read as one list on a narrow screen, the empty ones left out. */
-export function listColumns(columns: DeskColumn[]): DeskColumn[] {
-  return columns
-    .filter((c) => c.count > 0)
-    .sort((a, b) => LIST_ORDER.indexOf(a.status) - LIST_ORDER.indexOf(b.status));
-}
 
 export interface SessionGroup<T extends SessionMeta = SessionMeta> {
   /** `null` is General: a session with no project. */

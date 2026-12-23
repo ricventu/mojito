@@ -94,7 +94,8 @@ export function TicketCard({ ticket, session, selected, showStatus = true, onOpe
         data-card-focus=""
         onClick={open}
         onKeyDown={onKeyDown}
-        className="flex flex-1 cursor-pointer flex-col gap-1.5 rounded-b-lg px-3 pt-1 pb-2.5 outline-none"
+        // Brought into view by the keyboard, it stops short of the top bar and its project's heading.
+        className="scroll-mt-[calc(var(--top-bar,0px)+5rem)] flex flex-1 cursor-pointer flex-col gap-1.5 rounded-b-lg px-3 pt-1 pb-2.5 outline-none"
       >
         {/* Three lines at most on the board: the sheet has the whole title. */}
         <p title={ticket.title} className="line-clamp-3 min-w-0 text-sm leading-snug font-medium break-words text-pretty">

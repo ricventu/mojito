@@ -6,8 +6,6 @@ import {
   filterBoard,
   groupBoard,
   capsTodo,
-  deskColumns,
-  listColumns,
   refreshBanner,
   linearBanner,
   needsInput,
@@ -367,58 +365,6 @@ describe("filterBoard", () => {
       [ticket("RIC-1", "Todo", "Alpha"), ticket("RIC-2", "Backlog", "Beta")],
     );
     expect(filterBoard(sections, filters({ statuses: ["Todo"] }), []).map((s) => s.project)).toEqual(["Alpha"]);
-  });
-});
-
-describe("deskColumns", () => {
-  const ids = (cols: ReturnType<typeof deskColumns>) =>
-    cols.map((c) => [c.status, c.count, c.groups.map((g) => [g.project, g.tickets.map((t) => t.identifier)])]);
-  const board = (tickets: TicketSummary[]) => groupBoard([project("Alpha"), project("Beta")], tickets);
-
-  it("lays every project's active tickets out Todo, In Progress, In Review, grouped by project in board order", () => {
-    const sections = board([
-      ticket("RIC-9", "In Review", "Beta"),
-      ticket("RIC-2", "In Progress", "Alpha"),
-      ticket("RIC-3", "Todo", "Beta"),
-      ticket("RIC-10", "Todo", "Alpha"),
-      ticket("RIC-1", "Todo", "Alpha"),
-    ]);
-    expect(ids(deskColumns(sections, []))).toEqual([
-      ["Todo", 3, [["Alpha", ["RIC-1", "RIC-10"]], ["Beta", ["RIC-3"]]]],
-      ["In Progress", 1, [["Alpha", ["RIC-2"]]]],
-      ["In Review", 1, [["Beta", ["RIC-9"]]]],
-    ]);
-  });
-
-  it("keeps an empty column with no groups, and leaves Backlog out", () => {
-    expect(ids(deskColumns(board([ticket("RIC-1", "Todo"), ticket("RIC-2", "Backlog")]), []))).toEqual([
-      ["Todo", 1, [["Alpha", ["RIC-1"]]]],
-      ["In Progress", 0, []],
-      ["In Review", 0, []],
-    ]);
-  });
-
-  it("puts any other status in an Other column, only when there is one", () => {
-    const cols = deskColumns(board([ticket("RIC-1", "Todo"), ticket("RIC-4", "QA", "Beta")]), []);
-    expect(ids(cols).map(([status]) => status)).toEqual(["Todo", "In Progress", "In Review", "Other"]);
-    expect(ids(cols)[3]).toEqual(["Other", 1, [["Beta", ["RIC-4"]]]]);
-  });
-
-  it("reads as a list from what is closest to done, the empty columns left out", () => {
-    const cols = deskColumns(board([ticket("RIC-1", "Todo"), ticket("RIC-4", "QA"), ticket("RIC-2", "In Review", "Beta")]), []);
-    expect(ids(listColumns(cols))).toEqual([
-      ["In Review", 1, [["Beta", ["RIC-2"]]]],
-      ["Todo", 1, [["Alpha", ["RIC-1"]]]],
-      ["Other", 1, [["Alpha", ["RIC-4"]]]],
-    ]);
-  });
-
-  it("shows only the columns a status filter selects", () => {
-    expect(ids(deskColumns(board([ticket("RIC-2", "In Review")]), ["In Review", "Todo"]))).toEqual([
-      ["Todo", 0, []],
-      ["In Review", 1, [["Alpha", ["RIC-2"]]]],
-    ]);
-    expect(deskColumns(board([]), ["Backlog"])).toEqual([]);
   });
 });
 

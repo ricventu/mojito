@@ -20,7 +20,7 @@ interface Props {
 const CHIPS_SHOWN = 4;
 
 /**
- * The favourite chips, the search and the Filter button, laid inside the Tickets heading's row
+ * The favourite chips, the search and the Filter button, laid inside the Projects heading's row
  * (`@container/toolbar`). Search is the least used of them, so it never takes the row: from `@5xl` a
  * compact field that widens while focused, narrower an icon that opens the field in place of the
  * chips (kept open while it holds a search). `/` focuses it.

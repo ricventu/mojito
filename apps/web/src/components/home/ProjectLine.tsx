@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { Link } from "react-router";
-import type { Command, ProjectRow, TicketSummary } from "@mojito/shared";
+import type { ProjectRow, TicketSummary } from "@mojito/shared";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { pickProject, projectLine } from "@/lib/projectLine";
 import { cn } from "@/lib/utils";
-import { ProjectActions } from "./ProjectActions";
 
 interface Props {
   projects: ProjectRow[];
@@ -19,7 +18,6 @@ interface Props {
   tickets: TicketSummary[];
   selected: readonly string[];
   onSelect: (projects: string[]) => void;
-  onRun: (project: string, command: Command) => void;
 }
 
 const NAME =
@@ -39,14 +37,11 @@ function Name({ pressed, onClick, children }: { pressed: boolean; onClick: () =>
 }
 
 /**
- * The projects over the tickets, one line of names: the ones with something open, each with its
- * count, the others behind a menu. A name shows that project alone. With exactly one picked, what
- * can be done to it stands on the line, as icons: its groups have no heading then, which holds them
- * otherwise. On a phone the names scroll sideways and the actions take a line of their own.
+ * The projects over their blocks, one line of names: the ones with something open, each with its
+ * count, the others behind a menu. A name shows that project alone. On a phone the names scroll sideways.
  */
-export function ProjectLine({ projects, tickets, selected, onSelect, onRun }: Props) {
+export function ProjectLine({ projects, tickets, selected, onSelect }: Props) {
   const { open, quiet } = projectLine(projects, tickets, selected);
-  const only = selected.length === 1 && projects.some((p) => p.name === selected[0]) ? selected[0] : null;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <div
@@ -82,14 +77,6 @@ export function ProjectLine({ projects, tickets, selected, onSelect, onRun }: Pr
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      {only !== null && (
-        <ProjectActions
-          key={only}
-          project={only}
-          onRun={onRun}
-          className="min-w-0 max-sm:-mx-4 max-sm:flex-[1_0_100%] max-sm:overflow-x-auto max-sm:px-1.5 sm:ml-auto"
-        />
-      )}
     </div>
   );
 }

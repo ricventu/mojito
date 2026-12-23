@@ -14,18 +14,18 @@ import { useTickets } from "@/hooks/useTickets";
 import { linearBanner, looseKey, refreshBanner } from "@/lib/board";
 import { endedLoose, liveEverywhere } from "@/lib/homeSessions";
 import { cn } from "@/lib/utils";
-import { EndedSessions } from "./EndedSessions";
 import { Banner, errorText } from "./notices";
 import { PHONE_ACTIONS_SPACE, PhoneActions } from "./PhoneActions";
+import { Projects } from "./Projects";
 import { SessionList } from "./SessionList";
-import { Tickets } from "./Tickets";
 
 /** What stands beside the sessions column: centred in the space it leaves, no wider than one reads across. */
 const COLUMN = "mx-auto w-full max-w-[120rem]";
 
 /**
- * The home page: every live session (a fixed column on the desktop), then the active tickets. The two load and fail apart: a
- * Linear that does not answer must not hide an agent waiting for a reply.
+ * The home page: every live session (a fixed column on the desktop), then every project with its
+ * tickets and its own sessions. The two load and fail apart: a Linear that does not answer must not
+ * hide an agent waiting for a reply.
  */
 export function Home() {
   const tickets = useTickets();
@@ -51,7 +51,7 @@ export function Home() {
   const peerList = useMemo(() => peers.data?.peers ?? [], [peers.data]);
   // Sessions are never filtered: they are what is going on, whatever the tickets are narrowed to.
   const running = useMemo(() => liveEverywhere(sessionList, peerList), [sessionList, peerList]);
-  // Not before the tickets have answered: until then every ended ticket session looks cardless.
+  // Not before the tickets have answered, or failed: until then every ended ticket session looks cardless.
   const ticketsLoading = tickets.isPending || projects.isPending;
   const ended = useMemo(
     () => (ticketsLoading ? [] : endedLoose(sessionList, peerList, ticketList, projectList).filter((s) => !removing.has(looseKey(s)))),
@@ -61,7 +61,6 @@ export function Home() {
   const banner = tickets.data ? linearBanner(tickets.data) : null;
   // A failed refetch keeps the last data on screen; only a query that never had any is fatal, to its own part.
   const queries = [tickets, sessions, projects, tasks];
-  const failed = [tickets, projects].find((q) => q.data === undefined && q.error);
   const stale = queries.find((q) => q.data !== undefined && q.error);
   const tasksError = tasks.data === undefined ? tasks.error : null;
   const retry = () => {
@@ -108,16 +107,19 @@ export function Home() {
           error={sessions.data === undefined ? sessions.error : null}
           onRetry={retry}
         />
-        <div className={cn("@container flex flex-col gap-4 max-lg:pt-4", COLUMN)}>
-          <Tickets
+        <div className={cn("max-lg:pt-4", COLUMN)}>
+          <Projects
             projects={projectList}
             tickets={ticketList}
             tasks={tasks.data ?? []}
             sessions={sessionList}
-            // A ticket running on a peer is active too (RIC-617).
-            liveSessions={running}
+            live={running}
+            ended={ended}
+            self={peers.data?.self ?? ""}
+            peers={peerList}
             loading={ticketsLoading}
-            error={failed?.error ?? null}
+            projectsError={projects.data === undefined ? projects.error : null}
+            ticketsError={tickets.data === undefined ? tickets.error : null}
             onRetry={retry}
             filters={filters}
             setFilters={setFilters}
@@ -125,7 +127,6 @@ export function Home() {
             onOpenTicket={setSelectedTicket}
             onDoneTicket={onDoneTicket}
           />
-          <EndedSessions ended={ended} self={peers.data?.self ?? ""} peers={peerList} />
         </div>
       </main>
       <PhoneActions onNewTicket={() => onNewTicket(only)} onNewSession={() => onNewSession(only)} />

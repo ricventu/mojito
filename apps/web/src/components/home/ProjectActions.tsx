@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   project: string;
-  /** Opens the command's run sheet, which the caller holds: a group here may go while it is open. */
+  /** Opens the command's run sheet, which the caller holds: a block may go while it is open. */
   onRun: (project: string, command: Command) => void;
 }
 
@@ -39,14 +39,14 @@ interface Props {
  * project, Git graph, Pull and Clean with the worktrees there are to clean. Push, Docs and the other
  * commands are behind More, by name.
  */
-export function ProjectActions({ project, onRun, className, muted = false }: Props & { className?: string; muted?: boolean }) {
+function ProjectActions({ project, onRun, className }: Props & { className?: string }) {
   const newTicket = useNewTicket();
   const newSession = useNewSession();
   const git = useGitSync(project);
   const { clean, worktrees } = useProjectCommands(project);
   const toClean = worktreeLabel(worktrees);
   const cleanLabel = clean && (toClean ? `${clean.name}, ${toClean}` : clean.name);
-  const icon = { variant: "ghost", size: "icon-sm", className: cn(muted && "text-muted-foreground") } as const;
+  const icon = { variant: "ghost", size: "icon-sm", className: "text-muted-foreground" } as const;
   return (
     <div role="group" aria-label={`Actions for ${project}`} className={cn("flex items-center gap-1", className)}>
       <Button {...icon} aria-label="New ticket" onClick={() => newTicket(project)}>
@@ -169,7 +169,7 @@ function ActionsMenu({ project, onRun, className }: Props & { className?: string
 export function HeadingActions(props: Props) {
   return (
     <>
-      <ProjectActions {...props} muted className="hidden @lg/heading:flex" />
+      <ProjectActions {...props} className="hidden @lg/heading:flex" />
       <ActionsMenu {...props} className="@lg/heading:hidden" />
     </>
   );
