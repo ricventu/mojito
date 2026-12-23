@@ -15,7 +15,14 @@ describe("Home's project blocks", () => {
 
   it("j and k skip the sessions inside the blocks: the left column has them", () => {
     expect(code("src/components/home/BlockSessions.tsx")).not.toContain("data-card-focus");
-    expect(code("src/components/home/SessionRow.tsx")).toContain("data-card-focus");
+    expect(code("src/components/sidebar/SessionRow.tsx")).toContain("data-card-focus");
+  });
+
+  it("the active sessions are the terminal's sidebar itself: one column, one row", () => {
+    for (const page of ["home/Home", "terminal/TerminalPage"]) {
+      expect(code(`src/components/${page}.tsx`), page).toContain("<SessionSidebar");
+    }
+    expect(code("src/components/sidebar/SessionSidebar.tsx")).toContain("<SessionRow");
   });
 
   it("a project's actions are on its heading only", () => {

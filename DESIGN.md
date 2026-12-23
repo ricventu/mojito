@@ -280,8 +280,8 @@ A project with no active ticket is one line. Ended sessions and the backlog wait
 
 - What stands beside Home's sessions caps at 120rem (`max-w-[120rem]`); Settings, Services and Schedules at 64rem
   (`max-w-5xl`).
-- The sessions column of Home and the terminal's sidebar are the same 18rem at the same place, from 1024px
-  (they set `--dock-width`, and modals centre on what is left): opening a session moves nothing.
+- The sessions column is the same one on Home and beside a terminal, 18rem from 1024px
+  (it sets `--dock-width`, and modals centre on what is left): opening a session moves nothing.
 - Modals are bottom sheets below `sm` (640px) and centred dialogs from `sm`. From `lg` the ticket
   sheet is a non-modal 28rem inspector on the right edge; from `xl` the git commit sheet is a panel
   beside the graph.
@@ -357,7 +357,7 @@ Precise and quiet: compact, medium weight, colour only where it means something.
   In Review), the title in Body Strong clamped to three lines, then a wrap of label pills: its column or
   heading says the status. Waiting: amber border. Selected: 2px lime ring. The whole body is one tap
   target; its focus ring goes around the whole card.
-- **Session row** (Home's active sessions): one link, 8px padding, under its project's and machine's names. State dot,
+- **Session row** (the sessions column): one link, 8px padding, under its project's and machine's names. State dot,
   name in Body Strong with the state word at its right, the end of claude's last message (muted while it works,
   Warning Ochre when it is the question it is blocked on), "since". Waiting: a 1px amber ring inside the row.
 - **Project block** (Home): no box, no fill; a hairline and a sticky heading on Control Room Black. The heading:
@@ -382,9 +382,9 @@ Precise and quiet: compact, medium weight, colour only where it means something.
   the bottom edge.
 - **Project line:** All projects, then each project with open tickets, then a menu of the rest. A
   project's actions are on its block's heading, never here. Nothing appears on hover.
-- **Session sidebar** (terminal only): sessions by project, newest first, each row a link with its state
-  dot, name, machine and state word; a project is a 14px semibold heading, a hairline between projects.
-  The open session is a filled row with a neutral bar on its left edge.
+- **Sessions column** (Home and the terminal): active sessions by project, newest first, in session rows; a project
+  is a 14px semibold heading, a hairline between projects. Beside a terminal the open session is a filled row
+  with a neutral bar on its left edge.
 - **Command palette:** Cmd-K; live sessions with their state dots, then (once typed) tickets, then
   actions and pages. `?` lists every shortcut.
 

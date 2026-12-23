@@ -59,8 +59,6 @@ describe("surfaces that touch an edge pay for it", () => {
     ["src/components/home/Home.tsx", "var(--sab)"],
     ["src/components/home/Home.tsx", "var(--sar)"],
     ["src/components/home/Home.tsx", "var(--sal)"],
-    ["src/components/home/SessionList.tsx", "var(--sal)"],
-    ["src/components/home/SessionList.tsx", "var(--sab)"],
     ["src/components/terminal/TerminalPage.tsx", "pt-[var(--top-bar,var(--sat))]"],
     ["src/components/terminal/AccessoryBar.tsx", "var(--sab)"],
     ["src/components/settings/SettingsPage.tsx", "var(--sab)"],
@@ -101,7 +99,7 @@ describe("surfaces that touch an edge pay for it", () => {
 
   // The terminal's docked sidebar is a fixed column: it touches the left and bottom edges
   // itself, and the terminal starts after it (`--dock-width`).
-  const docked = code("src/components/sidebar/SessionSidebar.tsx").match(/<aside[^>]*className="([^"]*)"/)?.[1];
+  const docked = code("src/components/sidebar/SessionSidebar.tsx").match(/data-sidebar-docked[^>]*className="([^"]*)"/)?.[1];
   it.each(["var(--sal)", "var(--sab)"])("the docked sidebar spends %s", (token) => {
     expect(docked).toContain(`[${token}]`);
   });
@@ -120,7 +118,7 @@ describe("surfaces that touch an edge pay for it", () => {
 
   it("Home starts after its sessions column, which is docked from the desktop's width only", () => {
     expect(code("src/components/home/Home.tsx")).toContain("lg:pl-[calc(var(--dock-width)+");
-    expect(code("src/components/home/SessionList.tsx")).toContain("lg:top-[var(--top-bar)]");
+    expect(docked).toMatch(/lg:fixed lg:top-\[var\(--top-bar\)\]/);
     expect(read("src/index.css")).toMatch(/@media \(min-width: 1024px\) \{\s*:root:has\(\[data-sidebar-docked\]\)/);
   });
 

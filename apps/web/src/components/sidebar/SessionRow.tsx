@@ -15,19 +15,39 @@ const MESSAGE_CHARS = 80;
 const ALERT_CHARS = 120;
 
 /**
- * A live session on Home: one link to its terminal, saying what it is, what claude last told the
+ * The open session: a filled row and a bar on its left edge, in the foreground colour. The fill
+ * alone was barely apart from the others (RIC-611), and a hover gave any row the same look; the
+ * bar is neutral because a colour in the sidebar means a session's state.
+ */
+const CURRENT_ROW =
+  "bg-accent text-accent-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-foreground";
+
+interface Props {
+  session: BoardSession;
+  /** A ticket session's ticket title; "" for any other. */
+  title: string;
+  /** Its terminal is on screen. */
+  current: boolean;
+  /** From one terminal to another: however many one goes through, Back is still where one came from. */
+  replace: boolean;
+}
+
+/**
+ * A live session in the sidebar: one link to its terminal, saying what it is, what claude last told the
  * human (its end: the question) or what it is blocked on, and since when. The state (the dot alone
  * when it says enough) stays on the name's line; in the desktop's column a name wraps instead of being cut.
  */
-export function SessionRow({ session, title }: { session: BoardSession; title: string }) {
+export function SessionRow({ session, title, current, replace }: Props) {
   const message = rowMessage(session);
   const since = sinceLabel(session);
   const quiet = dotSaysState(session);
   const isTicket = session.kind === "ticket" && session.ticket !== null;
   return (
-    <li>
+    <li className={cn("relative rounded-md", current && CURRENT_ROW)}>
       <Link
         to={sessionHref(session.host ?? null, session.id)}
+        replace={replace}
+        aria-current={current ? "page" : undefined}
         data-card-focus=""
         className={cn(
           "grid min-w-0 grid-cols-[0.5rem_minmax(0,1fr)] gap-x-2.5 gap-y-1 rounded-md px-2 py-2 outline-none pointer-coarse:py-2.5 hover:bg-accent/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",

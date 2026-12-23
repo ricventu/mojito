@@ -597,13 +597,13 @@ app's state, left in place.
   everything by project. Split by status first and by project second (before 2026-12-23), one project's name
   stood in four places and its sessions in two more: the human found it confusing. The sessions and the
   projects load apart: one that fails says so in its own place, with Retry, and the other stays.
-  **Active sessions** (`SessionList`, `lib/homeSessions.ts`): every live one, this instance's and online peers'
+  **Active sessions** (`SessionSidebar`, the terminal's sidebar itself; `lib/homeSessions.ts`): every live one, this instance's and online peers'
   (`liveEverywhere`; a live tmux never disappears from the UI), ticket ones included, by project (alphabetical,
   General last), then machine (this one first), newest `createdAt` first, never reordered by state, never
-  touched by a filter. From 1024px a fixed 18rem column on the left, in the place and width of the terminal's
-  sidebar, so opening a session leaves the list where it was; it cannot be hidden and stays when empty, so
-  the page never shifts. Narrower, the first part of the page. The groups are the sidebar's (`SessionGroups`:
-  project and machine named once, never on every row). A row is one link to its
+  touched by a filter. From 1024px a fixed 18rem column on the left, there on the terminal's page
+  too, so opening a session leaves the list where it was; on Home it cannot be hidden and stays when empty, so
+  the page never shifts. Narrower, the first part of the page. Project and machine are named once
+  (`SessionGroups`), never on every row. A row is one link to its
   terminal (`data-card-focus`): name, the message's end (`rowMessage`: the alert when blocked, else
   `lastMessage`, muted while working; `closingTail` keeps the last whole sentences that fit, never
   parting a question from what follows its colon), the state's word and since when (an idle one the time
@@ -806,23 +806,20 @@ app's state, left in place.
   New ticket's Project list is this instance's and every online peer's (`freeLaunchProjects`, as New
   session's; RIC-643), with no host to pick: the task runs here either way. A session launched from a
   terminal **replaces** the history entry, as a sidebar pick does.
-- **Session sidebar** (`components/sidebar`, `hooks/useSidebar.ts`): **only on the terminal page**, from
-  1024px, a fixed 18rem column; Home has its own in the same place (`SessionList`), other pages none. Every live session by project
-  (`sessionGroups` of `liveEverywhere`: a project named once whichever machine runs it, General last), in it
-  by machine (beside the project's name when it is the only one, else a small heading over its sessions, a
-  line running on from it: bare, it read as a ticket's title), newest
-  first, only immutable keys, so rows never jump when a state changes: dot, name (a ticket: id, its title
-  under it) in full, never cut. Working and Your turn are the dot alone
-  (`dotSaysState`); Needs you, Starting and
-  Shell keep their word, on a line under it so that a state never re-wraps the name. It starts
-  under the top bar (`--top-bar`), which has New ticket and New session. Hide closes it and the header gains the icon that shows it again; the
-  choice is this browser's (`localStorage` `mojito-sidebar-pinned`, the old pin's key: `"0"` hidden,
-  anything else — absent included — shown), read in the `useState` initialiser so the first render is the
-  final layout and the pty is not resized twice. No overlay, no pin: narrower, Home is the list. Rows are
-  `<Link>`s (Cmd/middle-click, iOS long-press) that **replace** the entry: Back is where one came from.
-  Not drawn while the iOS keyboard is up. `data-sidebar-docked` sets `--dock-width` (`index.css`, must
-  equal its `w-72`), which the terminal starts after and modals centre beside, from 1024px only; Home does too, no other page knows it
-  (`safeArea.test.ts`). No Hide for a single session: it leaves when it ends.
+- **Session sidebar** (`components/sidebar`, `hooks/useSidebar.ts`): Home's active sessions and the column beside
+  a terminal are **one component** (`SessionSidebar`, its row `SessionRow`; two that looked alike but told
+  different things were unified on the human's request), so what a row says is described under Home. It reads
+  its own data and keeps its scroll from one page to the other. Beside a terminal it is there from 1024px only,
+  the open session a filled row with a bar on its left edge, and its links **replace** the history entry: Back is
+  where one came from. There alone it has Hide (a terminal may want the width; Home's overview stays), and the
+  header gains the icon that shows it again; the choice is this browser's (`localStorage`
+  `mojito-sidebar-pinned`, the old pin's key: `"0"` hidden, anything else — absent included — shown), read in
+  the `useState` initialiser so the first render is the final layout and the pty is not resized twice. No
+  overlay, no pin: narrower, Home is the list. Rows are `<Link>`s (Cmd/middle-click, iOS long-press). Not drawn
+  while the iOS keyboard is up. It starts under the top bar (`--top-bar`). `data-sidebar-docked` sets
+  `--dock-width` (`index.css`, must equal its `lg:w-72`), which the terminal and Home start after and modals
+  centre beside, from 1024px only; no other page knows it (`safeArea.test.ts`). No Hide for a single session: it
+  leaves when it ends.
 - **Resume** (`hooks/useResume.ts`, `canResume`: ended, not a shell, a `claudeSessionId`) is on the
   ended terminal, a project's ended rows on Home and the ticket sheet (beside a fresh Launch; this
   instance's only there). Remove (`useRemoveSession`, the 3 s Undo) is on Home's ended rows and the

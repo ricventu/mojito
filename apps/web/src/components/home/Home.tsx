@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { TicketSummary } from "@mojito/shared";
 import { useNewSession, useNewTicket, usePendingTicket } from "@/components/AppShell";
+import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { TicketSheet } from "@/components/sheets/TicketSheet";
 import { TopBar } from "@/components/TopBar";
 import { useBoardFilters } from "@/hooks/useBoardFilters";
@@ -17,7 +18,6 @@ import { cn } from "@/lib/utils";
 import { Banner, errorText } from "./notices";
 import { PHONE_ACTIONS_SPACE, PhoneActions } from "./PhoneActions";
 import { Projects } from "./Projects";
-import { SessionList } from "./SessionList";
 
 /** What stands beside the sessions column: centred in the space it leaves, no wider than one reads across. */
 const COLUMN = "mx-auto w-full max-w-[120rem]";
@@ -98,15 +98,7 @@ export function Home() {
             {tasksError && <Banner text={`Background tasks unavailable: ${errorText(tasksError, "error")}.`} onRetry={retry} />}
           </div>
         )}
-        <SessionList
-          sessions={running}
-          tickets={ticketList}
-          self={peers.data?.self ?? ""}
-          peers={peerList}
-          loading={sessions.data === undefined}
-          error={sessions.data === undefined ? sessions.error : null}
-          onRetry={retry}
-        />
+        <SessionSidebar />
         <div className={cn("max-lg:pt-4", COLUMN)}>
           <Projects
             projects={projectList}

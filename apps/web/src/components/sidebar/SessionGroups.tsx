@@ -11,7 +11,7 @@ interface Props {
 /**
  * Sessions by project, then by the machine that runs them, each named once: the machine on the
  * project's line when it is the only one, else over its sessions. Newest first in each, so no row
- * moves when a session changes state. The terminal's sidebar and Home's sessions column.
+ * moves when a session changes state.
  */
 export function SessionGroups({ groups, row }: Props) {
   return groups.map(({ project, machines }) => {

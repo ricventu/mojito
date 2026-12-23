@@ -1,62 +1,90 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { PanelLeftClose } from "lucide-react";
+import { LoadError } from "@/components/home/notices";
 import { Button } from "@/components/ui/button";
 import { usePeers } from "@/hooks/usePeers";
 import { useSessions } from "@/hooks/useSessions";
 import { useTickets } from "@/hooks/useTickets";
 import { looseKey } from "@/lib/board";
-import { liveEverywhere, sessionGroups, ticketTitle } from "@/lib/homeSessions";
+import { liveEverywhere, offlineLine, sessionGroups, ticketTitle } from "@/lib/homeSessions";
 import { isCurrent, type CurrentSession } from "@/lib/sidebar";
 import { SessionGroups } from "./SessionGroups";
-import { SidebarRow } from "./SidebarRow";
+import { SessionRow } from "./SessionRow";
 
 interface Props {
-  /** The session on screen, highlighted. */
-  current: CurrentSession;
-  onHide: () => void;
+  /** The session on screen, highlighted: the terminal's page only. */
+  current?: CurrentSession;
+  /** Given, the column can be hidden: beside a terminal, which may want the width. */
+  onHide?: () => void;
 }
 
+/** How far down the column was: each page mounts its own, and the list must not jump from one to the other. */
+let scrolled = 0;
+
 /**
- * The other live sessions beside the open one: a fixed column on the left under the top bar, only on
- * the terminal page (`TerminalPage`) and only where there is room. Home's own column (`SessionList`)
- * stands in the same place, so opening a session leaves the list where it was.
+ * Every active session, whatever its project: what each is doing and which one waits for the human.
+ * The same column on Home and beside a terminal, so opening a session leaves the list where it was.
+ * No filter touches it, and its order is by project, then machine, then creation time, never by
+ * state. On the desktop it is fixed down the left edge, and there even when empty, so the page never
+ * shifts; narrower it is the first part of Home, and a terminal has none.
  */
 export function SessionSidebar({ current, onHide }: Props) {
-  const sessions = useSessions().data;
+  const sessions = useSessions();
   const tickets = useTickets().data?.tickets ?? [];
   const answer = usePeers().data;
   const peers = useMemo(() => answer?.peers ?? [], [answer]);
-  const groups = useMemo(
-    () => sessionGroups(liveEverywhere(sessions ?? [], peers), answer?.self ?? "", peers),
-    [sessions, peers, answer],
-  );
+  const live = useMemo(() => liveEverywhere(sessions.data ?? [], peers), [sessions.data, peers]);
+  const offline = offlineLine(peers);
+  const loading = sessions.data === undefined;
+
+  const column = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (column.current) column.current.scrollTop = scrolled;
+  }, []);
 
   return (
-    // `data-sidebar-docked` sets `--dock-width` (index.css), which must stay equal to `w-72`.
-    <aside
+    // `data-sidebar-docked` sets `--dock-width` from `lg` (index.css), which must stay equal to `lg:w-72`.
+    <section
+      ref={column}
+      onScroll={(e) => void (scrolled = e.currentTarget.scrollTop)}
+      aria-labelledby="active-sessions"
       data-sidebar-docked
-      aria-label="Sessions"
-      className="fixed top-[var(--top-bar)] bottom-0 left-0 z-20 flex w-72 flex-col border-r bg-background pb-[var(--sab)] pl-[var(--sal)]"
+      className="flex flex-col gap-2 lg:fixed lg:top-[var(--top-bar)] lg:bottom-0 lg:left-0 lg:z-20 lg:w-72 lg:gap-0 lg:overflow-y-auto lg:border-r lg:bg-background lg:pb-[var(--sab)] lg:pl-[var(--sal)]"
     >
-      <div className="flex items-center gap-2 border-b py-2 pr-2 pl-4">
-        <h2 className="min-w-0 flex-1 truncate text-base font-semibold">Sessions</h2>
-        <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Hide sessions" onClick={onHide}>
-          <PanelLeftClose size={16} />
-        </Button>
+      <div className="flex items-center gap-2 lg:sticky lg:top-0 lg:z-[1] lg:min-h-12 lg:border-b lg:bg-background lg:pr-2 lg:pl-4">
+        <h2 id="active-sessions" className="min-w-0 flex-1 truncate text-base font-semibold">
+          Active sessions{" "}
+          {live.length > 0 && <span className="font-normal text-muted-foreground tabular-nums">{live.length}</span>}
+        </h2>
+        {onHide && (
+          <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Hide sessions" onClick={onHide}>
+            <PanelLeftClose size={16} />
+          </Button>
+        )}
       </div>
-      <nav aria-label="Live sessions" className="min-h-0 flex-1 divide-y overflow-y-auto px-2">
-        <SessionGroups
-          groups={groups}
-          row={(s) => (
-            <SidebarRow
-              key={looseKey(s)}
-              session={s}
-              title={ticketTitle(s, tickets, peers)}
-              current={isCurrent(current, s.host ?? null, s.id)}
-            />
-          )}
-        />
-      </nav>
-    </aside>
+      {loading && sessions.error ? (
+        <div className="lg:p-4">
+          <LoadError what="The sessions" error={sessions.error} onRetry={() => void sessions.refetch()} />
+        </div>
+      ) : loading || live.length === 0 ? (
+        <p className="text-sm text-muted-foreground lg:p-4">{loading ? "Loading…" : "No sessions running."}</p>
+      ) : (
+        <div className="divide-y px-2 max-lg:rounded-lg max-lg:border max-lg:bg-card">
+          <SessionGroups
+            groups={sessionGroups(live, answer?.self ?? "", peers)}
+            row={(s) => (
+              <SessionRow
+                key={looseKey(s)}
+                session={s}
+                title={ticketTitle(s, tickets, peers)}
+                current={isCurrent(current, s.host ?? null, s.id)}
+                replace={current !== undefined}
+              />
+            )}
+          />
+        </div>
+      )}
+      {offline && <p className="text-xs text-muted-foreground lg:mt-auto lg:border-t lg:px-4 lg:py-3">{offline}</p>}
+    </section>
   );
 }
