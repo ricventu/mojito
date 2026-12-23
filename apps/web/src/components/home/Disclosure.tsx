@@ -8,7 +8,7 @@ export function Disclosure({ open, onToggle, children }: { open: boolean; onTogg
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className="flex min-h-8 items-center gap-1 self-start rounded-sm text-sm text-muted-foreground tabular-nums outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:min-h-10"
+      className="flex min-h-8 items-center gap-1 self-start rounded-sm text-sm text-muted-foreground tabular-nums outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-focus pointer-coarse:min-h-10"
     >
       <ChevronRight size={16} className={cn("shrink-0 transition-transform motion-reduce:transition-none", open && "rotate-90")} />
       {children}

@@ -10,7 +10,7 @@
       "foreground": { "role": "neutral", "displayName": "Instrument White", "canonical": "oklch(0.985 0 0)" },
       "muted-foreground": { "role": "neutral", "displayName": "Readout Grey", "canonical": "oklch(0.708 0 0)" },
       "border": { "role": "neutral", "displayName": "Hairline", "canonical": "oklch(1 0 0 / 10%)" },
-      "primary": { "role": "primary", "displayName": "Muddled Lime", "canonical": "oklch(0.85 0.16 125)", "tonalRamp": ["oklch(0.22 0.05 135)", "oklch(0.32 0.08 135)", "oklch(0.42 0.12 135)", "oklch(0.52 0.15 135)", "oklch(0.62 0.16 132)", "oklch(0.78 0.14 125)", "oklch(0.85 0.16 125)", "oklch(0.95 0.035 135)"] },
+      "primary": { "role": "primary", "displayName": "Muddled Lime", "canonical": "oklch(0.85 0.16 125)", "tonalRamp": ["oklch(0.22 0.05 135)", "oklch(0.32 0.08 135)", "oklch(0.42 0.12 135)", "oklch(0.495 0.143 135)", "oklch(0.62 0.16 132)", "oklch(0.78 0.14 125)", "oklch(0.85 0.16 125)", "oklch(0.95 0.035 135)"] },
       "selection": { "role": "primary", "displayName": "Lime Wash", "canonical": "oklch(0.28 0.03 135)" },
       "attention": { "role": "secondary", "displayName": "Waiting Amber", "canonical": "oklch(0.769 0.188 70.08)", "tonalRamp": ["oklch(0.279 0.077 45.635)", "oklch(0.37 0.1 50)", "oklch(0.47 0.13 55)", "oklch(0.555 0.163 48.998)", "oklch(0.67 0.18 62)", "oklch(0.769 0.188 70.08)", "oklch(0.879 0.169 91.605)", "oklch(0.96 0.05 90)"] },
       "state-running": { "role": "tertiary", "displayName": "Running Emerald", "canonical": "oklch(0.765 0.177 163.223)" },

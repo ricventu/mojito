@@ -179,7 +179,7 @@ function Form({ command, settings, write, onClose, initial, onDuplicate }: FormP
                       type="button"
                       aria-label={`Offer on ${name} again`}
                       onClick={() => edit((d) => ({ excluded: toggleExcluded(d.excluded, name, false) }))}
-                      className="rounded-sm p-0.5 outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="rounded-sm p-0.5 outline-none hover:bg-foreground/10 focus-visible:ring-[3px] focus-visible:ring-focus"
                     >
                       <X size={12} />
                     </button>

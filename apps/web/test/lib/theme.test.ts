@@ -69,7 +69,7 @@ describe("applyTheme's followers", () => {
     applyTheme("light", root, meta);
     applyTheme("dark", root, meta);
     expect(set).toEqual([
-      ["content", "#ffffff"],
+      ["content", "#f7f7f7"],
       ["content", "#0a0a0a"],
     ]);
   });

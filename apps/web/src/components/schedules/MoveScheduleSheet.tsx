@@ -10,7 +10,7 @@ import { scheduleKeys } from "@/lib/queryKeys";
 import { moveTargets } from "@/lib/schedules";
 
 const OPTION_CLASS =
-  "flex w-full flex-col gap-1 rounded-md border p-3 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60";
+  "flex w-full flex-col gap-1 rounded-md border p-3 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-focus disabled:pointer-events-none disabled:opacity-60";
 
 interface Props {
   from: string | null;

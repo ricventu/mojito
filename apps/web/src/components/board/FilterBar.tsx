@@ -84,7 +84,7 @@ export function FilterBar({ filters, setFilters }: Props) {
                 type="button"
                 aria-label={`Remove the filter ${chip.label}`}
                 title={`Remove ${chip.label}`}
-                className="inline-flex h-7 max-w-40 items-center gap-1 rounded-full border px-2.5 text-xs font-medium outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="inline-flex h-7 max-w-40 items-center gap-1 rounded-full border px-2.5 text-xs font-medium outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-focus"
                 onClick={() => setFilters(chip.without)}
               >
                 <span className="truncate">{chip.label}</span>
@@ -96,7 +96,7 @@ export function FilterBar({ filters, setFilters }: Props) {
             <li>
               <button
                 type="button"
-                className="inline-flex h-7 items-center rounded-full px-2 text-xs text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="inline-flex h-7 items-center rounded-full px-2 text-xs text-muted-foreground outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-focus"
                 onClick={() => setOpen(true)}
               >
                 +{chips.length - CHIPS_SHOWN}

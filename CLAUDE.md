@@ -657,7 +657,7 @@ app's state, left in place.
 - Colour: a ticket's status is a filled pill (`StatusBadge`): violet In Review, blue In Progress (the
   `review`/`progress` tokens of `index.css`), neutral otherwise — emerald, sky, amber and red mean a
   session's state, always through the `index.css` tokens (`text-success`/`info`/`warning`/`danger`, the
-  `attention` fill), which keep 4.5:1 in both themes; never a raw palette class. The rest of the palette
+  `attention` fill), which keep 4.5:1 in both themes; never a raw palette class; `test/themeContrast.test.ts` holds the tokens to it. The rest of the palette
   (`index.css`, chosen 2026-12-02) is shadcn's neutral greys and **lime** as the one accent (`primary`,
   `ring`, `selection`): the primary action (New ticket, Launch, Save), focus, a selected row, a picked
   project, an active favourite, a switch — never a state. Mint-tinted greys were tried and read as too
@@ -1126,7 +1126,7 @@ app's state, left in place.
   one silently un-installs the app in Chromium.
 - Copy is English, like everything else (code, comments, server messages, agent
   prompts); the only Italian left is the create-ticket agent's output (tickets on Linear).
-  Only Tailwind utilities + shadcn components; icons are lucide with `size` (the priority bars are our own SVG: lucide's Low read as a dot). Three local changes to `components/ui` (a shadcn re-add must keep them): an icon-size `Button` uses its `aria-label` as its `title` (a tooltip for every icon button; a child `Link` under `asChild` carries its own), and `CardTitle` is a real heading, `h2` unless `level` says otherwise, and `sonner.tsx` sets `pointer-events-auto` on the Toaster (a modal sheet's `pointer-events: none` on the body made a toast's Undo untappable). On a touch screen
+  Only Tailwind utilities + shadcn components; icons are lucide with `size` (the priority bars are our own SVG: lucide's Low read as a dot). Four local changes to `components/ui` (a shadcn re-add must keep them): focus is `ring-focus`, not shadcn's `ring-ring/50` (too faint in light; a test refuses it), an icon-size `Button` uses its `aria-label` as its `title` (a tooltip for every icon button; a child `Link` under `asChild` carries its own), and `CardTitle` is a real heading, `h2` unless `level` says otherwise, and `sonner.tsx` sets `pointer-events-auto` on the Toaster (a modal sheet's `pointer-events: none` on the body made a toast's Undo untappable). On a touch screen
   (`pointer-coarse`) Button, Input and Select are 40px tall; phone header rows drop their gaps to fit
   375px. The terminal's ended panel is `dark`-scoped: its black is the terminal's in either theme.
 

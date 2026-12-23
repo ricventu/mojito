@@ -47,7 +47,7 @@ export function TicketCard({ ticket, session, selected, showStatus = true, onOpe
       className={cn(
         "flex flex-col rounded-lg border bg-card text-card-foreground",
         // The tap region's focus, drawn around the whole card: around itself it cut the id row in two.
-        "has-[[data-card-focus]:focus-visible]:ring-[3px] has-[[data-card-focus]:focus-visible]:ring-ring/50",
+        "has-[[data-card-focus]:focus-visible]:ring-[3px] has-[[data-card-focus]:focus-visible]:ring-focus",
         waiting && "border-attention/60",
         selected && "ring-2 ring-ring",
       )}

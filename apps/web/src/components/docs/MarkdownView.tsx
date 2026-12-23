@@ -64,7 +64,7 @@ export function MarkdownView({ content, host, project, ticket, branch = null, pa
     // Inline code loses the plugin's literal backticks for a tint; code inside `pre` keeps the block's look.
     <div
       className={cn(
-        "prose prose-sm max-w-none wrap-break-word dark:prose-invert prose-code:font-normal prose-code:before:content-none prose-code:after:content-none [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5",
+        "prose prose-neutral prose-sm max-w-none wrap-break-word dark:prose-invert prose-code:font-normal prose-code:before:content-none prose-code:after:content-none [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5",
         // In a panel, headings stay under the panel's own title.
         compact ? "prose-headings:mt-4 prose-headings:mb-1 prose-headings:text-sm prose-headings:font-semibold" : "sm:prose-base",
       )}

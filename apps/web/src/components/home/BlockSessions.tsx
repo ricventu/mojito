@@ -28,7 +28,7 @@ export function BlockSessions({ sessions, title, self }: Props) {
           <li key={looseKey(s)}>
             <Link
               to={sessionHref(s.host ?? null, s.id)}
-              className="flex min-w-0 items-start gap-2.5 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:py-2.5"
+              className="flex min-w-0 items-start gap-2.5 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-focus pointer-coarse:py-2.5"
             >
               <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", stateLook(s).dot)} />
               <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">

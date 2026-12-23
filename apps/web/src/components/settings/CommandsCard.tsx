@@ -60,7 +60,7 @@ function shippedName(id: string): string {
 }
 
 const ROW_CLASS =
-  "flex w-full min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-md py-2 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "flex w-full min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 rounded-md py-2 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-focus";
 // Below `sm` the chips take a line of their own under the name, indented past the icon.
 const CHIPS_CLASS = "basis-full pl-6 sm:basis-auto sm:pl-0";
 

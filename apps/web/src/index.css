@@ -25,37 +25,43 @@
    * trial read as too green): the primary action, focus, a selected row, an active favourite, a
    * switch. Lime is never a state: emerald, sky, amber and red stay a session's, violet and blue a
    * ticket's status. Light mode deepens the lime to read on white.
+   *
+   * Light is composed like dark, a grey page with lighter panels on it: all white, a card, a menu
+   * and the page were one surface told apart by hairlines. `theme.ts` names the page's grey too.
    */
-  --background: oklch(1 0 0);
+  color-scheme: light;
+  --background: oklch(0.975 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.52 0.15 135);
+  --primary: oklch(0.495 0.143 135);
   --primary-foreground: oklch(0.99 0.01 130);
-  --secondary: oklch(0.97 0 0);
+  --secondary: oklch(0.94 0 0);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  /* 0.52, not shadcn's 0.556: secondary text sits on `muted` bands too, where 0.556 is 4.35:1. */
-  --muted-foreground: oklch(0.52 0 0);
-  --accent: oklch(0.97 0 0);
+  --muted: oklch(0.94 0 0);
+  /* Darker than shadcn's 0.556: secondary text sits on `muted` bands too, and keeps 4.5:1 there. */
+  --muted-foreground: oklch(0.49 0 0);
+  --accent: oklch(0.94 0 0);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.62 0.16 132);
+  --destructive: oklch(0.52 0.215 27.4);
+  --border: oklch(0.89 0 0);
+  --input: oklch(0.84 0 0);
+  --ring: oklch(0.6 0.16 132);
+  /* The keyboard's focus ring. Solid here: at half strength no green reaches 3:1 on a light page. */
+  --focus: var(--ring);
   /* A selected row (the rail's filtered project): a lime wash, opaque, so what lies over it can match. */
-  --selection: oklch(0.95 0.035 135);
+  --selection: oklch(0.93 0.05 135);
 
   /*
    * A session's state (and a diff's lines): text tones that keep 4.5:1 on the card and on their own
    * 10-15% tint, in both themes. `attention` is the one fill: the waiting dot, border and pill.
    */
-  --success: oklch(0.508 0.118 165.612);
-  --info: oklch(0.5 0.134 242.749);
-  --warning: oklch(0.555 0.163 48.998);
-  --danger: oklch(0.505 0.213 27.518);
+  --success: oklch(0.48 0.112 165.612);
+  --info: oklch(0.48 0.128 242.749);
+  --warning: oklch(0.51 0.145 48.998);
+  --danger: oklch(0.49 0.2 27.518);
   --attention: oklch(0.769 0.188 70.08);
   --attention-foreground: oklch(0.279 0.077 45.635);
 
@@ -88,6 +94,8 @@
 }
 
 .dark {
+  /* The browser's own parts too: scrollbars, the time field's clock (black on black without it). */
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -106,6 +114,7 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.78 0.14 125);
+  --focus: color-mix(in oklab, var(--ring) 50%, transparent);
   --selection: oklch(0.28 0.03 135);
 
   --success: oklch(0.765 0.177 163.223);
@@ -154,6 +163,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-focus: var(--focus);
   --color-selection: var(--selection);
   --color-success: var(--success);
   --color-info: var(--info);
@@ -169,10 +179,23 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-focus;
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Marked text wears the accent, not the browser's blue (inputs mark theirs in full lime). */
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 35%, transparent);
+  }
+  /*
+   * What floats or is a panel stands a step above the page: there `bg-background` (a sheet's own
+   * ground, a sticky heading in it, an outline button on a card) is the panel's grey.
+   */
+  [data-slot="sheet-content"],
+  [data-slot="dialog-content"],
+  .bg-card {
+    --background: var(--card);
   }
 }
 

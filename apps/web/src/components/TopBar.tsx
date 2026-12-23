@@ -75,7 +75,7 @@ export function TopBar({ current, project = null, host = null, homeHref = "/", s
               to={page.id === "home" ? homeHref : page.href}
               aria-current={page.id === current ? "page" : undefined}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-10",
+                "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-focus pointer-coarse:h-10",
                 page.id === current ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
@@ -113,7 +113,7 @@ function Brand() {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         aria-label={`Mojito on ${answer.self}: other machines`}
-        className="-ml-1.5 flex h-8 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-base outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:h-10"
+        className="-ml-1.5 flex h-8 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-base outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-focus pointer-coarse:h-10"
       >
         <span className="shrink-0 font-semibold">Mojito</span>
         <span className="min-w-0 truncate text-sm text-muted-foreground">{answer.self}</span>

@@ -68,7 +68,7 @@ export function SettingsPage() {
                     {/* A button, not a hash link: jumping around the page must not stack history entries. */}
                     <button
                       type="button"
-                      className="w-full rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="w-full rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-focus"
                       onClick={() => document.getElementById(section.id)?.scrollIntoView({ block: "start" })}
                     >
                       {section.label}

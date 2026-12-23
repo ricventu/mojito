@@ -69,7 +69,7 @@ function TaskCard({ task, ticket, selected, onOpenTicket }: TaskCardProps) {
               <button
                 type="button"
                 onClick={() => onOpenTicket(ticket)}
-                className="cursor-pointer text-left text-sm outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+                className="cursor-pointer text-left text-sm outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-[3px] focus-visible:after:ring-focus"
               >
                 <span className="line-clamp-2 break-words">{task.input.note}</span>
               </button>
@@ -100,7 +100,7 @@ function TaskCard({ task, ticket, selected, onOpenTicket }: TaskCardProps) {
         </div>
         {task.log.length > 0 && (
           <>
-            <CollapsibleTrigger className="group flex w-full items-center gap-1 border-t px-3 py-1 text-xs text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+            <CollapsibleTrigger className="group flex w-full items-center gap-1 border-t px-3 py-1 text-xs text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-focus">
               <ChevronRight size={12} className="transition-transform group-data-[state=open]:rotate-90" />
               Log ({task.log.length})
             </CollapsibleTrigger>
@@ -153,7 +153,7 @@ function CreatedRow({
               data-ticket-card=""
               title={task.input.note}
               onClick={() => onOpenTicket(ticket)}
-              className="-my-1 rounded-sm py-1 font-mono text-xs underline-offset-2 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              className="-my-1 rounded-sm py-1 font-mono text-xs underline-offset-2 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-focus"
             >
               {result.identifier}
             </button>

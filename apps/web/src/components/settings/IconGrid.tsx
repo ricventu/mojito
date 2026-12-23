@@ -22,7 +22,7 @@ export function IconGrid({ value, onChange, labelledBy }: Props) {
           title={icon}
           onClick={() => onChange(icon)}
           className={cn(
-            "flex aspect-square items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            "flex aspect-square items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-focus",
             icon === value && "bg-accent text-foreground ring-2 ring-primary",
           )}
         >

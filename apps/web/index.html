@@ -11,6 +11,12 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Before the first paint: the app's script (`initTheme`) runs after it, and a light preference flashed dark. -->
+    <script>
+      try {
+        if (localStorage.getItem("mojito-theme") === "light") document.documentElement.classList.remove("dark");
+      } catch {}
+    </script>
     <title>Mojito</title>
   </head>
   <body>

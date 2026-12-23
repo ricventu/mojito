@@ -18,7 +18,7 @@ export function StackRow({ host, stack, all }: Props) {
     <Collapsible asChild>
       <li className="border-b last:border-b-0">
         <div className="flex items-center gap-1 py-1.5 pr-1">
-          <CollapsibleTrigger className="group flex min-w-0 flex-1 items-center gap-2 rounded-md py-1.5 pl-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
+          <CollapsibleTrigger className="group flex min-w-0 flex-1 items-center gap-2 rounded-md py-1.5 pl-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-focus">
             <ChevronRight size={16} className="shrink-0 text-muted-foreground transition-transform group-data-[state=open]:rotate-90" />
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-sm font-semibold">{stack.name}</span>

@@ -60,7 +60,7 @@ export function BlockHeading({ block, alone, foldable, folded, onToggleFold, onP
                     aria-pressed={alone}
                     title={alone ? "Show every project" : `Show only ${name}`}
                     onClick={onPick}
-                    className="max-w-full rounded-sm text-left break-words underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 pointer-coarse:min-h-10"
+                    className="max-w-full rounded-sm text-left break-words underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-focus pointer-coarse:min-h-10"
                   >
                     {name}
                   </button>

@@ -27,19 +27,21 @@ colors:
   terminal-text: "#c9d1d9"
   terminal-cursor: "#5ce08a"
   # Light theme (opt-in)
-  background-light: "oklch(1 0 0)"
+  background-light: "oklch(0.975 0 0)"
+  surface-light: "oklch(1 0 0)"
   foreground-light: "oklch(0.145 0 0)"
-  surface-raised-light: "oklch(0.97 0 0)"
-  muted-foreground-light: "oklch(0.52 0 0)"
-  border-light: "oklch(0.922 0 0)"
-  primary-light: "oklch(0.52 0.15 135)"
+  surface-raised-light: "oklch(0.94 0 0)"
+  muted-foreground-light: "oklch(0.49 0 0)"
+  border-light: "oklch(0.89 0 0)"
+  input-light: "oklch(0.84 0 0)"
+  primary-light: "oklch(0.495 0.143 135)"
   primary-foreground-light: "oklch(0.99 0.01 130)"
-  ring-light: "oklch(0.62 0.16 132)"
-  selection-light: "oklch(0.95 0.035 135)"
-  state-running-light: "oklch(0.508 0.118 165.612)"
-  state-starting-light: "oklch(0.5 0.134 242.749)"
-  state-warning-light: "oklch(0.555 0.163 48.998)"
-  state-danger-light: "oklch(0.505 0.213 27.518)"
+  ring-light: "oklch(0.6 0.16 132)"
+  selection-light: "oklch(0.93 0.05 135)"
+  state-running-light: "oklch(0.48 0.112 165.612)"
+  state-starting-light: "oklch(0.48 0.128 242.749)"
+  state-warning-light: "oklch(0.51 0.145 48.998)"
+  state-danger-light: "oklch(0.49 0.2 27.518)"
   status-in-review-light: "oklch(0.491 0.27 292.581)"
   status-in-progress-light: "oklch(0.488 0.243 264.376)"
 typography:
@@ -217,12 +219,13 @@ A neutral grey room with one lime accent and a strict, small vocabulary of signa
   pill.
 
 ### Neutral
-- **Control Room Black** (`background`): the page.
-- **Panel Grey** (`surface`): cards, popovers, sheets, the docked sidebar's ground.
+- **Control Room Black** (`background`; light: a pale grey, `background-light`): the page. In both themes
+  what stands on it is lighter than it.
+- **Panel Grey** (`surface`; light: white): cards, popovers, sheets and dialogs. The docked sidebar is the page's ground.
 - **Raised Grey** (`surface-raised`; light `surface-raised-light`): secondary buttons, neutral
   status pills, host bands, hover fills, muted bands.
 - **Instrument White** (`foreground`): primary text.
-- **Readout Grey** (`muted-foreground`; light 0.52 lightness, darker than shadcn's 0.556 so it keeps
+- **Readout Grey** (`muted-foreground`; light 0.49 lightness, darker than shadcn's 0.556 so it keeps
   4.5:1 on muted bands): ids, timestamps, hosts, secondary text.
 - **Hairline** (`border`, 10% white; `input` 15% white): every separation.
 - **Terminal Black / Text / Cursor** (`terminal-black`, `terminal-text`, `terminal-cursor`): xterm's
@@ -334,7 +337,8 @@ Precise and quiet: compact, medium weight, colour only where it means something.
 - **Waiting:** the top bar's "N waiting" pill, Waiting Amber fill — the only filled signal button.
 - **Destructive:** red, rare, and behind two taps (the second at least 300ms after the first, within
   a few seconds) wherever an action cannot be undone.
-- **Focus:** a 3px ring in the lime `ring` at 50%. Disabled: 50% opacity.
+- **Focus:** a 3px ring in the `focus` token: the lime `ring` at 50% in dark, solid in light, where half
+  strength was 1.8:1. Never `ring-ring/50`. Disabled: 50% opacity.
 - **Icon buttons** take their `aria-label` as their tooltip. Sizes run xs (24px), sm (32px), default
   (36px), lg (40px).
 
@@ -371,7 +375,7 @@ Precise and quiet: compact, medium weight, colour only where it means something.
 ### Inputs / Fields
 - **Style:** hairline border, transparent (15% white wash in dark), 8px radius, 36px (40px on
   touch).
-- **Focus:** border turns to the lime ring plus a 3px 50% ring. Invalid: destructive border and ring.
+- **Focus:** border turns to the lime ring plus the 3px `focus` ring. Invalid: destructive border and ring.
 - **Search:** compact on a wide screen and widening while focused; an icon on the phone that opens the
   field in place of the chips.
 

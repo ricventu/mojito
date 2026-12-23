@@ -15,7 +15,7 @@ interface Props {
 }
 
 const OPTION_CLASS =
-  "flex w-full flex-col gap-1 rounded-md border p-3 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-pressed:border-primary aria-pressed:bg-accent";
+  "flex w-full flex-col gap-1 rounded-md border p-3 text-left outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-focus aria-pressed:border-primary aria-pressed:bg-accent";
 
 /** Pick the version every online node should hold, or none of them: mounted per opening. */
 export function SyncCommandSheet({ row, hosts, sync, onClose }: Props) {

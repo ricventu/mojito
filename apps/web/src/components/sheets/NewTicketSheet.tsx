@@ -181,7 +181,7 @@ export function NewTicketSheet({ project: preselected, onClose }: Props) {
                       type="button"
                       aria-label={`Remove ${f.name}`}
                       onClick={() => setFiles(files.filter((_, j) => j !== i))}
-                      className="absolute top-0.5 right-0.5 rounded-full bg-background/90 p-0.5 shadow outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                      className="absolute top-0.5 right-0.5 rounded-full bg-background/90 p-0.5 shadow outline-none focus-visible:ring-[3px] focus-visible:ring-focus"
                     >
                       <X size={12} />
                     </button>
@@ -211,7 +211,7 @@ function StatusToggle({ value, onChange }: { value: InitialStatus; onChange: (st
           aria-pressed={value === s}
           onClick={() => onChange(s)}
           className={cn(
-            "rounded-[5px] px-3 text-sm outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            "rounded-[5px] px-3 text-sm outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-focus",
             value === s ? "bg-secondary font-medium text-secondary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
         >
