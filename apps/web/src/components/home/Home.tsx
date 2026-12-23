@@ -14,13 +14,17 @@ import { useTickets } from "@/hooks/useTickets";
 import { linearBanner, looseKey, refreshBanner } from "@/lib/board";
 import { endedLoose, liveEverywhere } from "@/lib/homeSessions";
 import { cn } from "@/lib/utils";
-import { Banner, errorText, LoadError } from "./notices";
+import { EndedSessions } from "./EndedSessions";
+import { Banner, errorText } from "./notices";
 import { PHONE_ACTIONS_SPACE, PhoneActions } from "./PhoneActions";
 import { SessionList } from "./SessionList";
 import { Tickets } from "./Tickets";
 
+/** What stands beside the sessions column: centred in the space it leaves, no wider than one reads across. */
+const COLUMN = "mx-auto w-full max-w-[120rem]";
+
 /**
- * The home page: every live session first, then the active tickets. The two load and fail apart: a
+ * The home page: every live session (a fixed column on the desktop), then the active tickets. The two load and fail apart: a
  * Linear that does not answer must not hide an agent waiting for a reply.
  */
 export function Home() {
@@ -85,19 +89,26 @@ export function Home() {
   return (
     <div className={cn("min-h-dvh overflow-x-clip pb-[var(--sab)]", PHONE_ACTIONS_SPACE)}>
       <TopBar current="home" project={only} />
-      <main className="@container mx-auto flex max-w-[120rem] flex-col gap-4 px-4 pt-4 pr-[max(1rem,var(--sar))] pb-6 pl-[max(1rem,var(--sal))] lg:pr-[max(1.5rem,var(--sar))] lg:pl-[max(1.5rem,var(--sal))]">
+      {/* No `@container` here: it could become what the fixed sessions column is placed in. */}
+      <main className="flex flex-col gap-4 pt-4 pr-[max(1rem,var(--sar))] pb-6 pl-[max(1rem,var(--sal))] lg:pr-[max(1.5rem,var(--sar))] lg:pl-[calc(var(--dock-width)+max(1.5rem,var(--sal)))]">
         <h1 className="sr-only">Home</h1>
-        {banner && <Banner text={banner} />}
-        {stale?.error && <Banner text={refreshBanner(errorText(stale.error, "error"), stale.dataUpdatedAt)} onRetry={retry} />}
-        {tasksError && <Banner text={`Background tasks unavailable: ${errorText(tasksError, "error")}.`} onRetry={retry} />}
-        {sessions.data ? (
-          <SessionList sessions={running} ended={ended} tickets={ticketList} self={peers.data?.self ?? ""} peers={peerList} />
-        ) : sessions.error ? (
-          <LoadError what="The sessions" error={sessions.error} onRetry={retry} />
-        ) : (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+        {(banner || stale?.error || tasksError) && (
+          <div className={cn("flex flex-col gap-4", COLUMN)}>
+            {banner && <Banner text={banner} />}
+            {stale?.error && <Banner text={refreshBanner(errorText(stale.error, "error"), stale.dataUpdatedAt)} onRetry={retry} />}
+            {tasksError && <Banner text={`Background tasks unavailable: ${errorText(tasksError, "error")}.`} onRetry={retry} />}
+          </div>
         )}
-        <div className="pt-4">
+        <SessionList
+          sessions={running}
+          tickets={ticketList}
+          self={peers.data?.self ?? ""}
+          peers={peerList}
+          loading={sessions.data === undefined}
+          error={sessions.data === undefined ? sessions.error : null}
+          onRetry={retry}
+        />
+        <div className={cn("@container flex flex-col gap-4 max-lg:pt-4", COLUMN)}>
           <Tickets
             projects={projectList}
             tickets={ticketList}
@@ -114,6 +125,7 @@ export function Home() {
             onOpenTicket={setSelectedTicket}
             onDoneTicket={onDoneTicket}
           />
+          <EndedSessions ended={ended} self={peers.data?.self ?? ""} peers={peerList} />
         </div>
       </main>
       <PhoneActions onNewTicket={() => onNewTicket(only)} onNewSession={() => onNewSession(only)} />

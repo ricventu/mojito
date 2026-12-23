@@ -59,6 +59,8 @@ describe("surfaces that touch an edge pay for it", () => {
     ["src/components/home/Home.tsx", "var(--sab)"],
     ["src/components/home/Home.tsx", "var(--sar)"],
     ["src/components/home/Home.tsx", "var(--sal)"],
+    ["src/components/home/SessionList.tsx", "var(--sal)"],
+    ["src/components/home/SessionList.tsx", "var(--sab)"],
     ["src/components/terminal/TerminalPage.tsx", "pt-[var(--top-bar,var(--sat))]"],
     ["src/components/terminal/AccessoryBar.tsx", "var(--sab)"],
     ["src/components/settings/SettingsPage.tsx", "var(--sab)"],
@@ -109,11 +111,17 @@ describe("surfaces that touch an edge pay for it", () => {
     expect(docked).not.toContain("--sat");
   });
 
-  it("the terminal starts after the docked sidebar, and no other page knows it", () => {
+  it("the terminal starts after the docked sidebar, and only Home knows it too", () => {
     expect(code("src/components/terminal/TerminalPage.tsx")).toContain("[var(--dock-width)]");
-    for (const page of ["home/Home", "git/GitGraphPage", "docs/DocsPage", "settings/SettingsPage", "docker/DockerPage", "schedules/SchedulesPage"]) {
+    for (const page of ["git/GitGraphPage", "docs/DocsPage", "settings/SettingsPage", "docker/DockerPage", "schedules/SchedulesPage"]) {
       expect(code(`src/components/${page}.tsx`), page).not.toContain("--dock-width");
     }
+  });
+
+  it("Home starts after its sessions column, which is docked from the desktop's width only", () => {
+    expect(code("src/components/home/Home.tsx")).toContain("lg:pl-[calc(var(--dock-width)+");
+    expect(code("src/components/home/SessionList.tsx")).toContain("lg:top-[var(--top-bar)]");
+    expect(read("src/index.css")).toMatch(/@media \(min-width: 1024px\) \{\s*:root:has\(\[data-sidebar-docked\]\)/);
   });
 
   // The "terminated" panel mounts no accessory bar, so on a touch screen nothing else

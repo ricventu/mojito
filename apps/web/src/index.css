@@ -14,7 +14,7 @@
   --sar: env(safe-area-inset-right, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
-  /* What the terminal's docked sidebar takes of the left edge: modals centre on the rest. */
+  /* What a docked column of sessions (the terminal's sidebar, Home's) takes of the left edge: modals centre on the rest. */
   --dock-width: 0px;
   /* The git page's commit panel from `xl`: half the window, at most 48rem. */
   --commit-panel: min(48rem, 50vw);
@@ -80,8 +80,11 @@
   --graph-7: oklch(0.6 0.15 115);
 }
 
-:root:has([data-sidebar-docked]) {
-  --dock-width: 18rem;
+/* Home's sessions column is in the page at every width, docked from the desktop's only. */
+@media (min-width: 1024px) {
+  :root:has([data-sidebar-docked]) {
+    --dock-width: 18rem;
+  }
 }
 
 .dark {
