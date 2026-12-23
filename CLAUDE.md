@@ -9,7 +9,7 @@ design: `docs/superpowers/specs/2026-10-28-mojito-rewrite-core-design.md`.
 tag: a reference for *what* a feature did and which problems it ran into (its `CLAUDE.md`,
 `git show v1:CLAUDE.md`, records many) — never for *how*. A feature that still exists only
 there is redesigned for this stack and made better: simpler, fewer controls, a better
-interaction where one exists, phone-first. Read v1 for the requirements and the pitfalls,
+interaction where one exists, desktop first, phone complete. Read v1 for the requirements and the pitfalls,
 then design and propose before coding. Dropped on purpose: the `mojito` CLI (RIC-507),
 the in-app "Pull & deploy" and the service worker (RIC-508) — `make deploy` updates Mojito.
 
@@ -593,35 +593,46 @@ app's state, left in place.
 - Pure logic lives in `src/lib` and is unit-tested in node (no jsdom); components are glue.
 - `lib/eventStream.ts` + `hooks/useEvents.ts`: refetch everything on each ws connect and on
   `visibilitychange`; events patch the query cache.
-- **Home** (`/`, `components/home`; spec `2026-12-15-sessions-first-home-design.md`) answers "what is
-  each session doing, and which one waits for me?" first, then "what is there to work on?". Two parts,
-  loaded apart: one that fails says so in its own place, with Retry, and the other stays.
-  **Sessions** (`lib/homeSessions.ts`, `SessionList`, `SessionRow`): every live one, this instance's and
-  online peers' (`liveEverywhere`; a live tmux never disappears from the UI), ticket ones included, a project's
-  together (alphabetical, General last, as in the sidebar; by creation time alone they were scattered, by
-  the human's report), in it each machine's (this one first), newest `createdAt` first inside, never reordered by state and never touched by filters. A row is one link to its
+- **Home** (`/`, `components/home`; spec `2026-12-23-home-by-project-design.md`) is every active session, then
+  everything by project. Split by status first and by project second (before 2026-12-23), one project's name
+  stood in four places and its sessions in two more: the human found it confusing. The sessions and the
+  projects load apart: one that fails says so in its own place, with Retry, and the other stays.
+  **Active sessions** (`SessionList`, `lib/homeSessions.ts`): every live one, this instance's and online peers'
+  (`liveEverywhere`; a live tmux never disappears from the UI), ticket ones included, by project (alphabetical,
+  General last), then machine (this one first), newest `createdAt` first, never reordered by state, never
+  touched by a filter. From 1024px a fixed 18rem column on the left, in the place and width of the terminal's
+  sidebar, so opening a session leaves the list where it was; it cannot be hidden and stays when empty, so
+  the page never shifts. Narrower, the first part of the page. The groups are the sidebar's (`SessionGroups`:
+  project and machine named once, never on every row). A row is one link to its
   terminal (`data-card-focus`): name, the message's end (`rowMessage`: the alert when blocked, else
   `lastMessage`, muted while working; `closingTail` keeps the last whole sentences that fit, never
-  parting a question from what follows its colon), the state's word and since when (an idle one the time alone: its state is the dot). Project and machine are named once per group (`sessionGroups`; the
-  machine only with peers, by name, this one's too — `self`, never "this machine"): a heading over the rows,
-  from `@4xl` a column beside them; on every row, behind an icon, they were noise (the human's report). An
-  offline peer is one line. The ended ones
-  (`endedLoose`: this instance's, without those whose ticket has a card here, and every online peer's, all of
-  them, since the ticket sheet cannot resume those) sit closed under "N ended
-  sessions" — expanded, 45 of them buried the tickets — and open into a group per project and, in it, per
-  machine, the `TODO_CAP` latest of each then "Show N more" (as one list by date nothing could be found, by the human's report),
-  with Resume, Remove (`hooks/useRemoveSession.ts`:
-  off at once, a 3 s Undo toast, then the session's node forgets it) and "Remove all" (two taps, the second says how many
-  and on how many machines, `removeAllLabel`: every one, the peers' too, folded or not).
-  **Tickets** (`Tickets`): the heading with `FilterBar`, the created-tickets strip, the **project line**,
-  then the tickets by status and, in each, by project (`TicketGroup`; a semibold name and the space above
-  it, no band; no name with one project picked). From `@5xl` a column per status, Todo → In Progress →
-  In Review (`deskColumns`: an empty column half width, "Other" only for a custom status, a status filter
-  keeps only its columns); narrower the same statuses one under the other, In Review first (`listColumns`)
-  — both are rendered and CSS picks one, nothing measured, no jump. Every status has its heading at either
-  width: as groups alone, a phone read one project's name three times over. A Todo or In Review group
-  (`CAPPED_COLUMNS`) shows `TODO_CAP` cards and "Show N more" unless `capsTodo` says a filter narrows. The
-  Backlog waits closed at the foot. A ticket with a live session is both a row and a card: accepted.
+  parting a question from what follows its colon), the state's word and since when (an idle one the time
+  alone: its state is the dot). An offline peer is one line at the foot. `main` must stay without
+  `@container`: it can become the containing block of the fixed column.
+  **Projects** (`Projects`, `ProjectBlock`; `lib/homeBlocks.ts`): the heading with `FilterBar`, the
+  created-tickets strip, the project line, then a block per mapped project, by name; a project only a session
+  knows (a peer's, one no longer mapped) has one too, without actions, and General is last, when it has a
+  session. A block's heading stays under the top bar while the block scrolls: whose tickets these are is always
+  on screen. In it: its active sessions, a compact line each (the same as the column's, on purpose, as a
+  ticket's is also on its card; no `data-card-focus`, so `j`/`k` do not stop twice), its ended ones, Todo → In
+  Progress → In Review (`statusColumns`: an empty column keeps its place, so they line up down the page;
+  "Other" only for a custom status), its backlog, closed at the foot. By the block's own width
+  (`@container/block`): from 60rem the sessions are a first column, from 48rem they stand over the columns,
+  narrower the statuses are one under the other, In Review first (`columnsAsList`) — both are rendered and CSS
+  picks one, nothing measured, no jump. A project with no active ticket is one line that opens its ended
+  sessions and backlog. Todo and In Review (`CAPPED_COLUMNS`) show `TODO_CAP` cards and "Show N more" unless
+  `capsTodo` says a filter narrows or the project is alone.
+  **Folds** (`lib/homeFolds.ts`, `hooks/useFolds.ts`): only the human folds a block; kept in this browser
+  (`localStorage` `mojito-home-folded`). A folded heading still counts its tickets and sessions, with an amber
+  dot when one waits. A filter on tickets, or a project alone, holds every block open without touching the
+  kept choice (a match must not hide in a fold); a fold made meanwhile lasts until the search changes.
+  **Ended sessions** (`endedLoose`: this instance's, without those whose ticket has a card here, and every
+  online peer's, all of them, since the ticket sheet cannot resume those) are closed under "N ended" in their
+  project's block (`EndedList`): by machine, the `TODO_CAP` latest of each then "Show N more", with Resume,
+  Remove (`hooks/useRemoveSession.ts`: off at once, a 3 s Undo toast, then the session's node forgets it) and
+  "Remove all" — this project's only, two taps, the second says how many and on how many machines
+  (`removeAllLabel`: the peers' too, shown or not). With the tickets failed the blocks still show their
+  sessions, and every ended one: nothing tells which have a card.
   Tickets are read from Linear page by page (`listOpenIssues` follows `pageInfo`, at most 20 pages of
   100): cut at the first 100 the board once dropped tickets silently. Tasks (`TaskStrip`) wear neutral
   pills (a spinner, a check; red only for Failed: emerald and sky are a session's); the created ones fold
@@ -651,31 +662,30 @@ app's state, left in place.
   space above a name is enough. A label stays an outline pill with a dot in its Linear colour (RIC-608:
   `TicketSummary.labelColors`, optional for older peers, `#rrggbb` only — checked on the server and again
   by `lib/labels.ts`, it reaches a style). Priority (RIC-610, `lib/priority.ts`, `PRIORITIES` in shared,
-  `PriorityIcon`): within each group, and in Backlog, tickets go Urgent → High → Medium → Low → No
+  `PriorityIcon`): within each status of a project, and in its backlog, tickets go Urgent → High → Medium → Low → No
   priority, then by number — always, no sort switch. The card shows a neutral mark before the id (none for
   No priority); the ticket sheet's priority pill beside the status sets it on Linear (optimistic, rolled
   back on refusal).
-- **The project line** (`ProjectLine`, `lib/projectLine.ts`) is how one moves between projects: All
+- **The project line** (`ProjectLine`, `lib/projectLine.ts`) is one way to move between projects: All
   projects, each project with active tickets and its count (before filters, so it never changes as one
   picks), then "N with nothing open", a menu of the rest ending in Add project. A name shows only that
-  project (`pickProject`), again on it or All projects clears; it writes the same url filter as the sheet,
-  where several can be picked (all lit); a picked one is always on the line, mapped or not — hidden, it
-  could not be cleared. With exactly one picked, New ticket and New session start on it.
-- **A project's actions** (`ProjectActions`, spec `2026-12-15-project-heading-actions-design.md`) stand on
-  every project heading over tickets, the Backlog's too (shown only for a picked project, they were out of
-  reach from All projects), as icons named by their tooltip, the human's choice for this row: New ticket and
-  New session (both starting on the project), Git graph, Pull, Clean, then More — by name: Push, Docs, the
-  other commands, Manage commands. A heading under `@lg` of its own width has them all, by name, in one
-  "…" menu (`HeadingActions`). With one project picked there are no headings and they stand on the
-  project line. The same buttons are on the page several times, so what runs is read from the mutation cache
+  project (`pickProject`), as the name on a block's heading does; again on it or All projects clears; it
+  writes the same url filter as the sheet, where several can be picked (all lit); a picked one is always on
+  the line, mapped or not — hidden, it could not be cleared. With exactly one picked, New ticket and New
+  session start on it.
+- **A project's actions** (`HeadingActions`, spec `2026-12-15-project-heading-actions-design.md`) stand on
+  its block's heading, wherever it is shown, as icons named by their tooltip, the human's choice for this row:
+  New ticket and New session (both starting on the project), Git graph, Pull, Clean, then More — by name: Push,
+  Docs, the other commands, Manage commands. A heading under `@lg` of its own width has them all, by name, in
+  one "…" menu. General has New session alone. Both forms are on the page, so what runs is read from the mutation cache
   (`gitSyncKey`): a Pull disables every copy; a Push spins on More, its item being gone with the menu.
   Pull / Push (`useGitSync`, `lib/gitSync.ts`) — a toast, or on a conflict the git session's terminal.
   Clean (`hooks/useProjectCommands.ts`, `splitCommands`) says beside its icon how many linked
   worktrees there are (`worktreeLabel`; nothing at 0), `worktreeKey(project)` under `qk.worktrees` (re-read
   on reconnect) with a 30 s `refetchInterval` — worktrees come and go with sessions, which emit nothing
   about them. A command opens its
-  **run sheet** (RIC-622, `sheets/RunCommandSheet.tsx`, held by `Tickets`: a poll moving a
-  group's last ticket must not close it):
+  **run sheet** (RIC-622, `sheets/RunCommandSheet.tsx`, held by `Projects`: a poll moving a
+  project's last ticket must not close it):
   its prompt (read-only, clamped), Run on (`freeLaunchHosts` for the project, with peers: every
   host listed, one that cannot run it disabled with why), Model / Effort, "Work in a worktree" —
   all starting from the command, for this run only, never saved. Run is `hooks/useRunCommand.ts`
@@ -699,7 +709,7 @@ app's state, left in place.
   (clears the pick), Local, On origin; a pick **pushes** `?branch=` and drops the rest, so any branch,
   ticket or not, has its chain and Changes. A pick the answer does not carry (gone, or an older peer
   that ignored `branch=` and answered its checkout) is no highlight at all, "No branch <name>"; an
-  older peer sends no `branches`, so it shows no menu. Entry points: the picked project's actions,
+  older peer sends no `branches`, so it shows no menu. Entry points: a project's actions,
   ticket sheet (ticket highlighted), terminal header (`sessionGitHref`: the ticket's branch, else
   `?branch=` the session's worktree's; absent for General).
   `gitKeys` lives **outside `qk`** on purpose: `useEvents` invalidates every `qk` value on each
@@ -731,7 +741,7 @@ app's state, left in place.
   (local `main` against `origin/main`) — a branch 0 ahead of its base there is only behind; no base → no chain, nothing dimmed.
 - **Docs page** (RIC-506, `/docs/:project?ticket|branch&path`, `components/docs`, `lib/docs`,
   `hooks/useDocs.ts`): `lib/docs/url.ts` is the codec (`docsHref` drops a leading `./`); opening a
-  document pushes, so Back steps document → list → origin. Entry points: the picked project's actions,
+  document pushes, so Back steps document → list → origin. Entry points: a project's actions,
   ticket sheet (beside Git), terminal header (absent for General), and `.md` paths in the terminal — these two by
   `sessionDocsHref`: the ticket, else the session's worktree's `?branch=`, named under the list's title.
   With a ticket the list shows its group first, then "All documents". `docKeys` lives outside `qk`
@@ -757,20 +767,22 @@ app's state, left in place.
   project line, sidebar, sheet) is `byProjectName`, `localeCompare(b, "en")`. The search field keeps a
   local draft: react-router 8 applies
   navigations asynchronously in a transition, so a url-controlled input loses caret and
-  keystrokes. Search is the least used control, so it never takes a row (`FilterBar`, in the Tickets heading's
+  keystrokes. Search is the least used control, so it never takes a row (`FilterBar`, in the Projects heading's
   row): from `@5xl` of that row's own width (`@container/toolbar`) it is one line — favourite chips, a
   compact search that widens while focused, Filter; below it search is an icon that opens the field in
   place of the chips (focused within the tap, `flushSync`, for iOS's keyboard; kept open while it holds a
   search). `/` focuses it unless something editable, a dialog or a menu has the keyboard; Escape leaves it.
   On the one-line row the active filters show as chips before the search (`filterChips`: one per value, ×
   removes that one; four, then "+N" opening the sheet; none while a favourite is lit, which already names
-  them; never the search text). Filters act on tickets only, never on sessions. `filterBoard` runs after
+  them; never the search text). A filter on tickets
+  (`narrowsTickets`: any but a project pick) drops the blocks with no match, the session-only ones too; a block
+  that stays keeps all its sessions, and the active sessions column never changes. `filterBoard` runs after
   `groupBoard`; a status filter drops statuses outside `FILTER_STATUSES` (workflow order, Backlog →
   In Review, the sheet's and the url's; a favourite saved in another order still matches, being
   re-canonicalised); Backlog opens (`backlogOpen`) when selected or a priority, label, `q` or `live` is set, so a
   filter never hides a match in a closed group. `lib/boardReturn.ts` keeps the last board search in
   `sessionStorage` (per tab) for the terminal's Home link, best effort.
-- **Favourites** (`lib/favorites.ts`, `hooks/useFavorites.ts`): chips in the Tickets heading
+- **Favourites** (`lib/favorites.ts`, `hooks/useFavorites.ts`): chips in the Projects heading
   (tap the active one = clear), saved from the filter sheet (a same-name save replaces in
   place), managed in the Settings `FavoritesCard`. RIC-579: the name field comes filled with
   `favoriteName` (the filters in canonical order, `·`-joined, > 2 projects counted, ≤ 60;
@@ -793,7 +805,7 @@ app's state, left in place.
   session's; RIC-643), with no host to pick: the task runs here either way. A session launched from a
   terminal **replaces** the history entry, as a sidebar pick does.
 - **Session sidebar** (`components/sidebar`, `hooks/useSidebar.ts`): **only on the terminal page**, from
-  1024px, a fixed 18rem column — elsewhere it repeated Home's list. Every live session by project
+  1024px, a fixed 18rem column; Home has its own in the same place (`SessionList`), other pages none. Every live session by project
   (`sessionGroups` of `liveEverywhere`: a project named once whichever machine runs it, General last), in it
   by machine (beside the project's name when it is the only one, else a small heading over its sessions, a
   line running on from it: bare, it read as a ticket's title), newest
@@ -807,11 +819,11 @@ app's state, left in place.
   final layout and the pty is not resized twice. No overlay, no pin: narrower, Home is the list. Rows are
   `<Link>`s (Cmd/middle-click, iOS long-press) that **replace** the entry: Back is where one came from.
   Not drawn while the iOS keyboard is up. `data-sidebar-docked` sets `--dock-width` (`index.css`, must
-  equal its `w-72`), which the terminal starts after and modals centre beside; no other page knows it
+  equal its `w-72`), which the terminal starts after and modals centre beside, from 1024px only; Home does too, no other page knows it
   (`safeArea.test.ts`). No Hide for a single session: it leaves when it ends.
 - **Resume** (`hooks/useResume.ts`, `canResume`: ended, not a shell, a `claudeSessionId`) is on the
-  ended terminal, Home's ended row and the ticket sheet (beside a fresh Launch; this
-  instance's only there). Remove (`useRemoveSession`, the 3 s Undo) is on Home's ended row and the
+  ended terminal, a project's ended rows on Home and the ticket sheet (beside a fresh Launch; this
+  instance's only there). Remove (`useRemoveSession`, the 3 s Undo) is on Home's ended rows and the
   ended terminal (RIC-639: it replaces the page with Home, where the toast's Undo lives).
   Both act on the session's own node through `hostApi`, a peer's while it is online; pending removals are keyed by host
   and id (`looseKey`: `mj-<slug>-git` is on every node), and `forgetSession` takes the row out of the cache itself, as a
@@ -874,11 +886,12 @@ app's state, left in place.
   other project action appears for a peer. The top bar and the tab title (`appTitle`, `<self> · Mojito`)
   name this instance (`self` of `/api/peers`, "Mojito" until it answers), so after a move to a peer's
   client it is plain whose Home it is.
-- **Desktop first, phone complete.** Home's column is `max-w-[120rem]` (the top bar too), an
-  `@container`; Tickets picks columns or one list by its width (see Home). Nothing appears on hover.
+- **Desktop first, phone complete.** The human is at a desktop most of the time: a layout is
+  designed there first, and the phone has everything it has. What stands beside Home's sessions column is
+  `max-w-[120rem]` (the top bar too); each project block picks its layout by its own width (see Home). Nothing appears on hover.
   The modals (ticket, new ticket, new session) and the commit sheet are a bottom sheet below `sm` and a
   centred dialog from `sm` (`sheets/styles.ts`, pure CSS: a resize never remounts an open modal), centred
-  beside the terminal's sidebar (`--dock-width`). The filter sheet stays a right drawer.
+  beside a docked sessions column (`--dock-width`). The filter sheet stays a right drawer.
   The ticket sheet goes further from `lg`: an **inspector** (`INSPECTOR_ON_DESKTOP_CLASS`), a
   28rem panel down the right edge under the top bar (`--top-bar`), **non-modal**
   (`useMediaQuery`, so Home scrolls and stays clickable beside it): a tap on another card
@@ -1008,7 +1021,7 @@ app's state, left in place.
   taken by `Home`), then New ticket/session and the shortcuts list, the pages, each project's
   Git graph and Docs; every word of the query must match). `?` opens the shortcuts list
   (`ShortcutsDialog`, from `SHORTCUT_LIST`). `n` new ticket, `s` new session, `j`/`k`
-  move focus through Home's session rows, then the visible cards (`data-card-focus`; Enter opens one),
+  move focus through Home's active sessions column, then the visible cards (`data-card-focus`; Enter opens one),
   only outside fields and while `keyboardTaken()` is false (a modal's overlay, a menu, a
   listbox — the non-modal inspector is no reason to wait); `/` is the search's own (`FilterBar`).
   Closing the ticket sheet puts focus back on its card (`data-ticket-card` holds the identifier). A

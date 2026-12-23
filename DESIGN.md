@@ -168,8 +168,9 @@ blue name a ticket's Linear status. One accent, a muddled lime, marks what the h
 the primary action, focus, the selected row, a switch.
 
 Density is that of a working tool, not a page: 14px body text, 16px page titles, compact rows, no
-display type. Home reads in one order on every screen: the sessions, then the tickets. The wide
-screen (status columns) and the phone (one list, 40px touch targets, safe-area insets paid by every
+display type. The desktop is where it is designed; the phone has all of it. Home reads in one order
+on every screen: the active sessions, then each project. The wide screen (a sessions column, status
+columns) and the phone (one list, 40px touch targets, safe-area insets paid by every
 edge surface) are two layouts of the same room, both drawn and chosen by CSS. Controls are precise,
 quiet and named: low contrast at rest, exact alignment, a word on every page and action that has room
 for one, nothing appearing on hover. The terminal is a black well inside the room, the same black
@@ -251,8 +252,9 @@ the machine rather than a website, and the mono marks what is an identifier.
 
 ### Hierarchy
 - **Headline** (600, 16px, 1.5): the page's `h1` in its header (Settings, Services,
-  Schedules), and Home's two headings, Sessions and Tickets.
-- **Title** (600, 14px): section headings — a project, a column, a card's title, "Projects".
+  Schedules), and Home's two headings, Active sessions and Projects, and
+  each project's name over its block.
+- **Title** (600, 14px): section headings — a project in the sessions column, a card's title.
 - **Body** (400, 14px, 1.43): everything readable. A ticket's title on a card is **Body Strong**
   (500, 14px, snug). Inputs are 16px on a phone (no iOS zoom), 14px from `md`.
 - **Label** (500, 12px): pills, counts (with tabular figures), secondary lines, alerts.
@@ -266,19 +268,20 @@ and position, not from size.
 
 ## Layout
 
-Home is one column in two parts: **Sessions**, a bordered list of rows, whatever needs the human
-readable without opening anything; then **Tickets**, under a line of project names. The tickets have two
-layouts, chosen by the column's own width (container queries): from `@5xl` (64rem) status columns
-Todo → In Progress → In Review; below it the same statuses one under the other, In Review first. Both are
-rendered; CSS picks one, so nothing measures and nothing jumps. Each status has its heading over a
-hairline in either layout; inside it each project is a group headed by its 14px semibold name and count,
-24px from the group above and with no band; a capped group's "Show N more" sits under its own cards,
-never where a heading would. Ended sessions and the Backlog wait closed, one line each.
+Home has the **active sessions** down its left edge, an 18rem column always in view on the desktop, and the
+**projects** beside it, one block under the other, each with all that is its own. A block opens with a hairline
+and the project's 16px semibold name, which stays under the top bar while the block scrolls, its actions at the
+right edge. Its layout follows its own width (container queries): from 60rem its sessions are a first column
+(15rem) and Todo → In Progress → In Review stand beside it, of equal widths, lined up from one project to the
+next; from 48rem the sessions go on top; below it everything is one list, In Review first. Both are
+rendered; CSS picks one, so nothing measures and nothing jumps. Each status has its heading over a hairline.
+A project with no active ticket is one line. Ended sessions and the backlog wait closed, one line each. Under
+1024px the active sessions are the first part of the page.
 
-- Home's column caps at 120rem (`max-w-[120rem]`); Settings, Services and Schedules at 64rem
+- What stands beside Home's sessions caps at 120rem (`max-w-[120rem]`); Settings, Services and Schedules at 64rem
   (`max-w-5xl`).
-- The session sidebar exists only beside a terminal, an 18rem column from 1024px (it sets
-  `--dock-width`, and modals centre on what is left).
+- The sessions column of Home and the terminal's sidebar are the same 18rem at the same place, from 1024px
+  (they set `--dock-width`, and modals centre on what is left): opening a session moves nothing.
 - Modals are bottom sheets below `sm` (640px) and centred dialogs from `sm`. From `lg` the ticket
   sheet is a non-modal 28rem inspector on the right edge; from `xl` the git commit sheet is a panel
   beside the graph.
@@ -354,10 +357,12 @@ Precise and quiet: compact, medium weight, colour only where it means something.
   In Review), the title in Body Strong clamped to three lines, then a wrap of label pills: its column or
   heading says the status. Waiting: amber border. Selected: 2px lime ring. The whole body is one tap
   target; its focus ring goes around the whole card.
-- **Session row:** one link, 12px padding, a hairline between rows. State dot, name in Body Strong, the end of
-  claude's last message (muted while it works, Warning Ochre when it is the question it is blocked on),
-  project over machine, state word over "since". Waiting: a 1px amber ring inside the row. On a phone the
-  same things stack, the name and the state word on the first line.
+- **Session row** (Home's active sessions): one link, 8px padding, under its project's and machine's names. State dot,
+  name in Body Strong with the state word at its right, the end of claude's last message (muted while it works,
+  Warning Ochre when it is the question it is blocked on), "since". Waiting: a 1px amber ring inside the row.
+- **Project block** (Home): no box, no fill; a hairline and a sticky heading on Control Room Black. The heading:
+  a fold, the name (a tap shows the project alone), its count, its actions as icons. Folded, it also counts its
+  sessions, with an amber dot when one waits. Its sessions are one compact line each.
 - **Settings cards:** shadcn cards, 14px radius, 24px padding, title as a real `h2`.
 - **Host band** (Services, Schedules): Raised Grey, 36px, uppercase Band type, sticky so the host is
   always on screen. No
@@ -375,8 +380,8 @@ Precise and quiet: compact, medium weight, colour only where it means something.
   one on Raised Grey, then the waiting pill, New ticket (lime) and New session. Solid background, no
   blur. Where the names do not fit they fold into one Menu; on a phone Home's two actions sit in a bar on
   the bottom edge.
-- **Project line:** All projects, then each project with open tickets, then a menu of the rest. With one
-  picked, its actions follow as icons. Nothing appears on hover.
+- **Project line:** All projects, then each project with open tickets, then a menu of the rest. A
+  project's actions are on its block's heading, never here. Nothing appears on hover.
 - **Session sidebar** (terminal only): sessions by project, newest first, each row a link with its state
   dot, name, machine and state word; a project is a 14px semibold heading, a hairline between projects.
   The open session is a filled row with a neutral bar on its left edge.
