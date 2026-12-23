@@ -1,9 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FileDiff, FileText, GitGraph, Play, RotateCcw, SquareTerminal, TriangleAlert } from "lucide-react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { PRIORITIES, type PeersAnswer, type PeerSnapshot, type SessionMeta, type Settings, type TicketSummary } from "@mojito/shared";
+import { PRIORITIES, type PeersAnswer, type PeerSnapshot, type SessionMeta, type Settings, type TicketBlocker, type TicketSummary } from "@mojito/shared";
 import { StateBadge } from "@/components/StateBadge";
 import { PriorityIcon } from "@/components/PriorityIcon";
 import { StatusBadge, statusClass } from "@/components/StatusBadge";
@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { useBlockers } from "@/hooks/useBlockers";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePeers } from "@/hooks/usePeers";
 import { useProjects } from "@/hooks/useProjects";
@@ -20,6 +21,7 @@ import { useSessions } from "@/hooks/useSessions";
 import { useSettings } from "@/hooks/useSettings";
 import { ApiError, apiFetch, apiJson } from "@/lib/api";
 import { canMarkDone, DONE_STATUS, sessionForTicket } from "@/lib/board";
+import { launchLabel } from "@/lib/blockers";
 import { docsHref } from "@/lib/docs/url";
 import { canResume } from "@/lib/endReason";
 import { gitHref } from "@/lib/git/url";
@@ -183,6 +185,43 @@ function StatusPill({
   );
 }
 
+/** Something to know before launching: the form's Launch then takes two taps. */
+function LaunchNotice({ children }: { children: ReactNode }) {
+  return (
+    <div role="status" className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
+      <TriangleAlert size={16} className="mt-0.5 shrink-0 text-warning" />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+/** The open tickets blocking this one, each linked to Linear. */
+function BlockersNotice({ ticket, blockers }: { ticket: string; blockers: TicketBlocker[] }) {
+  return (
+    <LaunchNotice>
+      <p>{ticket} is blocked by:</p>
+      <ul className="mt-1.5 flex flex-col gap-1.5">
+        {blockers.map((b) => (
+          <li key={b.identifier}>
+            <span className="flex flex-wrap items-center gap-2">
+              <a
+                href={safeHref(b.url)}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono text-xs text-muted-foreground underline-offset-2 [&[href]]:underline"
+              >
+                {b.identifier}
+              </a>
+              <StatusBadge status={b.statusName} />
+            </span>
+            <span className="break-words">{b.title}</span>
+          </li>
+        ))}
+      </ul>
+    </LaunchNotice>
+  );
+}
+
 /**
  * Model, effort and worktree (on unless switched off), then Launch, which closes the sheet and stays
  * on the board, where the card shows the new session. Disabled while the request is in flight: a double tap is one POST.
@@ -209,9 +248,13 @@ function LaunchForm({
   const hosts = launchHosts(ticket, peers.data?.self ?? "", peers.data?.peers ?? []);
   // A peer that went offline (or stopped mapping the project) since it was picked falls back here.
   const host = hosts.find((h) => h.name === hostName) ?? hosts[0];
-  // In Progress with a peer offline: its agent may still be at work there, out of sight. Launch
-  // then takes two taps (`confirmTap`: never a double click), as the guarded actions do.
+  // In Progress with a peer offline: its agent may still be at work there, out of sight.
   const risk = offlineRisk({ statusName: status }, peers.data?.peers ?? []);
+  // Blocked by another ticket, or no way to tell. Launch waits for the answer, a few seconds at most.
+  const { check, retry } = useBlockers(ticket.identifier);
+  const checking = check.kind === "checking";
+  // Launch then takes two taps (`confirmTap`: never a double click), as the guarded actions do.
+  const guarded = risk.length > 0 || check.kind === "blocked" || check.kind === "unknown";
   const [armedAt, setArmedAt] = useState<number | null>(null);
   useEffect(() => {
     if (armedAt === null) return;
@@ -253,8 +296,8 @@ function LaunchForm({
   });
 
   const go = () => {
-    if (launch.isPending) return;
-    if (risk.length > 0) {
+    if (launch.isPending || checking) return;
+    if (guarded) {
       const tap = confirmTap(armedAt, Date.now());
       if (tap === "arm") setArmedAt(Date.now());
       if (tap !== "confirm") return;
@@ -280,13 +323,19 @@ function LaunchForm({
   return (
     <div className="flex flex-col gap-4">
       {risk.length > 0 && (
-        <div role="status" className="flex items-start gap-2 rounded-lg border bg-card px-3 py-2 text-sm">
-          <TriangleAlert size={16} className="mt-0.5 shrink-0 text-warning" />
-          <span>
-            {ticket.identifier} is In Progress and {risk.join(", ")} {risk.length === 1 ? "is" : "are"} offline: its
-            session may still be running there. Launching here would start a second agent.
-          </span>
-        </div>
+        <LaunchNotice>
+          {ticket.identifier} is In Progress and {risk.join(", ")} {risk.length === 1 ? "is" : "are"} offline: its
+          session may still be running there. Launching here would start a second agent.
+        </LaunchNotice>
+      )}
+      {check.kind === "blocked" && <BlockersNotice ticket={ticket.identifier} blockers={check.blockers} />}
+      {check.kind === "unknown" && (
+        <LaunchNotice>
+          Could not check whether {ticket.identifier} is blocked.{" "}
+          <button type="button" className="underline underline-offset-2" onClick={retry}>
+            Retry
+          </button>
+        </LaunchNotice>
       )}
       {hosts.length > 1 && (
         <div className="flex flex-col gap-1.5">
@@ -316,9 +365,9 @@ function LaunchForm({
         <Label htmlFor="ticket-worktree">Work in a worktree</Label>
         <Switch id="ticket-worktree" checked={worktree} onCheckedChange={setWorktree} />
       </div>
-      <Button variant={risk.length > 0 ? "outline" : "default"} disabled={launch.isPending} onClick={go} className="relative">
+      <Button variant={guarded ? "outline" : "default"} disabled={launch.isPending || checking} onClick={go} className="relative">
         <Play size={16} />
-        {launch.isPending ? "Launching…" : armedAt !== null ? "Tap again to launch" : risk.length > 0 ? "Launch anyway" : "Launch"}
+        {launchLabel({ launching: launch.isPending, checking, armed: armedAt !== null, guarded })}
         <kbd className="absolute right-3 hidden font-mono text-xs opacity-70 pointer-fine:inline" aria-hidden>
           ⌘↵
         </kbd>

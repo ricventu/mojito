@@ -22,7 +22,7 @@ app's state, left in place.
 
 ## Layout
 
-- `packages/shared` — types (`SessionMeta`, `TaskRecord`, `TicketSummary`, `BoardTickets`,
+- `packages/shared` — types (`SessionMeta`, `TaskRecord`, `TicketSummary`, `TicketBlocker`, `BoardTickets`,
   `Settings`, `ProjectRow`, `Favorite`), zod request bodies (`LaunchBody`, `ProjectBody`, `SettingsBody`,
   `PromptsBody`, `FavoritesBody`, `QuickPromptsBody`, `TouchKeysBody`, `StatusBody`, `PriorityBody`, `CommandsSettingBody`), `PRIORITIES`/`isPriority`, `MojitoEvent`, `MODELS`/`EFFORTS`, `DEFAULT_PROMPTS`,
   the touch keys' (`TOUCH_KEY_IDS`, `TouchKeyId`, `TouchKeys`, `completeOrder`, `readTouchKeys`, `newerTouchKeys`, `sameOrder`),
@@ -68,7 +68,11 @@ app's state, left in place.
   /api/tickets/:id/priority` (`PriorityBody`, 0-4) writes it, mirroring `/status`. `GET
   /api/tickets/:id/description` → `{description}` reads one issue's markdown live
   (`LinearClient.issueDescription`; "" for none, 404 an issue Linear lacks, 502 Linear failing),
-  for the ticket sheet: the poll never carries descriptions.
+  for the ticket sheet: the poll never carries descriptions. `GET /api/tickets/:id/blockers` →
+  `{blockers}` (RIC-666, spec `2026-12-23-blocked-ticket-warning-design.md`) is its twin: the **open**
+  issues blocking it, in any project (`issueBlockers`: `inverseRelations` of type `blocks`; a relation
+  outlives its blocker's closing, so the state type decides, and In Review still blocks). It only warns:
+  `POST /api/sessions` never refuses a blocked ticket.
   Projects are edited in Settings.
 - **Launch** (`sessions/launch.ts`): validate (ticket in cache — `TicketCache.find`: a miss
   reads Linear once more, a poll already in flight waited out first, since a ticket just created
@@ -841,7 +845,11 @@ app's state, left in place.
   in-app Open link instead of the Launch form: the board is local, and a Launch would start a
   second agent on the same ticket. An offline peer's snapshot is empty, so an In Progress ticket
   with no session in sight may still run there: the Launch form then says so (`offlineRisk`) and
-  Launch becomes "Launch anyway", two taps (`confirmTap`). Mod-Enter launches from inside the sheet.
+  Launch becomes "Launch anyway", two taps (`confirmTap`). The same guard stands for a blocked ticket
+  (`useBlockers`, `lib/blockers.ts`): its open blockers are listed, read live when the form opens and on
+  each return to the page; Launch is disabled meanwhile, 5 s at most, and a read that fails says so with
+  Retry (`unknown`, never `clear`) — Linear being down never prevents a launch. Resume has no guard.
+  Mod-Enter launches from inside the sheet.
   The card shows that session's state too (RIC-617,
   `cardSession`, the sheet's order: live here → live on a peer → ended here), in a fixed slot at the
   card's top right, without the machine: the session list names it. A waiting one gets the amber border
