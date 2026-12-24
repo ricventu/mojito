@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WebSocketServer } from "ws";
-import { TOUCH_KEY_IDS, type BoardTickets, type EventSocket, type MojitoEvent, type PeerSnapshot, type ProjectRow, type SessionMeta, type Settings, type TouchKeys } from "@mojito/shared";
+import { TOUCH_KEY_IDS, type BoardTickets, type EventSocket, type MojitoEvent, type PeerSnapshot, type ProjectRow, type QuickPromptsState, type SessionMeta, type Settings, type TouchKeys } from "@mojito/shared";
 import type { SessionsRepo } from "../../src/db/sessions";
 import { EventBus } from "../../src/events/bus";
 import { PeerLink } from "../../src/peers/link";
@@ -93,14 +93,18 @@ function fakeSockets() {
   };
 }
 
-/** This node's touch keys order, as the link sees the settings. */
-function fakeSettings(touchKeys: TouchKeys | null) {
-  const stored = { touchKeys };
+/** This node's touch keys order and quick prompts, as the link sees the settings. */
+function fakeSettings(touchKeys: TouchKeys | null, quickPrompts: QuickPromptsState = { items: [], gone: [] }) {
+  const stored = { touchKeys, quickPrompts };
   return {
     stored,
     get: () => ({ touchKeys: stored.touchKeys }) as Settings,
     setTouchKeys: vi.fn((tk: TouchKeys) => {
       stored.touchKeys = tk;
+    }),
+    quickPrompts: () => stored.quickPrompts,
+    setQuickPrompts: vi.fn((state: QuickPromptsState) => {
+      stored.quickPrompts = state;
     }),
   };
 }
@@ -121,7 +125,7 @@ function fakeClock() {
   return { pending, schedule, runAll };
 }
 
-function setup(over: { token?: string; readTimeoutMs?: number; settings?: ReturnType<typeof fakeSettings> } = {}) {
+function setup(over: { token?: string; readTimeoutMs?: number; settings?: ReturnType<typeof fakeSettings>; projects?: () => string[] } = {}) {
   const bus = new EventBus();
   const updates: PeerSnapshot[] = [];
   bus.subscribe((e) => {
@@ -139,6 +143,7 @@ function setup(over: { token?: string; readTimeoutMs?: number; settings?: Return
     schedule: clock.schedule,
     readTimeoutMs: over.readTimeoutMs,
     settings: over.settings,
+    projects: over.projects,
   });
   return { bus, updates, peer, ws, clock, link };
 }
@@ -531,5 +536,55 @@ describe("PeerLink touch keys sync (RIC-659)", () => {
     s.ws.deliver({ type: "settings.updated" });
     await new Promise((r) => setTimeout(r, 0));
     expect(s.peer.calls("/api/settings")).toEqual([]);
+  });
+});
+
+describe("PeerLink quick prompts sync (RIC-671)", () => {
+  const prompt = (n: number, over: object = {}) => ({ id: `qp-000000000000000${n}`, text: `t${n}`, project: null, excluded: [], editedAt: "2026-12-24T10:00:00.000Z", ...over });
+  const start = async (answer: Answer) => {
+    const settings = fakeSettings(null, { items: [prompt(1)], gone: [] });
+    const s = setup({ settings, projects: () => ["Web"] });
+    s.peer.answers["/api/quick-prompts"] = answer;
+    const seen: MojitoEvent[] = [];
+    s.bus.subscribe((e) => {
+      if (e.type === "quickPrompts.changed") seen.push(e);
+    });
+    await connected(s);
+    await vi.waitFor(() => expect(s.peer.calls("/api/quick-prompts")).toHaveLength(1));
+    await new Promise((r) => setTimeout(r, 0));
+    return { ...s, settings, seen };
+  };
+
+  it("merges the peer's quick prompts on open and on its quickPrompts.changed, announcing a change only", async () => {
+    const s = await start(() => json({ items: [prompt(2, { excluded: ["Ios", "Web"] })], gone: [] }));
+    expect(s.settings.stored.quickPrompts.items).toEqual([prompt(1), prompt(2, { excluded: ["Web"] })]);
+    expect(s.seen).toHaveLength(1);
+
+    s.ws.deliver({ type: "quickPrompts.changed" }); // nothing new there
+    await vi.waitFor(() => expect(s.peer.calls("/api/quick-prompts")).toHaveLength(2));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.seen).toHaveLength(1);
+
+    s.peer.answers["/api/quick-prompts"] = () => json({ items: [prompt(2)], gone: [{ id: prompt(1).id, deletedAt: "2026-12-24T11:00:00.000Z" }] });
+    s.ws.deliver({ type: "quickPrompts.changed" });
+    await vi.waitFor(() => expect(s.settings.stored.quickPrompts.items.map((i) => i.text)).toEqual(["t2"]));
+    expect(s.seen).toHaveLength(2);
+  });
+
+  it("keeps an edit made here while the peer's answer was on its way", async () => {
+    let release: (r: Response) => void = () => {};
+    const s = await start(() => new Promise<Response>((r) => (release = r)));
+    s.settings.stored.quickPrompts = { items: [prompt(1), prompt(3)], gone: [] };
+    release(json({ items: [prompt(2)], gone: [] }));
+    await vi.waitFor(() => expect(s.settings.stored.quickPrompts.items.map((i) => i.text)).toEqual(["t1", "t3", "t2"]));
+  });
+
+  it("an older peer's 404 leaves it online and logs nothing", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const s = await start(() => json({ error: "not found" }, 404));
+    expect(s.settings.setQuickPrompts).not.toHaveBeenCalled();
+    expect(s.link.snapshot().online).toBe(true);
+    expect(s.clock.pending).toEqual([]);
+    expect(error).not.toHaveBeenCalled();
   });
 });

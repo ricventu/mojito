@@ -1,6 +1,8 @@
 import {
+  mergeQuickPrompts,
   newerTouchKeys,
   openEventStream,
+  readQuickPromptsState,
   readTouchKeys,
   retryDelay,
   type BoardTickets,
@@ -28,10 +30,12 @@ export interface PeerLinkDeps {
   /** Each read's limit. Default 10 s. */
   readTimeoutMs?: number;
   /**
-   * This node's settings, for the one part synced between nodes: the touch keys' order (RIC-659).
-   * Absent, the peer's settings are never read.
+   * This node's settings, for the two parts that sync by themselves: the touch keys' order (RIC-659)
+   * and the quick prompts (RIC-671). Absent, neither is read from the peer.
    */
-  settings?: Pick<SettingsRepo, "get" | "setTouchKeys">;
+  settings?: Pick<SettingsRepo, "get" | "setTouchKeys" | "quickPrompts" | "setQuickPrompts">;
+  /** The projects mapped here: what a quick prompt arriving from the peer may skip. */
+  projects?: () => string[];
 }
 
 const READ_TIMEOUT_MS = 10_000;
@@ -230,6 +234,7 @@ export class PeerLink {
       return;
     }
     void this.syncTouchKeys();
+    void this.syncQuickPrompts();
   }
 
   /**
@@ -249,6 +254,26 @@ export class PeerLink {
       this.deps.bus.emit({ type: "settings.updated" });
     } catch {
       // The next open or settings.updated tries again.
+    }
+  }
+
+  /**
+   * Merges the peer's quick prompts into this node's (`mergeQuickPrompts`) and announces it only when
+   * something changed. Best effort, as the touch keys: an older peer answers 404.
+   */
+  private async syncQuickPrompts(): Promise<void> {
+    const settings = this.deps.settings;
+    if (!settings) return;
+    try {
+      const theirs = readQuickPromptsState(await this.read<unknown>("/api/quick-prompts"));
+      // Read only now, with no `await` before the write: an edit made here meanwhile must be kept.
+      const mine = settings.quickPrompts();
+      const merged = mergeQuickPrompts(mine, theirs, this.deps.projects?.() ?? []);
+      if (merged === mine) return;
+      settings.setQuickPrompts(merged);
+      this.deps.bus.emit({ type: "quickPrompts.changed" });
+    } catch {
+      // The next open or quickPrompts.changed tries again.
     }
   }
 
@@ -329,6 +354,9 @@ export class PeerLink {
         break;
       case "settings.updated":
         void this.syncTouchKeys();
+        break;
+      case "quickPrompts.changed":
+        void this.syncQuickPrompts();
         break;
     }
   }

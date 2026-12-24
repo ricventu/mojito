@@ -100,7 +100,7 @@ async function main(): Promise<void> {
   // its sidebar section says offline.
   const peers = new PeerRegistry(
     cfg.name,
-    cfg.peers.map((peer) => new PeerLink({ peer, token: cfg.token, bus, settings })),
+    cfg.peers.map((peer) => new PeerLink({ peer, token: cfg.token, bus, settings, projects: () => projects.list().map((p) => p.name) })),
   );
   if (cfg.peers.length > 0) console.log(`peers: ${cfg.peers.map((p) => `${p.name} (${p.url})`).join(", ")}`);
 
