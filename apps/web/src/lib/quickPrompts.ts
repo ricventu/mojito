@@ -1,4 +1,4 @@
-import type { QuickPrompt } from "@mojito/shared";
+import type { QuickPrompt, QuickPromptDraft } from "@mojito/shared";
 import { byProjectName } from "@/lib/board";
 import type { ClaudeInput } from "@/lib/terminal/claudeInput";
 
@@ -12,6 +12,21 @@ export function quickPromptGroups(items: QuickPrompt[], mapped: string[]): { pro
   const projects = [...byProject.keys()].filter((p): p is string => p !== null).sort(byProjectName);
   const order = byProject.has(null) ? [null, ...projects] : projects;
   return order.map((project) => ({ project, here: project === null || mapped.includes(project), prompts: byProject.get(project)! }));
+}
+
+/**
+ * What a form saves: the fields changed since it `opened`, over the prompt as it is `held` now. The
+ * whole draft sent as it stands, a Skip on changed in a form left open would put the old text back
+ * over a newer one, on every node.
+ */
+export function rebaseDraft(draft: QuickPromptDraft, opened: QuickPromptDraft, held: QuickPromptDraft | undefined): QuickPromptDraft {
+  if (!held) return draft;
+  const sameSkips = draft.excluded.length === opened.excluded.length && draft.excluded.every((name) => opened.excluded.includes(name));
+  return {
+    text: draft.text === opened.text ? held.text : draft.text,
+    project: draft.project === opened.project ? held.project : draft.project,
+    excluded: sameSkips ? held.excluded : draft.excluded,
+  };
 }
 
 /** A new prompt's text to start from, and what of it could not be read (`ClaudeInput`). */

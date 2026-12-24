@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { quickPromptRefusal, type QuickPrompt, type QuickPromptDraft } from "@mojito/shared";
@@ -12,7 +12,7 @@ import { usePeers } from "@/hooks/usePeers";
 import { useProjects } from "@/hooks/useProjects";
 import { useQuickPrompts } from "@/hooks/useQuickPrompts";
 import { confirmTap } from "@/lib/confirmTap";
-import type { Prefill } from "@/lib/quickPrompts";
+import { rebaseDraft, type Prefill } from "@/lib/quickPrompts";
 
 /** How long Delete waits for its second tap. */
 const CONFIRM_MS = 3000;
@@ -42,6 +42,13 @@ function Form({ prompt, prefill, project, onClose }: Omit<Props, "onClosed">) {
   const [busy, setBusy] = useState(false);
   const [armedAt, setArmedAt] = useState<number | null>(null);
 
+  // A write can land after its form was closed: closing then would close the next one, with its text.
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => void (open.current = false);
+  }, []);
+
   useEffect(() => {
     if (armedAt === null) return;
     const timer = setTimeout(() => setArmedAt(null), CONFIRM_MS);
@@ -60,9 +67,11 @@ function Form({ prompt, prefill, project, onClose }: Omit<Props, "onClosed">) {
     try {
       await write();
       toast.success(done);
-      onClose();
+      if (open.current) onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Saving the quick prompt failed");
+      const message = e instanceof Error ? e.message : "Saving the quick prompt failed";
+      if (open.current) setError(message);
+      else toast.error(message);
     } finally {
       setBusy(false);
     }
@@ -70,9 +79,10 @@ function Form({ prompt, prefill, project, onClose }: Omit<Props, "onClosed">) {
 
   function save(e: React.FormEvent) {
     e.preventDefault();
-    const refusal = quickPromptRefusal(items, draft, prompt?.id);
+    const latest = prompt ? rebaseDraft(draft, prompt, items.find((i) => i.id === prompt.id)) : draft;
+    const refusal = quickPromptRefusal(items, latest, prompt?.id);
     if (refusal) return setError(refusal);
-    const { text, project: scope, excluded } = draft;
+    const { text, project: scope, excluded } = latest;
     const body = { text, project: scope, excluded };
     void run(() => (prompt ? edit(prompt.id, body) : add(body)), "Quick prompt saved");
   }

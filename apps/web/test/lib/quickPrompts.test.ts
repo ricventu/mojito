@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { QuickPrompt } from "@mojito/shared";
-import { insertIntoDraft, quickPromptGroups, quickPromptPrefill } from "@/lib/quickPrompts";
+import { insertIntoDraft, quickPromptGroups, quickPromptPrefill, rebaseDraft } from "@/lib/quickPrompts";
 
 describe("insertIntoDraft", () => {
   it("starts an empty draft, leaving the caret after a space so pieces chain", () => {
@@ -58,5 +58,25 @@ describe("quickPromptPrefill", () => {
 
   it("else nothing", () => {
     expect(quickPromptPrefill(null, null)).toEqual({ text: "", missing: null });
+  });
+});
+
+describe("rebaseDraft", () => {
+  const opened = { text: "old", project: null, excluded: ["Web"] };
+
+  it("keeps a text changed elsewhere when only Skip on was changed here", () => {
+    const held = { ...opened, text: "newer" };
+    expect(rebaseDraft({ ...opened, excluded: ["Api", "Web"] }, opened, held)).toEqual({ text: "newer", project: null, excluded: ["Api", "Web"] });
+  });
+
+  it("takes each field changed here, over the one changed elsewhere", () => {
+    const held = { text: "newer", project: "Api", excluded: [] };
+    expect(rebaseDraft({ ...opened, text: "mine" }, opened, held)).toEqual({ text: "mine", project: "Api", excluded: [] });
+    expect(rebaseDraft({ ...opened, project: "Web" }, opened, held)).toEqual({ text: "newer", project: "Web", excluded: [] });
+  });
+
+  it("is the draft as it stands for a prompt no longer listed", () => {
+    const draft = { ...opened, text: "mine" };
+    expect(rebaseDraft(draft, opened, undefined)).toBe(draft);
   });
 });

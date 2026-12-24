@@ -973,7 +973,8 @@ app's state, left in place.
 - Settings → Quick prompts (`QuickPromptsCard`, `hooks/useQuickPrompts.ts`, `lib/quickPrompts.ts`): grouped as the
   commands (`quickPromptGroups`; "not on this machine" for a project only a peer maps), ↑ ↓ within a group. A row opens
   `QuickPromptSheet`, the one form, which the terminal's Add opens too: text, `ProjectScopeFields` (Project and Skip on, shared
-  with `CommandDialog`), Delete in two taps (`confirmTap`: it deletes on every node). A refusal leaves it open with its text.
+  with `CommandDialog`), Delete in two taps (`confirmTap`: it deletes on every node). A refusal leaves it open with its text. It saves only the
+  fields changed in it, over the prompt as it is now (`rebaseDraft`): a form left open must not undo a newer edit on every node.
   Above Commands, which grows once the peers' lists arrive and would push the card away from its hash.
 - Settings → Touch keys (`TouchKeysCard`, `hooks/useTouchKeys.ts`): the keys drawn as the bar draws them,
   wrapped; tap one (it lifts, lime), then tap where it goes (`moveKey`: it takes that key's place) — two taps
