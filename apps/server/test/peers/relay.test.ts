@@ -33,6 +33,11 @@ describe("matchRelay", () => {
     expect(matchRelay("POST", ["sessions", "mj-a", "notes", "x", "remove", "y"])).toBeNull();
   });
 
+  it("relays a session's messages, to read only", () => {
+    expect(matchRelay("GET", ["sessions", "mj-a", "messages"])).toBe("/api/sessions/mj-a/messages");
+    expect(matchRelay("POST", ["sessions", "mj-a", "messages"])).toBeNull();
+  });
+
   it("relays an ended session's Resume and Remove, as POSTs only", () => {
     expect(matchRelay("POST", ["sessions", "mj-a", "resume"])).toBe("/api/sessions/mj-a/resume");
     expect(matchRelay("POST", ["sessions", "mj-a", "remove"])).toBe("/api/sessions/mj-a/remove");

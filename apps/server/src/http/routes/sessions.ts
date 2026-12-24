@@ -1,10 +1,11 @@
 import { rmSync } from "node:fs";
 import { basename, join } from "node:path";
-import { LaunchBody } from "@mojito/shared";
+import { LaunchBody, NO_CONVERSATION } from "@mojito/shared";
 import { Hono, type Context } from "hono";
 import type { AppDeps } from "../app";
 import { parseBody } from "../body";
 import { expandHome } from "../../homePath";
+import { claudeConfigDir, findConversation, readMessages } from "../../sessions/conversation";
 import { imagesDir, storeAttachments, validateAttachments } from "../../sessions/images";
 import { launchFree, launchTicket, resumeSession } from "../../sessions/launch";
 import { readImageFile, resolveImagePath } from "../../sessions/viewImage";
@@ -98,6 +99,19 @@ export function sessionRoutes(deps: AppDeps): Hono {
         "content-security-policy": "sandbox; default-src 'none'",
         "cache-control": "no-store",
       });
+    })
+    // What claude said last, for the terminal's Copy: its conversation file (conversation.ts), the
+    // only place that has it as written, unwrapped and with what has left the screen.
+    .get("/sessions/:id/messages", async (c) => {
+      const id = c.req.param("id");
+      const row = deps.sessions.get(id);
+      if (!row) return c.json({ error: `unknown session: ${id}` }, 404);
+      const path =
+        row.kind === "shell" || row.claudeSessionId === null
+          ? null
+          : await findConversation(claudeConfigDir(deps.cfg.home), row.claudeSessionId);
+      if (path === null) return c.json({ error: NO_CONVERSATION }, 404);
+      return c.json(await readMessages(path), 200, { "cache-control": "no-store" });
     })
     .post("/sessions", async (c) => {
       const body = await parseBody(c, LaunchBody);
