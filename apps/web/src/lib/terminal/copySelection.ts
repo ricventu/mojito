@@ -24,14 +24,32 @@
 
 export interface ClipboardEnv {
   /** `navigator.clipboard` — absent outside a secure context. */
-  clipboard?: { writeText(text: string): Promise<void> };
+  clipboard?: {
+    writeText(text: string): Promise<void>;
+    /** Both versions in one item: the app pasted into takes the one it can. */
+    writeRich?(text: string, html: string): Promise<void>;
+  };
   /** The legacy path; true when the browser reports the copy done. */
-  execCopy(text: string): boolean;
+  execCopy(text: string, html?: string): boolean;
 }
 
-/** Puts `text` on the clipboard by whichever path works; true when one did. */
-export async function copyText(text: string, env: ClipboardEnv): Promise<boolean> {
+/**
+ * Puts `text` on the clipboard by whichever path works; true when one did. With `html`, the
+ * formatted version goes along; the legacy path takes both too, so it is never lost on the way.
+ */
+export async function copyText(text: string, env: ClipboardEnv, html?: string): Promise<boolean> {
   if (!text) return false;
+  if (html !== undefined) {
+    try {
+      if (env.clipboard?.writeRich) {
+        await env.clipboard.writeRich(text, html);
+        return true;
+      }
+    } catch {
+      // Refused, as below.
+    }
+    return env.execCopy(text, html);
+  }
   if (env.clipboard) {
     try {
       await env.clipboard.writeText(text);
@@ -46,10 +64,22 @@ export async function copyText(text: string, env: ClipboardEnv): Promise<boolean
 /** The browser's own clipboard paths. */
 export function browserClipboard(): ClipboardEnv {
   return {
-    clipboard: window.isSecureContext ? navigator.clipboard : undefined,
-    execCopy(text) {
+    clipboard: window.isSecureContext
+      ? {
+          writeText: (text) => navigator.clipboard.writeText(text),
+          writeRich: (text, html) =>
+            navigator.clipboard.write([
+              new ClipboardItem({
+                "text/plain": new Blob([text], { type: "text/plain" }),
+                "text/html": new Blob([html], { type: "text/html" }),
+              }),
+            ]),
+        }
+      : undefined,
+    execCopy(text, html) {
       const supply = (e: ClipboardEvent) => {
         e.clipboardData?.setData("text/plain", text);
+        if (html !== undefined) e.clipboardData?.setData("text/html", html);
         e.preventDefault();
         e.stopPropagation();
       };

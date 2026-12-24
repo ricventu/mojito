@@ -32,6 +32,29 @@ describe("copyText", () => {
     expect(await copyText("", { execCopy })).toBe(false);
     expect(execCopy).not.toHaveBeenCalled();
   });
+
+  it("writes formatted text with its plain version beside it", async () => {
+    const writeText = vi.fn(async () => {});
+    const writeRich = vi.fn(async () => {});
+    const execCopy = vi.fn(() => true);
+    expect(await copyText("**a**", { clipboard: { writeText, writeRich }, execCopy }, "<b>a</b>")).toBe(true);
+    expect(writeRich).toHaveBeenCalledWith("**a**", "<b>a</b>");
+    expect(writeText).not.toHaveBeenCalled();
+    expect(execCopy).not.toHaveBeenCalled();
+  });
+
+  it("falls back to execCommand with both versions, never to plain text alone", async () => {
+    const writeText = vi.fn(async () => {});
+    const execCopy = vi.fn(() => true);
+    const refused = vi.fn(async () => {
+      throw new Error("NotAllowedError");
+    });
+    expect(await copyText("**a**", { clipboard: { writeText, writeRich: refused }, execCopy }, "<b>a</b>")).toBe(true);
+    expect(await copyText("**a**", { clipboard: { writeText }, execCopy }, "<b>a</b>")).toBe(true);
+    expect(await copyText("**a**", { execCopy }, "<b>a</b>")).toBe(true);
+    expect(execCopy.mock.calls).toEqual([["**a**", "<b>a</b>"], ["**a**", "<b>a</b>"], ["**a**", "<b>a</b>"]]);
+    expect(writeText).not.toHaveBeenCalled();
+  });
 });
 
 describe("osc52Text", () => {

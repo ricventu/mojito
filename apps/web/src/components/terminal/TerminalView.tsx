@@ -141,7 +141,7 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
       const copySelected = (text: string) => {
         const onKeep = onKeepTextRef.current;
         const note = onKeep ? noteFromSelection(text) : null;
-        copyWithToast(text, onKeep && note ? () => onKeep(note) : undefined);
+        copyWithToast(text, { keep: onKeep && note ? () => onKeep(note) : undefined });
       };
       const freshCopy = echoFilter(500);
       const onOsc52 = term.parser.registerOscHandler(52, (data) => {
