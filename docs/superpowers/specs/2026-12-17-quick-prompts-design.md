@@ -1,6 +1,7 @@
 # Quick prompts (RIC-660)
 
-Approved 2026-12-17.
+Approved 2026-12-17. The list, its menu and "each node its own list" were changed by RIC-671:
+`2026-12-24-quick-prompts-projects-sync-design.md`.
 
 ## Why
 

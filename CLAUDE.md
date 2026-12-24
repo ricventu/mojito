@@ -24,7 +24,8 @@ app's state, left in place.
 
 - `packages/shared` — types (`SessionMeta`, `TaskRecord`, `TicketSummary`, `TicketBlocker`, `BoardTickets`,
   `Settings`, `ProjectRow`, `Favorite`), zod request bodies (`LaunchBody`, `ProjectBody`, `SettingsBody`,
-  `PromptsBody`, `FavoritesBody`, `QuickPromptsBody`, `TouchKeysBody`, `StatusBody`, `PriorityBody`, `CommandsSettingBody`), `PRIORITIES`/`isPriority`, `MojitoEvent`, `MODELS`/`EFFORTS`, `DEFAULT_PROMPTS`,
+  `PromptsBody`, `FavoritesBody`, `TouchKeysBody`, `StatusBody`, `PriorityBody`, `CommandsSettingBody`), `PRIORITIES`/`isPriority`, `MojitoEvent`, `MODELS`/`EFFORTS`, `DEFAULT_PROMPTS`,
+  the quick prompts' (`QuickPrompt`, `QuickPromptsState`, `quickPromptsFor`, `listedQuickPrompts`, `mergeQuickPrompts` and the edits; `QuickPromptBody`, `QuickPromptMoveBody` in `quickPromptSchemas.ts`),
   the touch keys' (`TOUCH_KEY_IDS`, `TouchKeyId`, `TouchKeys`, `completeOrder`, `readTouchKeys`, `newerTouchKeys`, `sameOrder`),
   `SESSION_GONE_CODE` (4404), the git graph types (`GitGraphPage`, `GraphCommit`, `GraphRef`,
   `GraphHighlight`, `GraphBranch`, `CommitDetails`, `CommitFile`, `CommitDiff`, `BranchChanges`) and `isValidHash`/`isValidTicket`/`isValidBranchName`,
@@ -45,7 +46,7 @@ app's state, left in place.
   `openEventStream` (used by the web and by the server's peer links; its `schedule` timer, typed
   `ScheduleTimer` — `Schedule` is the schedules' type — is required: the package has no timer typings). Consumed as source, no build; zod **4** everywhere (the Agent
   SDK's peer). A module that builds a schema at load keeps zod in every bundle importing it, so
-  schemas live apart from what Home imports (`commandSchemas.ts`, `scheduleSchemas.ts`; `PriorityBody`
+  schemas live apart from what Home imports (`commandSchemas.ts`, `quickPromptSchemas.ts`, `scheduleSchemas.ts`; `PriorityBody`
   in `api.ts`):
   Home's eager chunk carries no zod.
 - `apps/server` — Node 22, Hono 4 on `@hono/node-server`, `ws` on the http `upgrade` event,
@@ -105,14 +106,29 @@ app's state, left in place.
 - **Favourites** (RIC-502) are the `favorites` settings key: `{name, search}[]`, validated by
   shape only (≤ 50, name trimmed 1-60 and unique case-insensitively, `search` ≤ 2000) — the
   server never interprets `search`, the client's `parseFilters` does.
-- **Quick prompts** (RIC-660, spec `2026-12-17-quick-prompts-design.md`) are the `quickPrompts` settings
-  key: `string[]`, pieces of prompt and slash commands to insert into an **open** session (a command
-  starts a new one). A prompt is its text alone: trimmed, 1-4000 characters, no NUL, unique, at most 100
-  (`QuickPromptsBody`); read leniently, entry by entry (`readQuickPrompts`), as the commands are and for
-  the same reason. Ships empty; each node its own list, no sync.
+- **Quick prompts** (RIC-660; RIC-671, spec `2026-12-24-quick-prompts-projects-sync-design.md`; `shared/src/quickPrompts.ts`,
+  `http/routes/quickPrompts.ts`): pieces of prompt and slash commands to insert into an **open** session (a command
+  starts a new one). `QuickPrompt` = `{id, text, project, excluded, editedAt}`, scoped as a command: one project, or null =
+  all but `excluded`. Text trimmed, 1-4000 characters, no NUL; at most 100, refused on an add only (a sync drops none).
+  The same text is refused twice for one project, or when either is general (`quickPromptRefusal`). Settings key
+  `quickPromptList` = `{items, gone}`, read leniently, entry by entry (`readQuickPromptsState`), as the commands are and
+  for the same reason; while it is absent RIC-660's `quickPrompts` (`string[]`) is read as general prompts, and never
+  written. Not in `/api/settings`: `GET /api/quick-prompts`, `POST` (add), `…/:id` (edit), `…/:id/move`, `…/:id/remove`,
+  **one prompt per write** (a page's stale list must not delete one that has just come from a peer), each answering the
+  whole state and emitting `quickPrompts.changed` only on a change (every shared function answers the same object for none).
+  **Synced by themselves**, as the touch keys: each `PeerLink` reads the peer's after its open's reads and on its
+  `quickPrompts.changed`, and `mergeQuickPrompts` keeps the later of the two for each id; an equal date takes the delete,
+  then the greater content, so nodes converge and fall silent. Deletes stay in `gone` for good, or a node that was offline
+  would bring the prompt back. Dates are the server's, always after the one held for that id. The order and `excluded` are
+  each node's own: a change of them alone has no date. Ids are random: made from the text, a text added again after the
+  first was edited would overwrite it. Only the old strings' ids are, dated `OLDEST_EDIT`, so the same list on two nodes
+  joins without repeats. Hence **twins**: the same text and project added on two nodes while apart. Both are kept,
+  `listedQuickPrompts` shows the later edited, and an edit or a delete takes the others with it. A project's **rename**
+  moves its prompts (dated); its **removal** keeps them, unlike the commands, since the delete would reach the nodes that
+  still have it: a project not mapped here is normal in this list.
 - **Touch keys** (RIC-659, spec `2026-12-17-touch-keys-design.md`) are the `touchKeys` settings key:
   `{order, editedAt} | null` (null: never edited, the shipped `TOUCH_KEY_IDS` order), the order of the
-  touch key row, and the one setting **synced automatically** between nodes, latest edit winning. A PUT
+  touch key row, **synced automatically** between nodes (as the quick prompts are), latest edit winning. A PUT
   (`TouchKeysBody`: every id once; a reset sends the shipped order) is dated by the server, and only when
   the order changes (a save of the order in force must not win over a real edit elsewhere), and always after the
   date the node already holds (one adopted from a peer whose clock runs ahead would outrank the newer edit). Read leniently
@@ -582,7 +598,7 @@ app's state, left in place.
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
   and view, what claude said in a session (GET), an ended session's Resume and Remove, the git graph/commit/diff, the branch compare and its diff, and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
   Docker panel's list and actions, its dev servers' list and Stop, the machine's load and the AWS and DigitalOcean logins (its Delete and the ended session's Remove are the table's destructive entries, by design) — nothing else (not settings, hooks, projects; no DELETE either, and there is no Kill): off the table is 404, so a client bug
-  cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
+  cannot write a peer's settings beyond its commands (the touch keys and quick prompts are only ever read from a peer, by its link). Each segment is decoded and must be one plain name (no
   `.`/`..`/`/`); the literal segments are matched verbatim and only the `:param` slots are
   re-encoded into the peer URL; the body is streamed (never parsed, the peer
   validates it), the response comes back verbatim with only `content-type|length`, `nosniff`,
@@ -807,7 +823,7 @@ app's state, left in place.
   queued variables are the optimistic state, so a refetch mid-queue can neither flash an older
   list nor be the next write's base. `settings.updated` does not invalidate while writes are
   queued; the queue re-reads once it drains. Error → toast, no remembered rollback. The queue is
-  `hooks/useSettingsList.ts`, shared with the quick prompts (`useQuickPrompts`), as is `lib/listEdit.ts`.
+  `hooks/useSettingsList.ts`, over `lib/listEdit.ts`.
 - **What every page shares** is `AppShell`, the layout route: the New ticket sheet (`useNewTicket`) and the
   New session sheet (`useNewSession`), one of each, opened from any page with its project (and host)
   preselected; the palette and shortcuts; the tab title; the announcer. It draws nothing around the page.
@@ -954,10 +970,11 @@ app's state, left in place.
   the node lacks the command, a "Sync in Settings" link (`/settings#commands`); notes (differs,
   another zone) under each.
 - Settings → Sessions (`SessionsCard`): the "Resume sessions after a reboot" switch, written at once, no Save.
-- Settings → Quick prompts (`QuickPromptsCard`, `lib/quickPrompts.ts`): each row a textarea that commits on
-  blur (Enter is a new line) or with its ↑ ↓ (a tap blurs no field on some phones), Delete, a field that adds
-  one at the end. An edit whose save failed stays typed (`rowDraft`). Above Commands, which grows once the
-  peers' lists arrive and would push the card away from its hash.
+- Settings → Quick prompts (`QuickPromptsCard`, `hooks/useQuickPrompts.ts`, `lib/quickPrompts.ts`): grouped as the
+  commands (`quickPromptGroups`; "not on this machine" for a project only a peer maps), ↑ ↓ within a group. A row opens
+  `QuickPromptSheet`, the one form, which the terminal's Add opens too: text, `ProjectScopeFields` (Project and Skip on, shared
+  with `CommandDialog`), Delete in two taps (`confirmTap`: it deletes on every node). A refusal leaves it open with its text.
+  Above Commands, which grows once the peers' lists arrive and would push the card away from its hash.
 - Settings → Touch keys (`TouchKeysCard`, `hooks/useTouchKeys.ts`): the keys drawn as the bar draws them,
   wrapped; tap one (it lifts, lime), then tap where it goes (`moveKey`: it takes that key's place) — two taps
   for any move, no drag, saved at once (writes queued in one scope, the newest queued order shown). Reset
@@ -1062,13 +1079,21 @@ app's state, left in place.
   Compose, Quick prompts, →, Tab, Esc, ^C, ⇧⏎, ⏎, ↑, ↓, then ←, Copy, ⇧Tab, Attach. Never learned from taps
   (RIC-644): an order that moved by itself would move keys under the thumb. For the same reason the row
   shows no key until the settings answer (`orderInForce`; it keeps its height, so the pty is not re-fit).
-  Quick prompts (`QuickPromptsMenu`, RIC-660): a lightning button, in the header before Notes on a fine
-  pointer, in the bar on a coarse one; never in a shell nor on the ended terminal. A pick is **inserted,
+  Quick prompts (`QuickPromptsMenu`, RIC-660, RIC-671): a lightning button, a dropdown in the header before Notes on a fine
+  pointer, a bottom sheet from the bar on a coarse one (rows of 56px or more: the dropdown was hard to hit); never in a shell
+  nor on the ended terminal. The session's project's prompts first, then the general ones it does not skip
+  (`quickPromptsFor`), then Add and Manage. A pick is **inserted,
   never sent**, by the human's choice: `term.paste` of the text and a space (several lines stay one prompt,
   and a pasted slash command runs like a typed one, verified on 2.1.352), or, with the composer open, into
   its draft at the caret (`insertIntoDraft`). It opens on click, not on Radix's pointerdown: a swipe of the
   bar that starts on it must scroll. Focus then goes to the composer, or to the terminal on a fine pointer
   only. For a peer's session too, with this instance's list.
+  **Add** starts from the composer's draft, else from what is typed in claude's input box (`quickPromptPrefill`), and
+  changes neither. claude never says what is typed: `readClaudeInput` (`lib/terminal/claudeInput.ts`) reads it off the screen,
+  between the box's two rules, after `❯` and a **no-break space** (a menu's `❯ 1.` has a plain one), rows joined back where claude
+  wrapped them (at `cols - 4`; `wrapGlue`, shared with Copy), up to the first dim cell (claude's own suggestion is dim). Anything
+  drawn otherwise is null, an empty form, never a dialog's text. What is not on screen cannot be read, and the form says so: a paste of
+  about four lines or more is only `[Pasted text #1 +3 lines]`, and a prompt taller than the box shows its end. All of it as drawn by 2.1.358.
   Files (`lib/terminal/attachments.ts`): a paste with files and no text (capture phase on
   the holder, ahead of xterm), a drop, the accessory bar's picker (exact image types, so iOS
   hands HEIC over as JPEG), or a paste/drop on the composer's field (a phone's only Paste;
