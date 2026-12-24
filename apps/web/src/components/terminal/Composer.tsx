@@ -12,10 +12,11 @@ import { composerHeight } from "@/lib/terminal/composerHeight";
 /** Grow to five lines, then scroll: the field grows into the terminal's box. */
 const MAX_LINES = 5;
 
-/** What the page asks of an open composer: a quick prompt picked meanwhile goes into its draft. */
+/** What the page asks of an open composer: a quick prompt picked meanwhile goes into its draft, or is made of it. */
 export interface ComposerHandle {
   insert(text: string): void;
   focus(): void;
+  draft(): string;
 }
 
 interface Props {
@@ -80,6 +81,7 @@ export function Composer({ ref, term, onClose, onAttach }: Props) {
       el.setSelectionRange(next.caret, next.caret);
     },
     focus: () => input.current?.focus(),
+    draft: () => input.current?.value ?? "",
   }));
 
   const insert = () => {

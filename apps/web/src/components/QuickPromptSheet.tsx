@@ -143,7 +143,7 @@ export function QuickPromptSheet({ onClosed, ...form }: Props) {
     <Sheet open onOpenChange={(open) => !open && form.onClose()}>
       <SheetContent
         side="bottom"
-        className={SHEET_CONTENT_CLASS}
+        className={`${SHEET_CONTENT_CLASS} outline-none`}
         tabIndex={-1}
         // A text already there is to be read first: on a touch screen its field would raise the keyboard over the form.
         onOpenAutoFocus={(e) => {

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
 import { StateBadge } from "@/components/StateBadge";
 import { useNewSession, useNewTicket } from "@/components/AppShell";
+import { QuickPromptSheet } from "@/components/QuickPromptSheet";
 import { TopBar } from "@/components/TopBar";
 import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { AccessoryBar } from "@/components/terminal/AccessoryBar";
@@ -45,9 +46,11 @@ import { isKept, visibleNotes } from "@/lib/notes";
 import { othersWaiting } from "@/lib/peers";
 import { exitAction, pageSession, peerRow } from "@/lib/peerSession";
 import { dotSaysState } from "@/lib/sessionState";
+import { quickPromptPrefill, type Prefill } from "@/lib/quickPrompts";
 import { sessionName } from "@/lib/sidebar";
 import { safeHref } from "@/lib/url";
 import { attachFiles, previewHandle, uploadAttachments } from "@/lib/terminal/attachments";
+import { readClaudeInput } from "@/lib/terminal/claudeInput";
 import type { PickedLink } from "@/lib/terminal/links";
 import { cn } from "@/lib/utils";
 
@@ -145,21 +148,32 @@ export function TerminalPage() {
   const [copyScope, setCopyScope] = useState<string | null>(null);
   const composer = useRef<ComposerHandle>(null);
   // The quick prompts (RIC-660), in the header or in the touch bar. A pick is inserted, never sent: into
-  // the composer's draft while it is open, else as a paste, with a space after it so pieces chain (what
-  // is already typed in claude cannot be read, so none before it).
+  // the composer's draft while it is open, else as a paste, with a space after it so pieces chain (none
+  // before it: what is already typed in claude can only be read off the screen, not relied on here).
+  const focusInput = () => {
+    if (composer.current) composer.current.focus();
+    // On a touch screen focusing the terminal would raise the keyboard.
+    else if (window.matchMedia("(pointer: fine)").matches) term?.focus();
+  };
+  // Add's form, with the text found when it was tapped: neither the draft nor claude's input changes.
+  // Keyed by scope as the panels.
+  const [adding, setAdding] = useState<{ scope: string; prefill: Prefill } | null>(null);
   const quickPrompts = (place: "header" | "bar") => (
     <QuickPromptsMenu
       place={place}
       disabled={!term}
+      project={session?.project ?? null}
       onPick={(text) => {
         if (composer.current) composer.current.insert(text);
         else term?.paste(`${text} `);
       }}
-      onClosed={() => {
-        if (composer.current) composer.current.focus();
-        // On a touch screen focusing the terminal would raise the keyboard.
-        else if (window.matchMedia("(pointer: fine)").matches) term?.focus();
-      }}
+      onAdd={() =>
+        setAdding({
+          scope,
+          prefill: quickPromptPrefill(composer.current?.draft() ?? null, term && readClaudeInput(term.buffer.active, term.cols)),
+        })
+      }
+      onClosed={focusInput}
     />
   );
   // An image path tapped in the output, or a file just attached, shown over the terminal. Keyed by
@@ -520,8 +534,18 @@ export function TerminalPage() {
               />
             </>
           )}
-          {/* Both outside the header, which unmounts while the keyboard is up, and outside the live
-              branch: an image note opens over the "Session ended" panel too. */}
+          {/* All outside the header, which unmounts while the keyboard is up, and outside the live
+              branch: an image note opens over the "Session ended" panel too, and a session that ends
+              must not take a half-written quick prompt with it. */}
+          {adding?.scope === scope && (
+            <QuickPromptSheet
+              prompt={null}
+              prefill={adding.prefill}
+              project={session?.project}
+              onClose={() => setAdding(null)}
+              onClosed={focusInput}
+            />
+          )}
           {host.kind !== "loading" && (
             <NotesSheet
               host={hostName}
