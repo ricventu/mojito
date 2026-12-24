@@ -12,7 +12,7 @@ import { AccessoryBar } from "@/components/terminal/AccessoryBar";
 import { AttachmentPreview } from "@/components/terminal/AttachmentPreview";
 import { Composer, type ComposerHandle } from "@/components/terminal/Composer";
 import { copyWithToast } from "@/components/terminal/copyWithToast";
-import { CopyBuffer } from "@/components/terminal/CopyBuffer";
+import { CopySheet } from "@/components/terminal/CopySheet";
 import { ImageViewer } from "@/components/terminal/ImageViewer";
 import { LinkMenu } from "@/components/terminal/LinkMenu";
 import { NotesSheet } from "@/components/terminal/NotesSheet";
@@ -135,13 +135,14 @@ export function TerminalPage() {
   const seen = host.kind === "peer" ? peerRow(host.peer, id) : undefined;
   if (seen && known?.session !== seen) setKnown({ scope, session: seen });
   const lastKnown = known?.scope === scope ? known.session : null;
-  // The live xterm, handed up by TerminalView, for the accessory bar and its two panels.
+  // The live xterm, handed up by TerminalView, for the accessory bar, the composer and Copy.
   const [term, setTerm] = useState<Terminal | null>(null);
-  // At most one panel: both take their room from the terminal's box. Keyed by scope like
-  // `goneScope`, so a panel open on one terminal does not follow a link to the next.
-  const [panelState, setPanel] = useState<{ scope: string; kind: "compose" | "copy" } | null>(null);
-  const panel = panelState?.scope === scope ? panelState.kind : null;
-  const togglePanel = (kind: "compose" | "copy") => setPanel(panel === kind ? null : { scope, kind });
+  // The composer takes its room from the terminal's box; Copy is a sheet over it, so the pty keeps its
+  // size and an open composer its draft. Both keyed by scope like `goneScope`: open on one terminal,
+  // they do not follow a link to the next.
+  const [composeScope, setComposeScope] = useState<string | null>(null);
+  const composing = composeScope === scope;
+  const [copyScope, setCopyScope] = useState<string | null>(null);
   const composer = useRef<ComposerHandle>(null);
   // The quick prompts (RIC-660), in the header or in the touch bar. A pick is inserted, never sent: into
   // the composer's draft while it is open, else as a paste, with a space after it so pieces chain (what
@@ -497,15 +498,25 @@ export function TerminalPage() {
                 onClose={() => setPicked((s) => s && { ...s, open: false })}
                 onFocusTerminal={() => term?.focus()}
               />
-              {term && panel === "compose" && <Composer ref={composer} term={term} onClose={() => setPanel(null)} onAttach={attach} />}
-              {term && panel === "copy" && <CopyBuffer term={term} onClose={() => setPanel(null)} />}
+              {term && composing && <Composer ref={composer} term={term} onClose={() => setComposeScope(null)} onAttach={attach} />}
+              {term && (
+                <CopySheet
+                  host={hostName}
+                  sessionId={id}
+                  shell={session?.kind === "shell"}
+                  offline={!reachable}
+                  term={term}
+                  open={copyScope === scope}
+                  onOpenChange={(open) => setCopyScope(open ? scope : null)}
+                />
+              )}
               <AccessoryBar
                 term={term}
                 keyboardOpen={band.open}
-                onCompose={() => togglePanel("compose")}
+                onCompose={() => setComposeScope(composing ? null : scope)}
                 quickPrompts={session?.kind === "shell" ? null : quickPrompts("bar")}
                 onAttach={attach}
-                onCopy={() => togglePanel("copy")}
+                onCopy={() => setCopyScope(scope)}
               />
             </>
           )}

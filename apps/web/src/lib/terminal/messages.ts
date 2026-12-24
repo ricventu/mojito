@@ -15,3 +15,12 @@ export function messagesProblem(e: unknown, host: string | null): string {
   }
   return "Could not read the messages";
 }
+
+/** When claude said it: the time, and the day unless it is today. */
+export function messageTime(at: string, now: Date): string {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return "";
+  const time = date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  if (date.toDateString() === now.toDateString()) return time;
+  return `${date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}, ${time}`;
+}

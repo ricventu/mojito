@@ -78,6 +78,12 @@ describe("readMessages", () => {
     expect(await texts(lines(said("a", "one", "two")))).toEqual(["one\n\ntwo"]);
   });
 
+  it("reads a line however its JSON is spaced", async () => {
+    const spaced = JSON.stringify(JSON.parse(said("a", "one")), null, 1).replace(/\n/g, "");
+    expect(spaced).toContain('"type": "assistant"');
+    expect(await texts(lines(spaced))).toEqual(["one"]);
+  });
+
   it("is empty for an empty file", async () => {
     expect(await readMessages(file(""))).toEqual({ messages: [], more: false });
   });

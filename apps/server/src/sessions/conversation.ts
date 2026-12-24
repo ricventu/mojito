@@ -43,7 +43,7 @@ interface ConversationLine {
  */
 function messageOf(line: string): SessionMessage | null {
   // Most lines are tool calls and results, some of them megabytes long: not worth parsing.
-  if (!line.includes('"type":"assistant"') || !line.includes('"type":"text"')) return null;
+  if (!line.includes('"assistant"') || !line.includes('"text"')) return null;
   let row: ConversationLine | null;
   try {
     row = JSON.parse(line) as ConversationLine | null;

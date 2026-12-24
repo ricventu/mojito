@@ -121,3 +121,11 @@ export const noteKeys = {
   all: ["notes"] as const,
   list: (host: string | null, sessionId: string) => ["notes", host ?? "", sessionId] as const,
 };
+
+/**
+ * What claude said in a session, per host. Outside `qk`: read each time Copy opens and still while it
+ * is, since text that moves under a selection cannot be copied.
+ */
+export const messageKeys = {
+  list: (host: string | null, sessionId: string) => ["messages", host ?? "", sessionId] as const,
+};

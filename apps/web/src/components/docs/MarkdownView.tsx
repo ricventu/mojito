@@ -20,6 +20,16 @@ interface Props {
 }
 
 /**
+ * How rendered Markdown looks. Inline code loses the plugin's literal backticks for a tint; code
+ * inside `pre` keeps the block's look.
+ */
+export const PROSE_CLASS =
+  "prose prose-neutral prose-sm max-w-none wrap-break-word dark:prose-invert prose-code:font-normal prose-code:before:content-none prose-code:after:content-none [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5";
+
+/** Headings that stay under the title of the panel they are in. */
+export const PANEL_HEADINGS_CLASS = "prose-headings:mt-4 prose-headings:mb-1 prose-headings:text-sm prose-headings:font-semibold";
+
+/**
  * A document rendered. Raw HTML in the markdown is not rendered (react-markdown's default, no
  * `rehype-raw`), so nothing here needs sanitizing. Images show their alt text only: a relative one
  * would need a file route, a remote one a fetch nobody asked for.
@@ -61,14 +71,7 @@ export function MarkdownView({ content, host, project, ticket, branch = null, pa
     ),
   };
   return (
-    // Inline code loses the plugin's literal backticks for a tint; code inside `pre` keeps the block's look.
-    <div
-      className={cn(
-        "prose prose-neutral prose-sm max-w-none wrap-break-word dark:prose-invert prose-code:font-normal prose-code:before:content-none prose-code:after:content-none [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-0.5",
-        // In a panel, headings stay under the panel's own title.
-        compact ? "prose-headings:mt-4 prose-headings:mb-1 prose-headings:text-sm prose-headings:font-semibold" : "sm:prose-base",
-      )}
-    >
+    <div className={cn(PROSE_CLASS, compact ? PANEL_HEADINGS_CLASS : "sm:prose-base")}>
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
         {content}
       </ReactMarkdown>

@@ -268,6 +268,13 @@ app's state, left in place.
   miss claude's scratchpad (`/tmp/claude-<uid>/…`). What keeps it a viewer: `isImagePath`, a
   regular file ≤ 10 MB, the type sniffed from the bytes (a `.png` holding `.env` is 415), served
   `nosniff`, `CSP: sandbox`, `no-store`.
+- **What claude said** (RIC-670, spec `2026-12-24-copy-messages-design.md`; `GET /api/sessions/:id/messages` →
+  `MessagesAnswer`, `sessions/conversation.ts`): the last 50 messages as Markdown, for the terminal's Copy, from claude's
+  own `<CLAUDE_CONFIG_DIR or ~/.claude>/projects/*/<claudeSessionId>.jsonl`: the screen has them wrapped at the pane's
+  width, a screenful at a time. The file is looked for by name (`EnterWorktree` moves it to another folder) and read from
+  its **end** in 1 MB chunks, 64 MB at most: it reaches 90 MB, nearly all tool results. Its format is claude's and
+  undocumented (read on 2.1.358): a line of another shape, or half written, is skipped; so are subagents, thinking and API
+  errors. 404 `NO_CONVERSATION` for a shell or a session with nothing said yet. Never stored nor logged.
 - **Pull / Push** (`git/`, `POST /api/projects/:name/pull|push` → `GitSyncResult`): git with no
   shell, `LC_ALL=C` (sync.ts reads its messages) and `GIT_TERMINAL_PROMPT=0`. Pull = fetch, then
   fast-forward if only behind, rebase onto `@{u}` if diverged **on a clean tree**; push = push to
@@ -573,7 +580,7 @@ app's state, left in place.
   client** (spec `2026-11-02-peer-sessions-in-place-design.md`), so the browser only ever talks to
   this instance: an **allowlisted** HTTP relay, `/api/peers/:name/<rest>` (`peers/relay.ts`,
   `matchRelay` + `relayRequest`), and the pty relay above. The table is image upload
-  and view, an ended session's Resume and Remove, the git graph/commit/diff, the branch compare and its diff, and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
+  and view, what claude said in a session (GET), an ended session's Resume and Remove, the git graph/commit/diff, the branch compare and its diff, and Reload's fetch, the docs list/file, the commands list (GET, for sync), the command sync (`POST commands/sync`: commands only, the one settings write on the table), a command's `…/run` (the body is the command), the schedules (list, create, edit, remove), a session's notes (list, add, remove) and the
   Docker panel's list and actions, its dev servers' list and Stop, the machine's load and the AWS and DigitalOcean logins (its Delete and the ended session's Remove are the table's destructive entries, by design) — nothing else (not settings, hooks, projects; no DELETE either, and there is no Kill): off the table is 404, so a client bug
   cannot write a peer's settings beyond its commands. Each segment is decoded and must be one plain name (no
   `.`/`..`/`/`); the literal segments are matched verbatim and only the `:param` slots are
@@ -1040,9 +1047,16 @@ app's state, left in place.
   buttons, a phone's header ran past its right edge) and the state sits under the title. `syncGeometry`
   always publishes the size,
   re-fit refused while the iOS keyboard is up; accessory bar (coarse pointers only), composer
-  (`term.paste`, no CR — do not turn it into a paste box), buffer copy in a `<pre>` (`bufferText`
-  joins back the rows claude word-wrapped at the pane width — tmux never sets xterm's wrap flag —
-  and leaves its diff view as drawn).
+  (`term.paste`, no CR — do not turn it into a paste box).
+  **Copy** (RIC-670, `CopySheet`, `MessageList`, `hooks/useMessages.ts`): the bar's Copy key opens a sheet over the
+  terminal (never beside it: the pty keeps its size), Messages or Screen, both snapshots of when it opened — text that
+  moves cannot be selected. Messages: claude's last ones, rendered; Copy on each hands over `text/html`
+  (`messageHtml`, read back from the page without Mojito's classes; `data-copy-skip` leaves an element out) with the
+  Markdown as `text/plain`, Copy on a code block its text alone, and a tap on inline code copies it. Screen: the buffer
+  in a `<pre>`, for a tool's output or a dialog (`bufferText` joins back the rows claude word-wrapped at the pane
+  width — tmux never sets xterm's wrap flag — and leaves its diff view as drawn); a shell has it alone, and it stands in,
+  under the reason, when the messages cannot be read. Closing gives the focus to nothing on a touch screen: the terminal
+  would raise the keyboard.
   The bar's order is the human's, from Settings → Touch keys (RIC-659, `useTouchKeys`, `slotsInOrder`);
   the shipped one is `lib/terminal/accessoryKeys.ts` (`ACCESSORY_SLOTS`, each slot with its `TouchKeyId`):
   Compose, Quick prompts, →, Tab, Esc, ^C, ⇧⏎, ⏎, ↑, ↓, then ←, Copy, ⇧Tab, Attach. Never learned from taps
@@ -1102,7 +1116,7 @@ app's state, left in place.
   its Undo window counts as gone for the link menu's "Kept" (`visibleNotes`); Keep or Add of the same
   text then cancels that removal (`pendingNote`) instead of posting, which the Remove would delete.
   A desktop selection is kept from the "Copied" toast (`noteFromSelection`: trimmed, 1..`NOTE_MAX_CHARS`,
-  no NUL; one http(s) URL is a `url` note, anything else `text`); the phone's "Copy text" panel has no Keep.
+  no NUL; one http(s) URL is a `url` note, anything else `text`); the phone's Copy sheet has no Keep.
   xterm's platform detection was verified correct under Vite, so v1's
   `restoreTerminalPlatform` is not ported; `platform.build.test.ts` bundles xterm with the
   app's Vite config and fails if anything starts shimming `process` (a dev warning too).

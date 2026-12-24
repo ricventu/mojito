@@ -1,7 +1,7 @@
 import { NO_CONVERSATION } from "@mojito/shared";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api";
-import { messagesPath, messagesProblem } from "@/lib/terminal/messages";
+import { messagesPath, messagesProblem, messageTime } from "@/lib/terminal/messages";
 
 describe("messagesPath", () => {
   it("names the session", () => {
@@ -25,5 +25,19 @@ describe("messagesProblem", () => {
   it("says any other failure plainly", () => {
     expect(messagesProblem(failed(500, "boom"), "mac")).toBe("Could not read the messages");
     expect(messagesProblem(new TypeError("Load failed"), null)).toBe("Could not read the messages");
+  });
+});
+
+describe("messageTime", () => {
+  const now = new Date(2026, 11, 24, 18, 0);
+
+  it("is the time alone today, with the day before it otherwise", () => {
+    expect(messageTime(new Date(2026, 11, 24, 9, 5).toISOString(), now)).toBe("09:05");
+    expect(messageTime(new Date(2026, 11, 3, 14, 2).toISOString(), now)).toBe("3 Dec, 14:02");
+    expect(messageTime(new Date(2025, 11, 24, 9, 5).toISOString(), now)).toBe("24 Dec, 09:05");
+  });
+
+  it("is nothing for a time claude wrote some other way", () => {
+    expect(messageTime("soon", now)).toBe("");
   });
 });
