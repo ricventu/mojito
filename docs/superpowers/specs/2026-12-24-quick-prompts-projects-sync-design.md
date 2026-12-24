@@ -1,6 +1,6 @@
 # Quick prompts: add from the terminal, a phone menu, projects and sync (RIC-671)
 
-Status: draft, waiting for approval. Changes the quick prompts of `2026-12-17-quick-prompts-design.md` (RIC-660).
+Approved 2026-12-24. Changes the quick prompts of `2026-12-17-quick-prompts-design.md` (RIC-660).
 
 ## Why
 
