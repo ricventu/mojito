@@ -143,7 +143,12 @@ app's state, left in place.
   **What a session says** (spec `2026-12-15-sessions-first-home-design.md`): Stop's
   `last_assistant_message` becomes `SessionMeta.lastMessage` (`closingText.ts`: plain text, at most
   300 characters, the **end** of the message — a question sits there, and cut at the start "Which one
-  do you want?" was lost). It stays through the next turn and goes with its conversation: a fresh
+  do you want?" was lost). The next prompt clears it (RIC-672: a question already answered stayed on the row
+  for the whole turn), and while the session works `LiveMessages` (`liveMessages.ts`), on each round of the
+  pane poll, reads claude's last message from its conversation file: no hook carries it before the Stop.
+  Only one said after that prompt counts, the file still ending with the previous turn's until then; a file
+  that has not grown is not read again. claude records some of its notes between tools as `thinking`, which is
+  skipped, so the row may be one note behind (2.1.358). It goes with its conversation: a fresh
   launch, a `/clear` or a `/resume` of another one clears it, Mojito's own Resume keeps it. Optional:
   an older peer sends none. A blocked session's `alert` is the question itself (`AskUserQuestion`'s
   first one, from PreToolUse or PermissionRequest), and a generic alert ("claude is waiting for you")
@@ -613,7 +618,8 @@ app's state, left in place.
   (`SessionGroups`), never on every row. A row is one link to its
   terminal (`data-card-focus`): name, the message's end (`rowMessage`: the alert when blocked, else
   `lastMessage`, muted while working; `closingTail` keeps the last whole sentences that fit, never
-  parting a question from what follows its colon), the state's word and since when (an idle one the time
+  parting a question from what follows its colon, and fills up with the words before when they are less than
+  half of what fits; 200 characters of a finished turn, 80 of one at work, whose row changes every few seconds), the state's word and since when (an idle one the time
   alone: its state is the dot). An offline peer is one line at the foot. `main` must stay without
   `@container`: it can become the containing block of the fixed column.
   **Projects** (`Projects`, `ProjectBlock`; `lib/homeBlocks.ts`): the heading with `FilterBar`, the

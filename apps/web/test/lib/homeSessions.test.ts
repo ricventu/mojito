@@ -102,6 +102,11 @@ describe("closingTail", () => {
     expect(closingTail(question, 40)).toBe("…it read: the copy or the replica?");
   });
 
+  it("fills up with the words before when the last sentences say too little alone (RIC-672)", () => {
+    const text = "Open Claude Code in that folder and write: Run the plan docs/plans/leads.md with subagents. First rebase on origin/main.";
+    expect(closingTail(text, 80)).toBe("…Run the plan docs/plans/leads.md with subagents. First rebase on origin/main.");
+  });
+
   it("cuts a single endless word", () => {
     expect(closingTail("x".repeat(50), 10)).toBe(`…${"x".repeat(10)}`);
   });

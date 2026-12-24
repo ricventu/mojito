@@ -69,10 +69,10 @@ export function handleHook(id: string, event: string, deps: HookDeps, body?: unk
     const next = mapHook(event, before.state, payload, before.alert);
     // A new conversation id (the first hook, a `/clear`) is news too: it is what Resume needs.
     const newId = payload.sessionId !== undefined && payload.sessionId !== before.claudeSessionId;
-    // What belongs to a conversation goes with it: its closing message (a Stop brings a new one) and
-    // the worktree it worked in.
+    // What belongs to a conversation goes with it: claude's last message and the worktree it worked in.
+    // A prompt drops the message too: it answers it, and the turn's own come next (liveMessages.ts).
     const fresh = startsConversation(event, payload, before);
-    const message = event === "Stop" ? payload.lastMessage : fresh ? null : undefined;
+    const message = event === "Stop" ? payload.lastMessage : fresh || event === "UserPromptSubmit" ? null : undefined;
     const newMessage = message !== undefined && message !== before.lastMessage;
     const lastBranch = before.branch ?? null;
     const kept = fresh ? null : lastBranch;

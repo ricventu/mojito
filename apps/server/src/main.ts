@@ -24,6 +24,8 @@ import { closeRun, resumeAfterReboot } from "./sessions/rebootResume";
 import { reconcileSessions } from "./sessions/reconcile";
 import { EndWatch } from "./sessions/ends";
 import { oomKilledSince, paneScope } from "./sessions/oom";
+import { claudeConfigDir } from "./sessions/conversation";
+import { LiveMessages } from "./sessions/liveMessages";
 import { startPaneWatch } from "./sessions/paneWatch";
 import { startScheduler } from "./schedules/scheduler";
 import { linearImageFetcher } from "./tasks/images";
@@ -93,8 +95,9 @@ async function main(): Promise<void> {
   }
   tickets.start();
   // Every 5 s from tmux: session names (`/rename` fires no hook, the pane title has it), and
-  // the sessions whose tmux is gone with no SessionEnd (paneWatch.ts).
-  const stopPanes = startPaneWatch({ sessions, bus, ends, livePanes: () => livePanes(PREFIX) });
+  // the sessions whose tmux is gone with no SessionEnd (paneWatch.ts); with them, what the working ones say.
+  const messages = new LiveMessages({ sessions, bus, configDir: claudeConfigDir(cfg.home) });
+  const stopPanes = startPaneWatch({ sessions, bus, ends, messages, livePanes: () => livePanes(PREFIX) });
 
   // The other instances: one event socket each, never awaited — a peer that is down only means
   // its sidebar section says offline.
@@ -182,6 +185,7 @@ async function main(): Promise<void> {
     stopPanes();
     stopScheduler();
     ends.stop();
+    messages.stop();
     for (const ws of wss.clients) ws.terminate();
     server.close(() => {
       db.close();

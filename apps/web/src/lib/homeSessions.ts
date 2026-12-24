@@ -18,8 +18,9 @@ export function liveEverywhere(local: SessionMeta[], peers: PeerSnapshot[]): Boa
 
 /**
  * The last whole sentences of a message that fit in `max` characters: the end, where a question
- * sits, rather than the start a line clamp would keep. A last sentence too long on its own is cut
- * at a word.
+ * sits, rather than the start a line clamp would keep. When they fill less than half of it (a last
+ * sentence too long on its own, or one that says little without what comes before: "First rebase on
+ * origin/main."), the last `max` characters instead, cut at a word.
  */
 export function closingTail(text: string, max = 140): string {
   if (text.length <= max) return text;
@@ -30,15 +31,15 @@ export function closingTail(text: string, max = 140): string {
     if (longer.length > max) break;
     tail = longer;
   }
-  if (tail !== "") return tail;
+  if (tail.length >= max / 2) return tail;
   const cut = text.slice(-max);
   return `…${cut.slice(cut.indexOf(" ") + 1)}`;
 }
 
 /**
  * What a session's row says under its name: what it is blocked on, else the end of claude's last
- * message, muted while the session works (it is the previous turn's). Null when there is none: no
- * turn yet, or a peer on a build that sends none.
+ * message, muted while the session works (more is coming). Null when there is none: no turn yet, one
+ * claude has said nothing in so far, or a peer on a build that sends none.
  */
 export function rowMessage(s: SessionMeta): { text: string; tone: "normal" | "muted" | "alert" } | null {
   if (s.state === "needs-input") return s.alert ? { text: s.alert, tone: "alert" } : null;

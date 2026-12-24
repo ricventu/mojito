@@ -210,11 +210,17 @@ describe("handleHook", () => {
     expect(events).toHaveLength(1);
   });
 
-  it("keeps it while the next turn works, and when a Stop carries none", () => {
-    const { sessions, deps } = setup(meta({ lastMessage: "Ready?" }));
+  it("drops it when the next turn starts: the human has answered it (RIC-672)", () => {
+    const { sessions, events, deps } = setup(meta({ lastMessage: "Ready?" }));
     handleHook("mj-RIC-1", "UserPromptSubmit", deps);
+    expect(sessions.get("mj-RIC-1")?.lastMessage).toBeNull();
+    expect(events).toHaveLength(1);
+  });
+
+  it("keeps the turn's own when a Stop carries none", () => {
+    const { sessions, deps } = setup(meta({ lastMessage: "Checking." }));
     handleHook("mj-RIC-1", "Stop", deps, {});
-    expect(sessions.get("mj-RIC-1")?.lastMessage).toBe("Ready?");
+    expect(sessions.get("mj-RIC-1")?.lastMessage).toBe("Checking.");
   });
 
   it("records it from a Stop that leaves a background agent at work", () => {
