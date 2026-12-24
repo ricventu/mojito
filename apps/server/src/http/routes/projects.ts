@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { isAbsolute } from "node:path";
-import { ProjectBody, removeCommandsProject, renameCommandsProject, stampEdits, type CommandsSetting } from "@mojito/shared";
+import { ProjectBody, removeCommandsProject, renameCommandsProject, renameQuickPromptsProject, stampEdits, unskipProject, type CommandsSetting, type QuickPromptsState } from "@mojito/shared";
 import { Hono } from "hono";
 import { expandHome } from "../../homePath";
 import { stampTime, type AppDeps } from "../app";
@@ -36,6 +36,16 @@ export function projectRoutes(deps: AppDeps): Hono {
     deps.bus.emit({ type: "settings.updated" });
   };
 
+  // Its quick prompts follow its rename too, but outlive its removal: a delete would reach the nodes
+  // that still have the project (`unskipProject`).
+  const updateQuickPrompts = (next: (s: QuickPromptsState) => QuickPromptsState) => {
+    const before = deps.settings.quickPrompts();
+    const after = next(before);
+    if (after === before) return;
+    deps.settings.setQuickPrompts(after);
+    deps.bus.emit({ type: "quickPrompts.changed" });
+  };
+
   return new Hono()
     .get("/projects", (c) => c.json(deps.projects.list()))
     .post("/projects", async (c) => {
@@ -61,6 +71,7 @@ export function projectRoutes(deps: AppDeps): Hono {
         if (deps.projects.get(p.name)) return c.json({ error: `project already exists: ${p.name}` }, 409);
         deps.projects.rename(name, p);
         updateCommands((s) => renameCommandsProject(s, name, p.name));
+        updateQuickPrompts((s) => renameQuickPromptsProject(s, name, p.name, stampTime(deps)));
         if (deps.schedules.renameProject(name, p.name) > 0) deps.bus.emit({ type: "schedules.changed" });
       } else {
         deps.projects.upsert(p);
@@ -73,6 +84,7 @@ export function projectRoutes(deps: AppDeps): Hono {
       if (!deps.projects.get(name)) return c.json({ error: `project not found: ${name}` }, 404);
       deps.projects.remove(name);
       updateCommands((s) => removeCommandsProject(s, name));
+      updateQuickPrompts((s) => unskipProject(s, name));
       changed();
       return c.json({ ok: true });
     });

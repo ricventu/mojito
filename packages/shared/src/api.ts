@@ -2,7 +2,6 @@ import { z } from "zod";
 import { EFFORTS, MODELS } from "./models";
 import { CommandsSettingBody } from "./commandSchemas";
 import { PromptsBody } from "./prompts";
-import { QUICK_PROMPT_MAX, QUICK_PROMPTS_MAX } from "./quickPrompts";
 import { TOUCH_KEY_IDS } from "./touchKeys";
 
 export const LaunchTicketBody = z.object({
@@ -56,19 +55,6 @@ export const FavoritesBody = z
     }
   });
 
-/** Quick prompts (RIC-660), whole list: trimmed texts, none twice. */
-export const QuickPromptsBody = z
-  .array(
-    z
-      .string()
-      .trim()
-      .min(1)
-      .max(QUICK_PROMPT_MAX)
-      .refine((text) => !text.includes("\0"), "NUL is not allowed"),
-  )
-  .max(QUICK_PROMPTS_MAX)
-  .refine((list) => new Set(list).size === list.length, "duplicate quick prompt");
-
 /** The touch keys' order (RIC-659): every key once. A reset sends the shipped order. */
 export const TouchKeysBody = z.object({
   order: z
@@ -81,7 +67,6 @@ export const SettingsBody = z.object({
   statusDefaults: z.record(z.string(), z.object({ model: z.enum(MODELS), effort: z.enum(EFFORTS) })).optional(),
   prompts: PromptsBody.optional(),
   favorites: FavoritesBody.optional(),
-  quickPrompts: QuickPromptsBody.optional(),
   commands: CommandsSettingBody.optional(),
   resumeAfterReboot: z.boolean().optional(),
   /** Stamped by the server, which keeps it only when the order changed. */

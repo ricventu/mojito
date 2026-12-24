@@ -11,5 +11,7 @@ export type MojitoEvent =
   /** A schedule was created, edited, deleted or fired. */
   | { type: "schedules.changed" }
   | { type: "notes.changed"; sessionId: string }
+  /** A quick prompt was added, edited, moved or deleted, here or by a peer's merge. */
+  | { type: "quickPrompts.changed" }
   /** A peer's snapshot changed (connected, a session moved, went offline). Without `ended`: those did not. */
   | { type: "peers.updated"; peer: PeerSnapshot };

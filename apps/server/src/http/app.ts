@@ -38,6 +38,7 @@ import { hookRoutes } from "./routes/hook";
 import { peerRoutes } from "./routes/peers";
 import { projectRoutes } from "./routes/projects";
 import { noteRoutes } from "./routes/notes";
+import { quickPromptRoutes } from "./routes/quickPrompts";
 import { scheduleRoutes } from "./routes/schedules";
 import { sessionRoutes } from "./routes/sessions";
 import { settingsRoutes } from "./routes/settings";
@@ -126,6 +127,7 @@ export function createApp(deps: AppDeps): Hono {
   app.route("/api", awsRoutes(deps));
   app.route("/api", doctlRoutes(deps));
   app.route("/api", settingsRoutes(deps));
+  app.route("/api", quickPromptRoutes(deps));
   app.route("/api", ticketRoutes(deps));
   app.route("/api", sessionRoutes(deps));
   app.route("/api", taskRoutes(deps));

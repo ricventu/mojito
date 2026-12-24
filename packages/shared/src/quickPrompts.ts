@@ -279,26 +279,3 @@ export function mergeQuickPrompts(mine: QuickPromptsState, theirs: QuickPromptsS
   }
   return changed ? split([...known.values()]) : mine;
 }
-
-/**
- * The stored list, read leniently: each entry that is no longer valid, or repeats an earlier one, is
- * dropped alone. Served empty for one bad entry, the next write would wipe the human's others.
- * `warn` is called at most once per read, with every problem found.
- */
-export function readQuickPrompts(raw: unknown, warn?: (problem: string) => void): string[] {
-  if (!Array.isArray(raw)) {
-    warn?.("not a list");
-    return [];
-  }
-  const out: string[] = [];
-  const problems: string[] = [];
-  for (const [i, entry] of (raw as unknown[]).entries()) {
-    const text = typeof entry === "string" ? entry.trim() : "";
-    if (text === "" || text.length > QUICK_PROMPT_MAX || text.includes("\0")) problems.push(`item ${i} dropped (not a valid text)`);
-    else if (out.includes(text)) problems.push(`item ${i} dropped (repeated)`);
-    else if (out.length >= QUICK_PROMPTS_MAX) problems.push(`item ${i} dropped (over ${QUICK_PROMPTS_MAX})`);
-    else out.push(text);
-  }
-  if (problems.length > 0) warn?.(problems.join("; "));
-  return out;
-}

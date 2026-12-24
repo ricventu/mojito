@@ -232,3 +232,39 @@ describe("projects.changed", () => {
     expect(changed(events)).toBe(0);
   });
 });
+
+describe("a project's quick prompts", () => {
+  const OLD = "2026-12-01T00:00:00.000Z";
+  const NOW = "2026-12-24T10:00:00.000Z";
+  const own = { id: "qp-0000000000000001", text: "own", project: "Web", excluded: [], editedAt: OLD };
+  const general = { id: "qp-0000000000000002", text: "general", project: null, excluded: ["Web"], editedAt: OLD };
+  const start = () => {
+    const s = setup({ now: () => Date.parse(NOW) });
+    s.projects.upsert(web);
+    s.settings.setQuickPrompts({ items: [own, general], gone: [] });
+    return s;
+  };
+
+  it("a rename takes the quick prompts along, dated", async () => {
+    const { req, settings, events } = start();
+    await req("/api/projects/Web", { method: "PUT", json: { ...web, name: "Site" } });
+    expect(settings.quickPrompts().items).toEqual([
+      { ...own, project: "Site", editedAt: NOW },
+      { ...general, excluded: ["Site"] },
+    ]);
+    expect(events).toContainEqual({ type: "quickPrompts.changed" });
+  });
+
+  it("a removal keeps the project's quick prompts and only un-skips it", async () => {
+    const { req, settings, events } = start();
+    await req("/api/projects/Web", { method: "DELETE" });
+    expect(settings.quickPrompts()).toEqual({ items: [own, { ...general, excluded: [] }], gone: [] });
+    expect(events).toContainEqual({ type: "quickPrompts.changed" });
+  });
+
+  it("an edit of the path alone says nothing of them", async () => {
+    const { req, events } = start();
+    await req("/api/projects/Web", { method: "PUT", json: { ...web, path: "/repo/web2" } });
+    expect(events).not.toContainEqual({ type: "quickPrompts.changed" });
+  });
+});

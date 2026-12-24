@@ -24,8 +24,6 @@ export interface Settings {
   /** Always complete: a prompt never edited answers its default. */
   prompts: Prompts;
   favorites: Favorite[];
-  /** Pieces of prompt to insert into an open session (RIC-660), in the order shown. */
-  quickPrompts: string[];
   /** After a reboot of this machine its live claude sessions are resumed (the server's `rebootResume.ts`). */
   resumeAfterReboot: boolean;
   /** The touch key row's order (RIC-659), synced between nodes; null: never edited, the shipped order. */

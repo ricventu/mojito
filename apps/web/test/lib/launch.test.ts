@@ -8,7 +8,6 @@ const settings: Settings = {
   prompts: DEFAULT_PROMPTS,
   resumeAfterReboot: true,
   favorites: [],
-  quickPrompts: [],
   touchKeys: null,
   commands: EMPTY_COMMANDS,
 };

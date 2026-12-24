@@ -1,4 +1,4 @@
-import { DEFAULT_PROMPTS, EMPTY_COMMANDS, FavoritesBody, normalizeCommands, readCommandsSetting, readQuickPrompts, readTouchKeys, type CommandsSetting, type PromptKey, type Settings, type SettingsBody, type StatusDefault, type TouchKeys } from "@mojito/shared";
+import { DEFAULT_PROMPTS, EMPTY_COMMANDS, FavoritesBody, normalizeCommands, quickPromptsFromTexts, readCommandsSetting, readQuickPromptsState, readTouchKeys, type CommandsSetting, type PromptKey, type QuickPromptsState, type Settings, type SettingsBody, type StatusDefault, type TouchKeys } from "@mojito/shared";
 import type { Db } from "./db";
 
 const STATUSES = ["Backlog", "Todo", "In Progress", "In Review"] as const;
@@ -6,7 +6,7 @@ const STATUSES = ["Backlog", "Todo", "In Progress", "In Review"] as const;
 export function defaultSettings(): Settings {
   const statusDefaults: Record<string, StatusDefault> = {};
   for (const s of STATUSES) statusDefaults[s] = { model: "opus", effort: "high" };
-  return { statusDefaults, prompts: { ...DEFAULT_PROMPTS }, favorites: [], quickPrompts: [], commands: EMPTY_COMMANDS, resumeAfterReboot: true, touchKeys: null };
+  return { statusDefaults, prompts: { ...DEFAULT_PROMPTS }, favorites: [], commands: EMPTY_COMMANDS, resumeAfterReboot: true, touchKeys: null };
 }
 
 const PROMPT_KEYS = Object.keys(DEFAULT_PROMPTS) as PromptKey[];
@@ -68,18 +68,28 @@ export class SettingsRepo {
         console.warn(`settings: stored commands: dropped what no longer validates (${why})`);
       });
     }
-    const storedQuickPrompts = this.read("quickPrompts");
-    if (storedQuickPrompts !== undefined) {
-      out.quickPrompts = readQuickPrompts(storedQuickPrompts, (why) => {
-        if (this.warnedQuickPrompts) return;
-        this.warnedQuickPrompts = true;
-        console.warn(`settings: stored quick prompts: dropped what is not valid (${why})`);
-      });
-    }
     const resumeAfterReboot = this.read("resumeAfterReboot");
     if (typeof resumeAfterReboot === "boolean") out.resumeAfterReboot = resumeAfterReboot;
     out.touchKeys = readTouchKeys(this.read("touchKeys"));
     return out;
+  }
+
+  /**
+   * The quick prompts, which have routes of their own (`http/routes/quickPrompts.ts`), not `get()`.
+   * Until their first write they are RIC-660's plain texts, under the `quickPrompts` key: left there.
+   */
+  quickPrompts(): QuickPromptsState {
+    const stored = this.read("quickPromptList");
+    if (stored === undefined) return quickPromptsFromTexts(this.read("quickPrompts"));
+    return readQuickPromptsState(stored, (why) => {
+      if (this.warnedQuickPrompts) return;
+      this.warnedQuickPrompts = true;
+      console.warn(`settings: stored quick prompts: dropped what is not valid (${why})`);
+    });
+  }
+
+  setQuickPrompts(state: QuickPromptsState): void {
+    this.put("quickPromptList", state);
   }
 
   /** Mojito's own bookkeeping beside the settings, never part of `get()`; null when absent or unreadable. */
@@ -116,7 +126,6 @@ export class SettingsRepo {
       this.put("prompts", edited);
     }
     if (s.favorites) this.put("favorites", s.favorites);
-    if (s.quickPrompts) this.put("quickPrompts", s.quickPrompts);
     if (s.commands) this.put("commands", normalizeCommands(s.commands));
     if (s.resumeAfterReboot !== undefined) this.put("resumeAfterReboot", s.resumeAfterReboot);
   }
