@@ -25,3 +25,4 @@ export * from "./schedules";
 export * from "./scheduleSchemas";
 export * from "./notes";
 export * from "./noteSchemas";
+export * from "./messages";
