@@ -77,15 +77,19 @@ export function browserClipboard(): ClipboardEnv {
         }
       : undefined,
     execCopy(text, html) {
+      // WebKit answers false with nothing selected, though it takes the text the event gives it: the
+      // event is what tells.
+      let supplied = false;
       const supply = (e: ClipboardEvent) => {
         e.clipboardData?.setData("text/plain", text);
         if (html !== undefined) e.clipboardData?.setData("text/html", html);
         e.preventDefault();
         e.stopPropagation();
+        supplied = e.clipboardData !== null;
       };
       document.addEventListener("copy", supply, { capture: true });
       try {
-        return document.execCommand("copy");
+        return document.execCommand("copy") || supplied;
       } catch {
         return false;
       } finally {

@@ -13,7 +13,7 @@ interface Props {
   onCompose(): void;
   /** The quick prompts button, drawn in its slot; null where there is none (a shell). */
   quickPrompts: ReactNode;
-  /** Open the buffer copy overlay. */
+  /** Open the Copy sheet. */
   onCopy(): void;
   /** Files picked for claude. */
   onAttach(files: File[]): void;

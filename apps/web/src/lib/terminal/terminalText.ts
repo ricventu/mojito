@@ -19,11 +19,9 @@
  *
  * Changing the renderer fixes none of the first three. So the fix is
  * the one the composer already established in the other direction: **give iOS
- * a real text surface** and let its own long-press → "Copy" do the work. That
- * matters twice over here, because Mojito is served over plain http
- * on the LAN, and outside a secure context `navigator.clipboard` does not
- * exist — a "copy to clipboard" button could not work from a phone at all.
- * Native selection needs no API.
+ * a real text surface** and let its own long-press → "Copy" do the work.
+ * What claude said is copied from its own conversation instead (`messages.ts`);
+ * this is for everything else on screen.
  *
  * The pure half of the usual split (cf. `resolveInitialToken` ÷ `useToken`):
  * the buffer is structural, so this is testable in the node-only vitest setup

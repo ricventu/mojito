@@ -41,7 +41,7 @@ app's state, left in place.
   `ScheduleRun`, `ScheduleOutcome`, `SchedulesAnswer`, `SCHEDULES_MAX`, `isScheduleId`,
   `canonicalDays`; `ScheduleBody` in `scheduleSchemas.ts`), the session notes' (`SessionNote`, `NoteKind`,
   `NotesAnswer`, `NoteAdded`, `NOTE_MAX_CHARS`, `NOTES_MAX`, `isNoteId`, `isHttpUrl`; `NoteBody` in
-  `noteSchemas.ts`), and
+  `noteSchemas.ts`), what claude said (`SessionMessage`, `MessagesAnswer`, `NO_CONVERSATION`), and
   `openEventStream` (used by the web and by the server's peer links; its `schedule` timer, typed
   `ScheduleTimer` — `Schedule` is the schedules' type — is required: the package has no timer typings). Consumed as source, no build; zod **4** everywhere (the Agent
   SDK's peer). A module that builds a schema at load keeps zod in every bundle importing it, so
@@ -1051,11 +1051,11 @@ app's state, left in place.
   **Copy** (RIC-670, `CopySheet`, `MessageList`, `hooks/useMessages.ts`): the bar's Copy key opens a sheet over the
   terminal (never beside it: the pty keeps its size), Messages or Screen, both snapshots of when it opened — text that
   moves cannot be selected. Messages: claude's last ones, rendered; Copy on each hands over `text/html`
-  (`messageHtml`, read back from the page without Mojito's classes; `data-copy-skip` leaves an element out) with the
+  (`messageHtml`, read back from the page without Mojito's classes, a list's `start` kept; `data-copy-skip` leaves an element out) with the
   Markdown as `text/plain`, Copy on a code block its text alone, and a tap on inline code copies it. Screen: the buffer
   in a `<pre>`, for a tool's output or a dialog (`bufferText` joins back the rows claude word-wrapped at the pane
   width — tmux never sets xterm's wrap flag — and leaves its diff view as drawn); a shell has it alone, and it stands in,
-  under the reason, when the messages cannot be read. Closing gives the focus to nothing on a touch screen: the terminal
+  under the reason, when the messages cannot be read (offline too: `networkMode: "always"`). Closing gives the focus to nothing on a touch screen: the terminal
   would raise the keyboard.
   The bar's order is the human's, from Settings → Touch keys (RIC-659, `useTouchKeys`, `slotsInOrder`);
   the shipped one is `lib/terminal/accessoryKeys.ts` (`ACCESSORY_SLOTS`, each slot with its `TouchKeyId`):

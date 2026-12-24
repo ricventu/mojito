@@ -137,8 +137,8 @@ export function CopySheet({ open, onOpenChange, ...content }: Props) {
         side="bottom"
         showCloseButton={false}
         className={cn("h-[92dvh] gap-0 overflow-hidden rounded-t-xl sm:h-[85dvh] sm:max-w-2xl", CENTRED_ON_WIDE_CLASS)}
-        // Radix gives the focus back to what had it, often the terminal: on a touch screen that raises
-        // the keyboard, and the pty is sized again.
+        // The focus must never land on the terminal on a touch screen: that raises the keyboard, and the
+        // pty is sized again.
         onCloseAutoFocus={(e) => {
           if (!window.matchMedia("(pointer: fine)").matches) e.preventDefault();
         }}

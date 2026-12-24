@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
-import { copyText, echoFilter, osc52Text } from "@/lib/terminal/copySelection";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { browserClipboard, copyText, echoFilter, osc52Text } from "@/lib/terminal/copySelection";
 
 describe("copyText", () => {
   it("writes through the async clipboard when there is one", async () => {
@@ -54,6 +54,38 @@ describe("copyText", () => {
     expect(await copyText("**a**", { execCopy }, "<b>a</b>")).toBe(true);
     expect(execCopy.mock.calls).toEqual([["**a**", "<b>a</b>"], ["**a**", "<b>a</b>"], ["**a**", "<b>a</b>"]]);
     expect(writeText).not.toHaveBeenCalled();
+  });
+});
+
+describe("browserClipboard on plain http", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A page whose `execCommand("copy")` fires the event (or not) and answers `says`. */
+  const page = (fires: boolean, says: boolean) => {
+    const taken: Record<string, string> = {};
+    let supply: ((e: unknown) => void) | undefined;
+    vi.stubGlobal("window", { isSecureContext: false });
+    vi.stubGlobal("document", {
+      addEventListener: (_: string, fn: (e: unknown) => void) => (supply = fn),
+      removeEventListener: () => {},
+      execCommand: () => {
+        const setData = (type: string, value: string) => void (taken[type] = value);
+        if (fires) supply?.({ clipboardData: { setData }, preventDefault() {}, stopPropagation() {} });
+        return says;
+      },
+    });
+    return taken;
+  };
+
+  it("goes by the event, not the answer: WebKit takes the copy and says it failed", async () => {
+    const taken = page(true, false);
+    expect(await copyText("**a**", browserClipboard(), "<b>a</b>")).toBe(true);
+    expect(taken).toEqual({ "text/plain": "**a**", "text/html": "<b>a</b>" });
+  });
+
+  it("is a failure when the browser never asked for the text", async () => {
+    page(false, false);
+    expect(await copyText("a", browserClipboard())).toBe(false);
   });
 });
 

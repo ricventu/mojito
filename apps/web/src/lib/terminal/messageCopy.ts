@@ -10,6 +10,8 @@ export interface HtmlNode {
   readonly nodeName: string;
   readonly textContent: string | null;
   readonly childNodes: ArrayLike<HtmlNode>;
+  /** A checklist's box. */
+  readonly checked?: boolean;
   getAttribute?(name: string): string | null;
 }
 
@@ -23,18 +25,21 @@ const escaped = (s: string) => s.replace(/[&<>"]/g, (c) => ENTITIES[c]);
 
 /**
  * `root` as HTML another app can take: the tags of the formatting alone, without attributes but a
- * link's address. Any other element (the box a table scrolls in) gives way to its content, and one
+ * link's address and the number a list starts at (one split by a code block goes on counting). A
+ * checklist's box, which no app would paste, becomes its Markdown. Any other element (the box a table scrolls in) gives way to its content, and one
  * marked `data-copy-skip` (a Copy button) goes with all it holds.
  */
 export function messageHtml(root: HtmlNode): string {
   if (root.nodeType === 3) return escaped(root.textContent ?? "");
   if (root.nodeType !== 1 || root.getAttribute?.("data-copy-skip") != null) return "";
   const tag = root.nodeName.toLowerCase();
+  if (tag === "input") return root.checked ? "[x]" : "[ ]";
   const content = Array.from(root.childNodes, messageHtml).join("");
   if (!KEPT.has(tag)) return content;
   if (EMPTY.has(tag)) return `<${tag}>`;
-  const href = tag === "a" ? root.getAttribute?.("href") : null;
-  return `<${tag}${href ? ` href="${escaped(href)}"` : ""}>${content}</${tag}>`;
+  const name = tag === "a" ? "href" : tag === "ol" ? "start" : null;
+  const value = name && root.getAttribute?.(name);
+  return `<${tag}${value ? ` ${name}="${escaped(value)}"` : ""}>${content}</${tag}>`;
 }
 
 /** A code block's text as it was written: the renderer ends it with a newline of its own. */

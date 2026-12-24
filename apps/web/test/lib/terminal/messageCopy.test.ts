@@ -39,6 +39,18 @@ describe("messageHtml", () => {
     expect(messageHtml(el("a", { href: 'https://a.dev/?a=1&b="' }, "a"))).toBe('<a href="https://a.dev/?a=1&amp;b=&quot;">a</a>');
   });
 
+  it("keeps where a list starts: steps with commands between them stay 1, 2, 3", () => {
+    expect(messageHtml(el("div", {}, el("ol", { start: "2" }, el("li", {}, "b"))))).toBe('<ol start="2"><li>b</li></ol>');
+    expect(messageHtml(el("ol", {}, el("li", {}, "a")))).toBe("<ol><li>a</li></ol>");
+  });
+
+  it("says which tasks of a checklist are done", () => {
+    const box = (checked: boolean): HtmlNode => ({ ...el("input", { type: "checkbox" }), checked });
+    expect(messageHtml(el("ul", {}, el("li", {}, box(true), " a"), el("li", {}, box(false), " b")))).toBe(
+      "<ul><li>[x] a</li><li>[ ] b</li></ul>",
+    );
+  });
+
   it("closes no empty tag, and ignores a comment", () => {
     const comment: HtmlNode = { nodeType: 8, nodeName: "#comment", textContent: "no", childNodes: [] };
     expect(messageHtml(el("p", {}, "a", el("br", {}), "b", comment))).toBe("<p>a<br>b</p>");
