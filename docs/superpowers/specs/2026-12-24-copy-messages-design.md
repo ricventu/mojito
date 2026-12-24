@@ -57,7 +57,8 @@ browser: there is one screenful, prompt included, whatever the box does.
 ## Web
 
 The Copy key opens a sheet over the terminal, nearly full height (a bottom sheet, `BOTTOM_SHEET_CLASS`'s 92dvh), so
-the pty is never resized. `CopyBuffer`'s 42dvh box goes.
+the pty is never resized: its open state is its own, no longer the composer's `panel`, so an open composer stays as it
+is under it. `CopyBuffer`'s 42dvh box goes.
 
 ```
  Copy        [Messages | Screen]   ✕
@@ -86,10 +87,11 @@ the pty is never resized. `CopyBuffer`'s 42dvh box goes.
   output, a diff, a dialog. The whole height, opened at the bottom, taken when the sheet opens.
 - A **shell** has Screen alone, no switch, no request.
 - **When the messages cannot be read** (404, an older peer's catch-all 404, offline, a network failure) or there are
-  none yet, the sheet shows Screen with one line saying why ("No messages yet", "<peer> runs an older Mojito", "Could
+  none yet, the sheet shows Screen with one line saying why ("No messages yet", also for the 404 `no conversation to read`; "<peer> runs an older Mojito", "Could
   not read the messages"), and the switch still lets one go back to retry. While loading, a spinner in Messages.
-- Links open in a new tab when http(s); any other is plain text, images their alt text, raw HTML never rendered, as in
-  `MarkdownView`, which is reused.
+- Rendered as `MarkdownView` does (images their alt text, raw HTML never), through a variant of it: only http(s) links
+  are links, in a new tab; a `mailto:` or a relative `.md` is plain text, since a General session has no project to
+  open a document in.
 - The query's key lives outside `qk` (as `noteKeys`), `gcTime: 0`, no refetch on focus or reconnect: each opening
   reads afresh. The host goes through `hostApi`.
 - react-markdown is loaded only when the sheet opens, unless the terminal's chunk already carries it.
