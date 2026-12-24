@@ -46,8 +46,8 @@ two machines met; prompts deleted on every node by unmapping a project on one.
   no project: the general ones only. The project is matched by name, so it works for a peer's session too.
 - The text rules stay: trimmed, 1 to 4000 characters, no NUL. At most 100 prompts, checked when adding by
   hand only: a sync never drops one for the cap.
-- The same text twice where one session would show both (same project, or one of the two general) is refused.
-  The same text in two different projects is fine.
+- Adding or changing a prompt to a text already there is refused when both are for the same project, or when one of
+  the two is general (whatever it skips: "Skip on" differs per node). The same text in two different projects is fine.
 
 ### The menu in a session
 
@@ -89,6 +89,7 @@ two machines met; prompts deleted on every node by unmapping a project on one.
   on screen (a question, a menu) is empty too.
 - claude shows a long paste as `[Pasted text #1 +12 lines]` and an image as `[Image #1]`: the text behind them is
   not on screen. The form then says so ("claude hides a long paste: paste that part here"), and Save stays allowed.
+  A prompt taller than claude's box is the same case: the part on screen is filled in, with a warning that it is cut.
 
 ### Settings → Quick prompts
 
@@ -118,15 +119,18 @@ two machines met; prompts deleted on every node by unmapping a project on one.
 
 - `QuickPrompt { id, text, project: string | null, excluded: string[], editedAt }`, and deleted ones
   `{ id, deletedAt }`, kept for good (a few bytes each).
-- **Ids**: a new prompt's id comes from its text (`qp-` and a hash), a random one if a live prompt holds it, so
-  the same text added on two nodes is one prompt. An edit keeps the id. Today's stored strings get the same kind of id
-  and the oldest possible date, so any real edit or delete wins over them.
+- **Ids** are random (`qp-<hex>`), and an edit keeps the id. Only today's stored strings get one made from their text,
+  with the oldest possible date: the same string on two nodes is then one prompt, and any real edit or delete wins over
+  it. An id made from the text for new prompts too was refused: the same text added to two projects on two nodes, or
+  added again after the first was edited, would have overwritten one with the other.
 - **Dates** are the server's, never the client's, and always later than the one the node holds for that id
   (a peer's clock may run ahead). A change of `excluded` or of the order alone is no edit. Clock skew decides two
   edits seconds apart; accepted, as for the touch keys. Equal dates with different contents resolve the same way on
   both nodes (a delete first, then by comparing the content), so nodes always converge.
-- **The same text under two ids** can still arise (two prompts edited to one text on two nodes). Both are kept in
-  storage and only the later edited one is listed, decided the same way everywhere; deleting it deletes both.
+- **Twins**, the same text for the same project under two ids, arise when both nodes add it while apart. The merge
+  keeps both and only the later edited is listed (then by id), the same on every node; editing or deleting it deletes
+  the others, so none comes back. A general prompt and a project's with the same text are no twins: Settings lists
+  both, a session shows the project's one.
 - **Storage**: a new settings key holding the list and the deletes. The old `quickPrompts` key is read only while the
   new one is absent, and left in place. Read leniently, entry by entry, as today.
 - **Writes are one prompt at a time** (add, edit, delete, move), not the whole list: a page's stale list must
@@ -145,7 +149,7 @@ two machines met; prompts deleted on every node by unmapping a project on one.
 ## Tests
 
 Pure and unit-tested: the merge (idempotent, same result in either order, delete against edit, ties, first join), the
-lenient read and the conversion of old strings, what a session lists, the refusals, the input reader on captured
+lenient read and the conversion of old strings, what a session lists, the refusals, twins, the input reader on captured
 screens. Server: the routes, dates, project rename and removal, two linked nodes converging. The two menus and the
 form are checked by hand in a browser at phone and desktop widths.
 
