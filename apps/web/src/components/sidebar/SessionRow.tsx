@@ -9,10 +9,12 @@ import { cn } from "@/lib/utils";
 
 const TONE = { normal: "text-foreground", muted: "text-muted-foreground", alert: "text-warning" };
 
-/** How much of a message fits in two or three lines of a phone, or of the desktop's column. */
-const MESSAGE_CHARS = 80;
-/** A question asked of the human gets a line more: cut, it may not be answerable. */
-const ALERT_CHARS = 120;
+/**
+ * How much of a message a row shows, by its tone. A finished turn's is read to know what claude wants:
+ * four lines of a phone, enough for a question and what it is about. One at work changes every few
+ * seconds and stays short, so the rows below it hardly move. A question asked of the human is in between.
+ */
+const CHARS = { normal: 200, muted: 80, alert: 120 };
 
 /**
  * The open session: a filled row and a bar on its left edge, in the foreground colour. The fill
@@ -70,8 +72,8 @@ export function SessionRow({ session, title, current, replace }: Props) {
         </span>
         {message && (
           // The end of the message always fits; the clamp only guards against a word that will not wrap.
-          <span className={cn("col-start-2 line-clamp-4 max-w-[78ch] text-sm break-words", TONE[message.tone])}>
-            {closingTail(message.text, message.tone === "alert" ? ALERT_CHARS : MESSAGE_CHARS)}
+          <span className={cn("col-start-2 line-clamp-8 max-w-[78ch] text-sm break-words", TONE[message.tone])}>
+            {closingTail(message.text, CHARS[message.tone])}
           </span>
         )}
         {since && <span className="col-start-2 text-xs text-muted-foreground">{since}</span>}

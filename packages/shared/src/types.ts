@@ -100,9 +100,10 @@ export interface SessionMeta {
    */
   claudeSessionId: string | null;
   /**
-   * The end of claude's closing message as plain text, from its last Stop (`sessions/closingText.ts`):
-   * what the session is waiting to hear about. Kept while the next turn works; null until the first
-   * Stop and after a `/clear`. A peer that predates it sends no field at all.
+   * The end of claude's last message as plain text (`sessions/closingText.ts`): from the Stop of a
+   * finished turn, what the session is waiting to hear about; from the conversation's file while one
+   * works (`sessions/liveMessages.ts`). Null from a prompt to claude's first message after it, and
+   * after a `/clear`. A peer that predates it sends no field at all.
    */
   lastMessage?: string | null;
   /**
