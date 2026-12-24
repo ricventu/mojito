@@ -6,6 +6,7 @@ export * from "./pty";
 export * from "./prompts";
 export * from "./commands";
 export * from "./quickPrompts";
+export * from "./quickPromptSchemas";
 export * from "./touchKeys";
 export * from "./commandSchemas";
 export * from "./git";
