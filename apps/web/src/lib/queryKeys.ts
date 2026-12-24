@@ -4,6 +4,7 @@ export const qk = {
   tasks: ["tasks"],
   projects: ["projects"],
   settings: ["settings"],
+  quickPrompts: ["quickPrompts"],
   peers: ["peers"],
   /** Prefix of every project's worktree count (`worktreeKey`), so a reconnect re-reads them all. */
   worktrees: ["worktrees"],
@@ -17,9 +18,6 @@ export const gitSyncKey = (project: string) => ["git-sync", project] as const;
 
 /** Every favourites write, queued in one mutation scope so the PUTs run one at a time. */
 export const favoritesMutationKey = ["favorites"] as const;
-
-/** Every quick prompts write, queued the same way. */
-export const quickPromptsMutationKey = ["quick-prompts"] as const;
 
 /** Every touch keys order write (Settings → Touch keys), queued the same way. */
 export const touchKeysMutationKey = ["touch-keys"] as const;

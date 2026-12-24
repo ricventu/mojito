@@ -6,7 +6,7 @@ import { entryScript, hasNewBuild } from "@/lib/appUpdate";
 import { openEventStream, type EventSocket } from "@/lib/eventStream";
 import { removeById, upsertById } from "@/lib/eventCache";
 import { replacePeer } from "@/lib/peers";
-import { commandKeys, commandsMutationKey, favoritesMutationKey, noteKeys, qk, quickPromptsMutationKey, scheduleKeys, touchKeysMutationKey } from "@/lib/queryKeys";
+import { commandKeys, commandsMutationKey, favoritesMutationKey, noteKeys, qk, scheduleKeys, touchKeysMutationKey } from "@/lib/queryKeys";
 import { getToken, subscribeToken } from "@/lib/token";
 
 export function applyEvent(qc: QueryClient, e: MojitoEvent) {
@@ -23,11 +23,11 @@ export function applyEvent(qc: QueryClient, e: MojitoEvent) {
       );
       break;
     case "settings.updated":
-      // While favourites, quick prompts, touch keys or commands writes are queued, each one's own echo would refetch a
+      // While favourites, touch keys or commands writes are queued, each one's own echo would refetch a
       // list the next write already supersedes; each queue re-reads the settings once it drains.
       // This node's commands list goes with them, so its sync chips follow another device's edit
       // or a peer's sync into this node.
-      if ([favoritesMutationKey, quickPromptsMutationKey, touchKeysMutationKey, commandsMutationKey].every((mutationKey) => qc.isMutating({ mutationKey }) === 0)) {
+      if ([favoritesMutationKey, touchKeysMutationKey, commandsMutationKey].every((mutationKey) => qc.isMutating({ mutationKey }) === 0)) {
         void qc.invalidateQueries({ queryKey: qk.settings });
         void qc.invalidateQueries({ queryKey: commandKeys.list(null) });
       }
@@ -40,6 +40,9 @@ export function applyEvent(qc: QueryClient, e: MojitoEvent) {
       break;
     case "schedules.changed":
       void qc.invalidateQueries({ queryKey: scheduleKeys.list(null) });
+      break;
+    case "quickPrompts.changed":
+      void qc.invalidateQueries({ queryKey: qk.quickPrompts });
       break;
     case "notes.changed":
       void qc.invalidateQueries({ queryKey: noteKeys.list(null, e.sessionId) });

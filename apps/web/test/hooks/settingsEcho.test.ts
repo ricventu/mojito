@@ -22,3 +22,14 @@ describe("settings.updated while touch keys writes are queued (RIC-659)", () => 
     expect(qc.getQueryState(qk.settings)?.isInvalidated).toBe(true);
   });
 });
+
+describe("quickPrompts.changed (RIC-671)", () => {
+  it("re-reads the quick prompts and leaves the settings alone", () => {
+    const qc = new QueryClient();
+    qc.setQueryData(qk.settings, { touchKeys: null });
+    qc.setQueryData(qk.quickPrompts, { items: [], gone: [] });
+    applyEvent(qc, { type: "quickPrompts.changed" });
+    expect(qc.getQueryState(qk.quickPrompts)?.isInvalidated).toBe(true);
+    expect(qc.getQueryState(qk.settings)?.isInvalidated).toBe(false);
+  });
+});

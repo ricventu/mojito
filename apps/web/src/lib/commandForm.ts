@@ -65,8 +65,8 @@ export function toggleExcluded(excluded: string[], project: string, skip: boolea
   return canonicalExcluded(skip ? [...excluded, project] : excluded.filter((p) => p !== project));
 }
 
-/** The card's line under a general command that skips projects. */
-export function excludedNote(c: Command): string | null {
+/** The card's line under a general command, or quick prompt, that skips projects. */
+export function excludedNote(c: Pick<Command, "project" | "excluded">): string | null {
   return c.project === null && c.excluded.length > 0 ? `Not on ${c.excluded.join(", ")}` : null;
 }
 

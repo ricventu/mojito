@@ -6,7 +6,7 @@ import { apiJson } from "@/lib/api";
 import { currentList } from "@/lib/listEdit";
 import { qk } from "@/lib/queryKeys";
 
-type ListKey = "favorites" | "quickPrompts";
+type ListKey = "favorites";
 type Item<K extends ListKey> = Settings[K][number];
 
 export interface SettingsList<T> {

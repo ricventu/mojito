@@ -1,45 +1,27 @@
-import { QUICK_PROMPT_MAX } from "@mojito/shared";
-import { moveItem } from "@/lib/listEdit";
-
-/** Why `text` cannot join the list, or take the place of entry `except`; `null` when it can. */
-export function quickPromptRefusal(list: string[], text: string, except = -1): string | null {
-  const trimmed = text.trim();
-  if (trimmed === "") return "Text required";
-  if (trimmed.length > QUICK_PROMPT_MAX) return `At most ${QUICK_PROMPT_MAX} characters`;
-  if (list.some((p, i) => i !== except && p === trimmed)) return "This quick prompt already exists";
-  return null;
-}
-
-/** Adds at the end; callers check `quickPromptRefusal` first, a refused text changes nothing. */
-export function addQuickPrompt(list: string[], text: string): string[] {
-  return quickPromptRefusal(list, text) === null ? [...list, text.trim()] : list;
-}
-
-/** Replaces entry `index`; a refused or unchanged text, or an index out of range, changes nothing. */
-export function editQuickPrompt(list: string[], index: number, text: string): string[] {
-  const trimmed = text.trim();
-  if (list[index] === undefined || list[index] === trimmed || quickPromptRefusal(list, trimmed, index) !== null) return list;
-  return list.map((p, i) => (i === index ? trimmed : p));
-}
-
-/** Moves entry `index` as it is typed: a tap on an arrow does not blur the field on every phone. */
-export function moveQuickPrompt(list: string[], index: number, delta: -1 | 1, draft: string): string[] {
-  return moveItem(editQuickPrompt(list, index, draft), index, delta);
-}
-
-/** An edit whose save failed: what was typed, over the stored text it was to replace. */
-export interface FailedEdit {
-  base: string;
-  typed: string;
-}
+import type { QuickPrompt } from "@mojito/shared";
+import { byProjectName } from "@/lib/board";
+import type { ClaudeInput } from "@/lib/terminal/claudeInput";
 
 /**
- * What a Settings row shows when the stored text under it changes: that text, or the edit that failed
- * to replace it, so a lost connection never costs a long rewrite. Only over its own base: after a
- * delete or a move the row may hold another prompt, which a failed edit must not overwrite.
+ * Settings' groups: "All projects" (null) first, then each project by name; the list's order inside.
+ * `here` is false for a project this node does not map: a peer's, whose prompts arrive all the same.
  */
-export function rowDraft(text: string, failed: FailedEdit | null): string {
-  return failed?.base === text ? failed.typed : text;
+export function quickPromptGroups(items: QuickPrompt[], mapped: string[]): { project: string | null; here: boolean; prompts: QuickPrompt[] }[] {
+  const byProject = new Map<string | null, QuickPrompt[]>();
+  for (const p of items) byProject.set(p.project, [...(byProject.get(p.project) ?? []), p]);
+  const projects = [...byProject.keys()].filter((p): p is string => p !== null).sort(byProjectName);
+  const order = byProject.has(null) ? [null, ...projects] : projects;
+  return order.map((project) => ({ project, here: project === null || mapped.includes(project), prompts: byProject.get(project)! }));
+}
+
+/** A new prompt's text to start from, and what of it could not be read (`ClaudeInput`). */
+export type Prefill = ClaudeInput;
+
+/** What Add starts from: the composer's draft, else what is typed in claude's input box, else nothing. */
+export function quickPromptPrefill(draft: string | null, input: ClaudeInput | null): Prefill {
+  const written = draft?.trim() ?? "";
+  if (written !== "") return { text: written, missing: null };
+  return input ?? { text: "", missing: null };
 }
 
 /**

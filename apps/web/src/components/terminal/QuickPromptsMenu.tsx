@@ -10,7 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useQuickPrompts } from "@/hooks/useQuickPrompts";
-import { useSettings } from "@/hooks/useSettings";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -30,9 +29,8 @@ interface Props {
  */
 export function QuickPromptsMenu({ place, disabled, onPick, onClosed }: Props) {
   const [open, setOpen] = useState(false);
-  const { quickPrompts, ready } = useQuickPrompts();
-  const settings = useSettings();
-  const none = ready ? "No quick prompts yet" : settings.isError ? settings.error.message : "Loading…";
+  const { items, error } = useQuickPrompts();
+  const none = items ? "No quick prompts yet" : (error?.message ?? "Loading…");
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
@@ -59,16 +57,16 @@ export function QuickPromptsMenu({ place, disabled, onPick, onClosed }: Props) {
           onClosed();
         }}
       >
-        {quickPrompts.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">{none}</p>}
-        {quickPrompts.map((text) => (
-          <DropdownMenuItem key={text} className="pointer-coarse:py-2.5" onSelect={() => onPick(text)}>
+        {!items?.length && <p className="px-2 py-1.5 text-sm text-muted-foreground">{none}</p>}
+        {items?.map(({ id, text }) => (
+          <DropdownMenuItem key={id} className="pointer-coarse:py-2.5" onSelect={() => onPick(text)}>
             <span className="line-clamp-2 min-w-0 break-words whitespace-pre-wrap">{text}</span>
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild className="pointer-coarse:py-2.5">
           <Link to="/settings#quick-prompts">
-            <Settings2 size={16} /> {ready && quickPrompts.length === 0 ? "Add a quick prompt" : "Manage quick prompts"}
+            <Settings2 size={16} /> Manage quick prompts
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

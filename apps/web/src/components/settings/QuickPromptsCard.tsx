@@ -1,190 +1,90 @@
 import { useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { QUICK_PROMPTS_MAX } from "@mojito/shared";
+import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import type { QuickPrompt } from "@mojito/shared";
+import { QuickPromptSheet } from "@/components/QuickPromptSheet";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
-import { useQuickPrompts, type QuickPrompts } from "@/hooks/useQuickPrompts";
-import { useSettings } from "@/hooks/useSettings";
-import { removeItem } from "@/lib/listEdit";
-import { addQuickPrompt, editQuickPrompt, moveQuickPrompt, quickPromptRefusal, rowDraft, type FailedEdit } from "@/lib/quickPrompts";
-
-interface RowProps {
-  quickPrompts: string[];
-  index: number;
-  save: QuickPrompts["save"];
-}
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { usePeers } from "@/hooks/usePeers";
+import { useProjects } from "@/hooks/useProjects";
+import { useQuickPrompts } from "@/hooks/useQuickPrompts";
+import { excludedNote } from "@/lib/commandForm";
+import { quickPromptGroups } from "@/lib/quickPrompts";
 
 /**
- * One quick prompt, keyed by its position, edited as a favourite's name is: the draft commits on
- * blur (Enter is a new line here) or with the row's move, Escape drops it, and it follows the text
- * stored at this position. An edit whose save failed stays typed, to be committed again.
+ * The quick prompts a session's lightning button lists (RIC-660, RIC-671), grouped as the commands are.
+ * A row opens the form, which also deletes; the order is this machine's own.
  */
-function Row({ quickPrompts, index, save }: RowProps) {
-  const text = quickPrompts[index];
-  const [draft, setDraft] = useState(text);
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const [synced, setSynced] = useState(text);
-  const [failed, setFailed] = useState<FailedEdit | null>(null);
-  if (synced !== text) {
-    setSynced(text);
-    setDraft(rowDraft(text, failed));
-    setRefusal(null);
-  }
-
-  function reset() {
-    setFailed(null);
-    setDraft(text);
-    setRefusal(null);
-  }
-
-  function write(update: (current: string[]) => string[]) {
-    const why = quickPromptRefusal(quickPrompts, draft, index);
-    setRefusal(why);
-    if (why !== null) return;
-    const edit = draft.trim() === text ? null : { base: text, typed: draft };
-    setFailed(null);
-    // Set before the old text is back on screen: the rejected write is still the list shown then.
-    void save(update).then((saved) => {
-      if (!saved) setFailed(edit);
-    });
-  }
-
-  function commit() {
-    if (draft.trim() === text) return reset();
-    write((current) => editQuickPrompt(current, index, draft));
-  }
-
-  const move = (delta: -1 | 1) => write((current) => moveQuickPrompt(current, index, delta, draft));
-
-  const position = index + 1;
-  return (
-    <li className="flex items-start gap-2 py-2">
-      <div className="min-w-0 flex-1">
-        <Textarea
-          value={draft}
-          className="min-h-9 py-1.5"
-          rows={1}
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") reset();
-          }}
-          aria-label={`Quick prompt ${position}`}
-          aria-invalid={refusal ? true : undefined}
-          autoCapitalize="off"
-          spellCheck={false}
-        />
-        {refusal && <p className="mt-1 text-sm text-destructive">{refusal}</p>}
-      </div>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="mt-0.5"
-        aria-label={`Move quick prompt ${position} up`}
-        disabled={index === 0}
-        onClick={() => move(-1)}
-      >
-        <ArrowUp size={14} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="mt-0.5"
-        aria-label={`Move quick prompt ${position} down`}
-        disabled={index === quickPrompts.length - 1}
-        onClick={() => move(1)}
-      >
-        <ArrowDown size={14} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        className="mt-0.5"
-        aria-label={`Delete quick prompt ${position}`}
-        onClick={() => void save((current) => removeItem(current, index))}
-      >
-        <Trash2 size={14} />
-      </Button>
-    </li>
-  );
-}
-
-/** The field that adds one at the end. It empties only once the server has the list. */
-function AddForm({ quickPrompts, save }: Omit<RowProps, "index">) {
-  const [draft, setDraft] = useState("");
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    const why = quickPromptRefusal(quickPrompts, draft);
-    setRefusal(why);
-    if (why !== null) return;
-    setSaving(true);
-    const saved = await save((current) => addQuickPrompt(current, draft));
-    setSaving(false);
-    if (saved) setDraft("");
-  }
-
-  if (quickPrompts.length >= QUICK_PROMPTS_MAX) {
-    return <p className="text-sm text-muted-foreground">{QUICK_PROMPTS_MAX} quick prompts at most. Delete one to add another.</p>;
-  }
-  return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col items-start gap-2">
-      <Textarea
-        value={draft}
-        className="min-h-9 py-1.5"
-        rows={1}
-        disabled={saving}
-        onChange={(e) => {
-          setDraft(e.target.value);
-          setRefusal(null);
-        }}
-        placeholder="A phrase, or a command such as /impeccable audit"
-        aria-label="New quick prompt"
-        aria-invalid={refusal ? true : undefined}
-        autoCapitalize="off"
-        spellCheck={false}
-      />
-      {refusal && <p className="text-sm text-destructive">{refusal}</p>}
-      <Button type="submit" variant="outline" size="sm" disabled={saving || draft.trim() === ""}>
-        <Plus size={14} /> Add
-      </Button>
-    </form>
-  );
-}
-
-/** The quick prompts a session's lightning button lists (RIC-660): add, edit in place, reorder, delete. */
 export function QuickPromptsCard() {
-  const settings = useSettings();
-  const { quickPrompts, ready, save } = useQuickPrompts();
+  const { items, error, move } = useQuickPrompts();
+  const projects = useProjects().data?.map((p) => p.name);
+  const withPeers = (usePeers().data?.peers.length ?? 0) > 0;
+  // `undefined` = closed, `null` = adding, a prompt = editing it.
+  const [editing, setEditing] = useState<QuickPrompt | null | undefined>(undefined);
+  // Until the projects are read none is said to be missing.
+  const groups = quickPromptGroups(items ?? [], projects ?? (items ?? []).flatMap((i) => i.project ?? []));
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Quick prompts</CardTitle>
         <CardDescription>
           Phrases and slash commands to insert into an open session, from its lightning button. Nothing is sent until you
-          press Enter there.
+          press Enter there.{withPeers && " Shared with your other machines."}
         </CardDescription>
+        {items && (
+          <CardAction>
+            <Button variant="outline" size="sm" onClick={() => setEditing(null)}>
+              <Plus size={14} /> Add
+            </Button>
+          </CardAction>
+        )}
       </CardHeader>
-      {ready ? (
-        <CardContent className="flex flex-col gap-3">
-          {quickPrompts.length > 0 && (
-            <ul className="flex flex-col divide-y">
-              {quickPrompts.map((_, i) => (
-                // By position: an edit must not remount the row under the tap that blurred it.
-                <Row key={i} quickPrompts={quickPrompts} index={i} save={save} />
-              ))}
-            </ul>
-          )}
-          <AddForm quickPrompts={quickPrompts} save={save} />
-        </CardContent>
-      ) : settings.isError ? (
-        <CardContent>
-          <p className="text-sm text-destructive">{settings.error.message}</p>
-        </CardContent>
-      ) : null}
+      <CardContent className="flex flex-col gap-4">
+        {!items ? (
+          <p className={error ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>{error?.message ?? "Loading…"}</p>
+        ) : items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No quick prompts yet.</p>
+        ) : (
+          groups.map((group) => (
+            <section key={group.project ?? ""} className="flex flex-col gap-1">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                {group.project ?? "All projects"}
+                {!group.here && <span className="font-normal"> · not on this machine</span>}
+              </h3>
+              <ul className="flex flex-col divide-y">
+                {group.prompts.map((p, i) => {
+                  const note = excludedNote(p);
+                  return (
+                    <li key={p.id} className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(p)}
+                        className="flex min-w-0 flex-1 flex-col rounded-md py-2 text-left text-sm outline-none hover:bg-accent/50 focus-visible:ring-[3px] focus-visible:ring-focus"
+                      >
+                        <span className="line-clamp-2 break-words whitespace-pre-wrap">{p.text}</span>
+                        {note && <span className="truncate text-xs text-muted-foreground">{note}</span>}
+                      </button>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Move up: ${p.text.slice(0, 40)}`} disabled={i === 0} onClick={() => move(p.id, -1)}>
+                        <ArrowUp size={14} />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Move down: ${p.text.slice(0, 40)}`}
+                        disabled={i === group.prompts.length - 1}
+                        onClick={() => move(p.id, 1)}
+                      >
+                        <ArrowDown size={14} />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))
+        )}
+      </CardContent>
+      {editing !== undefined && <QuickPromptSheet prompt={editing} onClose={() => setEditing(undefined)} />}
     </Card>
   );
 }
