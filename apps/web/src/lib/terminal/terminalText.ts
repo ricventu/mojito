@@ -63,22 +63,31 @@ function textIndent(row: string): number {
 }
 
 /**
- * How `next` continues `row` if a program word-wrapped them at `cols` — `" "` at a break
- * between words, `""` inside a word cut where the row ended — or null for a real line break.
+ * What a program that word-wraps at `width` left out between two rows of text (no margins):
+ * `" "` at a break between words, `""` inside a word cut where the row ended, or null for a
+ * real line break.
  *
  * claude (Ink's wrap-ansi) breaks a paragraph before the first word that does not fit, and
- * cuts only a word longer than the whole width. So a break was a wrap when `next` sits at
- * the indent where `row`'s text starts and its first word would not have fitted on `row`;
- * and the two halves of a cut word together are longer than any row could hold.
+ * cuts only a word longer than the whole width. So a break was a wrap when `next`'s first word
+ * would not have fitted on `row`; and the two halves of a cut word together are longer than any
+ * row could hold.
+ */
+export function wrapGlue(row: string, next: string, width: number): "" | " " | null {
+  const lastWord = row.slice(row.lastIndexOf(" ") + 1);
+  const firstWord = next.split(" ")[0];
+  if (lastWord.length + firstWord.length > width) return "";
+  return row.length + 1 + firstWord.length > width ? " " : null;
+}
+
+/**
+ * How `next` continues `row` if a program word-wrapped them at `cols` (`wrapGlue`), or null: they
+ * must be text, and `next` must sit at the indent where `row`'s text starts.
  */
 function seam(row: string, next: string, cols: number): string | null {
   if (isBlank(row) || isBlank(next) || RULE.test(row) || RULE.test(next) || row.endsWith("…")) return null;
   const indent = textIndent(row);
   if (leading(next) !== indent || MARKER.test(next.slice(indent))) return null;
-  const lastWord = row.slice(row.lastIndexOf(" ") + 1);
-  const firstWord = next.trimStart().split(" ")[0];
-  if (lastWord.length + firstWord.length > cols - indent) return "";
-  return row.length + 1 + firstWord.length > cols ? " " : null;
+  return wrapGlue(row.slice(indent), next.slice(indent), cols - indent);
 }
 
 /**
