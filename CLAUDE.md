@@ -290,12 +290,18 @@ app's state, left in place.
   regular file ≤ 10 MB, the type sniffed from the bytes (a `.png` holding `.env` is 415), served
   `nosniff`, `CSP: sandbox`, `no-store`.
 - **What claude said** (RIC-670, spec `2026-12-24-copy-messages-design.md`; `GET /api/sessions/:id/messages` →
-  `MessagesAnswer`, `sessions/conversation.ts`): the last 50 messages as Markdown, for the terminal's Copy, from claude's
+  `MessagesAnswer`, `sessions/conversation.ts`): the last 50 messages as Markdown, the human's prompts among them (RIC-682,
+  `author: "human"`, `readMessages(…, {prompts: true})`; absent is claude's, as an older peer sends), for the terminal's Copy, from claude's
   own `<CLAUDE_CONFIG_DIR or ~/.claude>/projects/*/<claudeSessionId>.jsonl`: the screen has them wrapped at the pane's
   width, a screenful at a time. The file is looked for by name (`EnterWorktree` moves it to another folder) and read from
   its **end** in 1 MB chunks, 64 MB at most: it reaches 90 MB, nearly all tool results. Its format is claude's and
   undocumented (read on 2.1.358): a line of another shape, or half written, is skipped; so are subagents, thinking and API
-  errors. 404 `NO_CONVERSATION` for a shell or a session with nothing said yet. Never stored nor logged.
+  errors. claude writes much else as the human's (tool results, skills loaded, summaries, subagents' reports, task
+  notifications, a local command and its output): a prompt is told by `origin.kind` `human`, else `promptSource` typed,
+  suggestion_accepted or queued, else, with neither (another claude), by not opening with a tag; a slash command sent to
+  claude comes back as typed (`/name args`), one claude code runs itself (`/clear`, `/model`, `/compact`) not at all.
+  `LiveMessages` reads without prompts: the row wants claude's last words. 404 `NO_CONVERSATION` for a shell or a session
+  with nothing said yet. Never stored nor logged.
 - **Pull / Push** (`git/`, `POST /api/projects/:name/pull|push` → `GitSyncResult`): git with no
   shell, `LC_ALL=C` (sync.ts reads its messages) and `GIT_TERMINAL_PROMPT=0`. Pull = fetch, then
   fast-forward if only behind, rebase onto `@{u}` if diverged **on a clean tree**; push = push to
@@ -1074,7 +1080,8 @@ app's state, left in place.
   (`term.paste`, no CR — do not turn it into a paste box).
   **Copy** (RIC-670, `CopySheet`, `MessageList`, `hooks/useMessages.ts`): the bar's Copy key opens a sheet over the
   terminal (never beside it: the pty keeps its size), Messages or Screen, both snapshots of when it opened — text that
-  moves cannot be selected. Messages: claude's last ones, rendered; Copy on each hands over `text/html`
+  moves cannot be selected. Messages: the last ones, claude's rendered, the human's as typed ("You", a muted block, never
+  Markdown: a `*` would be lost; its Copy is the text alone); Copy on each of claude's hands over `text/html`
   (`messageHtml`, read back from the page without Mojito's classes, a list's `start` kept; `data-copy-skip` leaves an element out) with the
   Markdown as `text/plain`, Copy on a code block its text alone, and a tap on inline code copies it. Screen: the buffer
   in a `<pre>`, for a tool's output or a dialog (`bufferText` joins back the rows claude word-wrapped at the pane

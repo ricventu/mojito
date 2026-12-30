@@ -66,30 +66,44 @@ const COMPONENTS: Components = {
 
 function Message({ message, now }: { message: SessionMessage; now: Date }) {
   const body = useRef<HTMLDivElement>(null);
+  // An older peer sends claude's messages only, unmarked.
+  const human = message.author === "human";
   return (
     <li className="border-b py-3 last:border-b-0">
       <div className="flex items-center justify-between gap-2">
-        <time dateTime={message.at} className="text-xs text-muted-foreground tabular-nums">
-          {messageTime(message.at, now)}
-        </time>
+        <p className="text-xs text-muted-foreground">
+          {human && <span className="font-medium text-foreground">You · </span>}
+          <time dateTime={message.at} className="tabular-nums">
+            {messageTime(message.at, now)}
+          </time>
+        </p>
         <Button
           variant="outline"
           size="sm"
-          onClick={() => copyWithToast(message.text, { html: body.current ? messageHtml(body.current) : undefined })}
+          onClick={() =>
+            copyWithToast(message.text, { html: !human && body.current ? messageHtml(body.current) : undefined })
+          }
         >
           <Copy size={16} /> Copy
         </Button>
       </div>
-      <div ref={body} className={cn(PROSE_CLASS, PANEL_HEADINGS_CLASS, "mt-1 select-text")}>
-        <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
+      {human ? (
+        // As it was typed: a prompt is no Markdown, and rendered as one a `*` or a `#` would be lost.
+        <div className="mt-2 rounded-md bg-muted px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap select-text">
           {message.text}
-        </ReactMarkdown>
-      </div>
+        </div>
+      ) : (
+        <div ref={body} className={cn(PROSE_CLASS, PANEL_HEADINGS_CLASS, "mt-1 select-text")}>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={COMPONENTS}>
+            {message.text}
+          </ReactMarkdown>
+        </div>
+      )}
     </li>
   );
 }
 
-/** claude's last messages as it wrote them, the newest at the bottom and in view. */
+/** The last messages, claude's as it wrote them and the human's as typed, the newest at the bottom and in view. */
 export function MessageList({ messages, more }: MessagesAnswer) {
   const scroller = useRef<HTMLDivElement>(null);
   const [now] = useState(() => new Date());

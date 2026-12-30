@@ -15,8 +15,9 @@ beforeEach(() => {
   vi.stubEnv("CLAUDE_CONFIG_DIR", "");
   const project = join(home, ".claude", "projects", "-repo-web");
   mkdirSync(project, { recursive: true });
+  const asked = { type: "user", uuid: "q", timestamp: AT, promptSource: "typed", origin: { kind: "human" }, message: { content: "deploy?" } };
   const said = { type: "assistant", uuid: "a", timestamp: AT, message: { content: [{ type: "text", text: "`make deploy`" }] } };
-  writeFileSync(join(project, "abc-1.jsonl"), `${JSON.stringify(said)}\n`);
+  writeFileSync(join(project, "abc-1.jsonl"), `${JSON.stringify(asked)}\n${JSON.stringify(said)}\n`);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -26,13 +27,19 @@ afterEach(() => {
 const app = () => setup({ cfg: { ...cfg, home } });
 
 describe("GET /api/sessions/:id/messages", () => {
-  it("answers what claude said in the session's conversation, never cached", async () => {
+  it("answers what the human and claude said in the session's conversation, never cached", async () => {
     const { req, sessions } = app();
     sessions.insert(meta({ claudeSessionId: "abc-1" }));
     const res = await req(URL);
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ messages: [{ id: "a", at: AT, text: "`make deploy`" }], more: false });
+    expect(await res.json()).toEqual({
+      messages: [
+        { id: "q", at: AT, text: "deploy?", author: "human" },
+        { id: "a", at: AT, text: "`make deploy`", author: "claude" },
+      ],
+      more: false,
+    });
   });
 
   it("answers for an ended session too", async () => {

@@ -100,8 +100,8 @@ export function sessionRoutes(deps: AppDeps): Hono {
         "cache-control": "no-store",
       });
     })
-    // What claude said last, for the terminal's Copy: its conversation file (conversation.ts), the
-    // only place that has it as written, unwrapped and with what has left the screen.
+    // What claude and the human said last, for the terminal's Copy: claude's conversation file
+    // (conversation.ts), the only place that has it as written, unwrapped and with what has left the screen.
     .get("/sessions/:id/messages", async (c) => {
       const id = c.req.param("id");
       const row = deps.sessions.get(id);
@@ -111,7 +111,7 @@ export function sessionRoutes(deps: AppDeps): Hono {
           ? null
           : await findConversation(claudeConfigDir(deps.cfg.home), row.claudeSessionId);
       if (path === null) return c.json({ error: NO_CONVERSATION }, 404);
-      return c.json(await readMessages(path), 200, { "cache-control": "no-store" });
+      return c.json(await readMessages(path, { prompts: true }), 200, { "cache-control": "no-store" });
     })
     .post("/sessions", async (c) => {
       const body = await parseBody(c, LaunchBody);

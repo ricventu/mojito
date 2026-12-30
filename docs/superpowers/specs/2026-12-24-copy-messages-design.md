@@ -29,8 +29,8 @@ browser: there is one screenful, prompt included, whatever the box does.
 
 ## Not goals
 
-- Tool output, diffs, claude's thinking, subagents' messages, the human's own prompts: not in the list. What is on
-  screen stays reachable in the Screen view.
+- Tool output, diffs, claude's thinking, subagents' messages: not in the list. What is on screen stays reachable in
+  the Screen view. (The human's own prompts were left out too, until RIC-682: see its section below.)
 - Desktop: the Copy key is on the touch key row only, as today; a mouse already copies from the terminal.
 - Live updates: the list is read when it opens. Text moving under a selection cannot be copied.
 
@@ -111,3 +111,26 @@ is under it. `CopyBuffer`'s 42dvh box goes.
 
 File and component names, how the HTML flavour is cleaned, the spacing. `CLAUDE.md` gets a short entry for the
 endpoint and the sheet, replacing what it says of the buffer copy.
+
+## The human's prompts too (RIC-682)
+
+The list read as half a conversation: claude's answers without the questions. It now carries the human's prompts in
+their place, `SessionMessage.author` = `"human"` (`"claude"` for claude's; absent from an older peer, which sends
+claude's only). They count against the 50.
+
+- **A prompt** is a line of type `user`, not `isSidechain`, `isMeta` or `isCompactSummary`, with no `tool_result`
+  block, its text blocks joined and trimmed (an image block is dropped, its `[Image #N]` stays in the text). claude
+  writes much else as the human's, told apart on 2.1.358 by the line's marks: `origin.kind` is `human` for a prompt
+  (`peer` a subagent's report, `task-notification` a background task's), and `promptSource` is `typed`,
+  `suggestion_accepted` or `queued` (`system` for what the harness sends). `origin` decides when present, else
+  `promptSource`; a line with neither, from another claude, counts unless it opens with a tag (`<bash-input>`,
+  `<local-command-stdout>`, …) or is an interruption marker.
+- **A slash command** sent to claude (`<command-message>…<command-name>/x</command-name><command-args>…`) comes back as
+  typed, `/x args`. One claude code runs itself (`/clear`, `/model`, `/compact`) is recorded name first, never reaches
+  claude, and is left out.
+- `readMessages` reads prompts only when asked (`prompts: true`, the route): `LiveMessages` wants claude's last words
+  for the session row.
+- **Web**: a prompt is "You" beside its time, in a muted block, as typed — never Markdown, where a `*` or a `#` would
+  be lost; its Copy hands over the text alone.
+- A prompt retyped after a rewind is in the file twice (it is a tree, `parentUuid`), and so it is listed twice, as
+  claude's answers on both branches already were. Following the chain from the last line would fix both; not done.

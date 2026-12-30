@@ -1,12 +1,14 @@
-/* What claude said in a session, read from its own conversation file, for the terminal's Copy. */
+/* What was said in a session, read from claude's own conversation file, for the terminal's Copy. */
 
 export interface SessionMessage {
   /** The line's uuid in the conversation file. */
   id: string;
   /** ISO, as claude wrote it. */
   at: string;
-  /** The Markdown as claude wrote it. */
+  /** The Markdown as claude wrote it, or the prompt as the human sent it. */
   text: string;
+  /** Who said it; absent is claude (an older peer sends claude's messages only, without it). */
+  author?: "human" | "claude";
 }
 
 export interface MessagesAnswer {
