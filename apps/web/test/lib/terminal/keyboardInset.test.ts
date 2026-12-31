@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { bandBottom, keepSettling, SETTLE_MAX_PASSES, termRootStyle } from "@/lib/terminal/keyboardInset";
+import { keepSettling, SETTLE_MAX_PASSES, termRootStyle } from "@/lib/terminal/keyboardInset";
 
 describe("termRootStyle", () => {
   it("keyboard closed: fills the full viewport with no offset", () => {
@@ -59,21 +59,5 @@ describe("keepSettling", () => {
   it("gives up rather than re-arming forever", () => {
     expect(keepSettling({ band: 100, lastBand: 200, passes: SETTLE_MAX_PASSES })).toBe(false);
     expect(keepSettling({ band: 100, lastBand: 200, passes: SETTLE_MAX_PASSES - 1 })).toBe(true);
-  });
-});
-
-describe("bandBottom", () => {
-  it("is 0 with the keyboard closed", () => {
-    expect(bandBottom({ height: 896, offsetTop: 0 }, 896)).toBe(0);
-  });
-
-  it("is what the keyboard covers, less what the band is scrolled down", () => {
-    expect(bandBottom({ height: 380, offsetTop: 0 }, 896)).toBe(516);
-    expect(bandBottom({ height: 380, offsetTop: 100 }, 896)).toBe(416);
-  });
-
-  it("is a whole number, never negative", () => {
-    expect(bandBottom({ height: 379.6, offsetTop: 0.2 }, 896)).toBe(516);
-    expect(bandBottom({ height: 896, offsetTop: 40 }, 896)).toBe(0);
   });
 });

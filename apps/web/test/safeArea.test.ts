@@ -51,17 +51,12 @@ describe("surfaces that touch an edge pay for it", () => {
     ["src/components/TopBar.tsx", "var(--sat)"],
     ["src/components/TopBar.tsx", "var(--sar)"],
     ["src/components/TopBar.tsx", "var(--sal)"],
-    // The toasts at the top (the attachment preview) start under the top bar (or the status bar) and the header, and
-    // follow the band the iOS keyboard leaves visible, which the terminal publishes.
-    ["src/App.tsx", "calc(var(--band-top, 0px) + var(--top-bar, var(--sat)) + 4rem)"],
+    // On a phone every toast comes from the top (RIC-686): under the top bar (or the status bar) and the terminal's
+    // header, following the band the iOS keyboard leaves visible. The terminal publishes both.
+    ["src/App.tsx", "calc(var(--band-top, 0px) + var(--top-bar, var(--sat)) + var(--terminal-header, 0px) + 0.75rem)"],
+    ["src/App.tsx", 'position={toastsAtTop ? "top-center" : "bottom-right"}'],
     ["src/components/terminal/TerminalPage.tsx", '"--band-top"'],
-    // Those at the bottom start above the page's bottom actions (or the home indicator) and claude's input
-    // box, over the keyboard: sonner's own 16px put them on the buttons (RIC-686).
-    ["src/App.tsx", "var(--band-bottom, 0px) + var(--foot, var(--sab)) + var(--claude-input, 0px)"],
-    ["src/components/terminal/TerminalPage.tsx", '"--band-bottom"'],
-    ["src/components/terminal/TerminalPage.tsx", "ref={publishFoot}"],
-    ["src/components/terminal/TerminalView.tsx", '"--claude-input"'],
-    ["src/components/home/PhoneActions.tsx", "ref={publishFoot}"],
+    ["src/components/terminal/TerminalPage.tsx", "ref={publishTerminalHeader}"],
     ["src/components/home/PhoneActions.tsx", "var(--sab)"],
     ["src/components/home/Home.tsx", "var(--sab)"],
     ["src/components/home/Home.tsx", "var(--sar)"],

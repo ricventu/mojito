@@ -47,7 +47,7 @@ import { othersWaiting } from "@/lib/peers";
 import { exitAction, pageSession, peerRow } from "@/lib/peerSession";
 import { dotSaysState } from "@/lib/sessionState";
 import { quickPromptPrefill, type Prefill } from "@/lib/quickPrompts";
-import { publishFoot } from "@/lib/publishHeight";
+import { publishTerminalHeader } from "@/lib/publishHeight";
 import { sessionName } from "@/lib/sidebar";
 import { safeHref } from "@/lib/url";
 import { attachFiles, previewHandle, uploadAttachments } from "@/lib/terminal/attachments";
@@ -199,18 +199,12 @@ export function TerminalPage() {
   const openNotes = () => setNotesScope(scope);
   const keep = useKeepNote(hostName, id, openNotes);
 
-  // The toasts are fixed outside this page's root, which follows the visible band: they follow it
-  // through these (App.tsx), or the keyboard's scroll would leave a preview above the screen, and the
-  // keyboard itself would cover the toasts at the bottom.
+  // The toasts are fixed outside this page's root, which follows the visible band: their top follows
+  // it through this (App.tsx), or the keyboard's scroll would leave them above the screen.
   useLayoutEffect(() => {
-    const { style } = document.documentElement;
-    style.setProperty("--band-top", `${band.top}px`);
-    style.setProperty("--band-bottom", `${band.bottom}px`);
-    return () => {
-      style.removeProperty("--band-top");
-      style.removeProperty("--band-bottom");
-    };
-  }, [band.top, band.bottom]);
+    document.documentElement.style.setProperty("--band-top", `${band.top}px`);
+    return () => void document.documentElement.style.removeProperty("--band-top");
+  }, [band.top]);
 
   // The previews on screen go with the terminal they belong to.
   const previews = useRef(new Set<ReturnType<typeof previewHandle>>());
@@ -345,7 +339,7 @@ export function TerminalPage() {
         <main className="flex min-w-0 flex-1 flex-col">
           {!band.open && (
             // Tighter on a phone: the 40px touch targets would clip the title.
-            <header className="flex items-center gap-1 border-b px-3 py-2 min-[420px]:gap-2">
+            <header ref={publishTerminalHeader} className="flex items-center gap-1 border-b px-3 py-2 min-[420px]:gap-2">
               {sidebar.wide && !sidebar.visible && (
                 <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Show sessions" onClick={sidebar.show}>
                   <PanelLeft size={16} />
@@ -519,6 +513,7 @@ export function TerminalPage() {
                 onClose={() => setPicked((s) => s && { ...s, open: false })}
                 onFocusTerminal={() => term?.focus()}
               />
+              {term && composing && <Composer ref={composer} term={term} onClose={() => setComposeScope(null)} onAttach={attach} />}
               {term && (
                 <CopySheet
                   host={hostName}
@@ -530,18 +525,14 @@ export function TerminalPage() {
                   onOpenChange={(open) => setCopyScope(open ? scope : null)}
                 />
               )}
-              {/* One box, measured: the toasts stay above it. */}
-              <div ref={publishFoot} className="shrink-0">
-                {term && composing && <Composer ref={composer} term={term} onClose={() => setComposeScope(null)} onAttach={attach} />}
-                <AccessoryBar
-                  term={term}
-                  keyboardOpen={band.open}
-                  onCompose={() => setComposeScope(composing ? null : scope)}
-                  quickPrompts={session?.kind === "shell" ? null : quickPrompts("bar")}
-                  onAttach={attach}
-                  onCopy={() => setCopyScope(scope)}
-                />
-              </div>
+              <AccessoryBar
+                term={term}
+                keyboardOpen={band.open}
+                onCompose={() => setComposeScope(composing ? null : scope)}
+                quickPrompts={session?.kind === "shell" ? null : quickPrompts("bar")}
+                onAttach={attach}
+                onCopy={() => setCopyScope(scope)}
+              />
             </>
           )}
           {/* All outside the header, which unmounts while the keyboard is up, and outside the live

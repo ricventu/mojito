@@ -3,7 +3,6 @@ import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { SESSION_GONE_CODE, type NoteBody } from "@mojito/shared";
 import { copyWithToast } from "@/components/terminal/copyWithToast";
-import { claudeInputHeight } from "@/lib/terminal/claudeInput";
 import { echoFilter, osc52Text } from "@/lib/terminal/copySelection";
 import { dragHasFiles } from "@/lib/images";
 import { pastedAttachments } from "@/lib/terminal/attachments";
@@ -187,28 +186,12 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
       };
       connect();
 
-      // How much of the terminal's foot is claude's input box, for the toasts to stay above it
-      // (App.tsx). Touch screens only: a desktop's toasts sit in a corner.
-      const root = document.documentElement;
-      let inputHeight = 0;
-      const publishInput = () => {
-        const height = claudeInputHeight(term.buffer.active, {
-          rowHeight: (term.element?.clientHeight ?? 0) / term.rows,
-          visible: el.clientHeight,
-        });
-        if (height === inputHeight) return;
-        inputHeight = height;
-        root.style.setProperty("--claude-input", `${height}px`);
-      };
-      const onRender = window.matchMedia("(pointer: coarse)").matches ? term.onRender(publishInput) : null;
-
       // Every box change — window resize, the keyboard's band, the header coming and
       // going — lands here. The xterm element is absolutely positioned, so fitting it
       // never resizes the observed box back.
       const observer = new ResizeObserver(() => {
         sync();
         term.scrollToBottom();
-        if (onRender) publishInput();
       });
       observer.observe(el);
 
@@ -219,8 +202,6 @@ export function TerminalView({ host, sessionId, keyboardOpen, onExit, onReady, o
         onData.dispose();
         onSelection.dispose();
         onOsc52.dispose();
-        onRender?.dispose();
-        root.style.removeProperty("--claude-input");
         links.dispose();
         window.removeEventListener("mouseup", onMouseUp);
         wsRef.current?.close();

@@ -1,6 +1,6 @@
 /**
  * Keeps an element's height in a custom property of the root while it is mounted, for what is fixed
- * outside it: `--top-bar`, `--foot`. Hidden (0 tall), it publishes nothing, and the fallback stands.
+ * outside it: `--top-bar`, `--terminal-header`. Hidden (0 tall), it publishes nothing, and the fallback stands.
  */
 export function publishHeight(el: HTMLElement, property: string): () => void {
   const root = document.documentElement;
@@ -17,8 +17,5 @@ export function publishHeight(el: HTMLElement, property: string): () => void {
   };
 }
 
-/**
- * The ref of a page's bottom actions (Home's on a phone, the terminal's touch keys and composer): the
- * toasts start above them (App.tsx). One per page; its height includes the home indicator's inset.
- */
-export const publishFoot = (el: HTMLElement | null) => (el ? publishHeight(el, "--foot") : undefined);
+/** The ref of the terminal's header, which goes while the keyboard is up: the toasts start under it (App.tsx). */
+export const publishTerminalHeader = (el: HTMLElement | null) => (el ? publishHeight(el, "--terminal-header") : undefined);
