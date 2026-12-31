@@ -47,6 +47,7 @@ import { othersWaiting } from "@/lib/peers";
 import { exitAction, pageSession, peerRow } from "@/lib/peerSession";
 import { dotSaysState } from "@/lib/sessionState";
 import { quickPromptPrefill, type Prefill } from "@/lib/quickPrompts";
+import { publishFoot } from "@/lib/publishHeight";
 import { sessionName } from "@/lib/sidebar";
 import { safeHref } from "@/lib/url";
 import { attachFiles, previewHandle, uploadAttachments } from "@/lib/terminal/attachments";
@@ -198,12 +199,18 @@ export function TerminalPage() {
   const openNotes = () => setNotesScope(scope);
   const keep = useKeepNote(hostName, id, openNotes);
 
-  // The toasts are fixed outside this page's root, which follows the visible band: their top follows
-  // it through this (App.tsx), or the keyboard's scroll would leave a preview above the screen.
+  // The toasts are fixed outside this page's root, which follows the visible band: they follow it
+  // through these (App.tsx), or the keyboard's scroll would leave a preview above the screen, and the
+  // keyboard itself would cover the toasts at the bottom.
   useLayoutEffect(() => {
-    document.documentElement.style.setProperty("--band-top", `${band.top}px`);
-    return () => void document.documentElement.style.removeProperty("--band-top");
-  }, [band.top]);
+    const { style } = document.documentElement;
+    style.setProperty("--band-top", `${band.top}px`);
+    style.setProperty("--band-bottom", `${band.bottom}px`);
+    return () => {
+      style.removeProperty("--band-top");
+      style.removeProperty("--band-bottom");
+    };
+  }, [band.top, band.bottom]);
 
   // The previews on screen go with the terminal they belong to.
   const previews = useRef(new Set<ReturnType<typeof previewHandle>>());
@@ -512,7 +519,6 @@ export function TerminalPage() {
                 onClose={() => setPicked((s) => s && { ...s, open: false })}
                 onFocusTerminal={() => term?.focus()}
               />
-              {term && composing && <Composer ref={composer} term={term} onClose={() => setComposeScope(null)} onAttach={attach} />}
               {term && (
                 <CopySheet
                   host={hostName}
@@ -524,14 +530,18 @@ export function TerminalPage() {
                   onOpenChange={(open) => setCopyScope(open ? scope : null)}
                 />
               )}
-              <AccessoryBar
-                term={term}
-                keyboardOpen={band.open}
-                onCompose={() => setComposeScope(composing ? null : scope)}
-                quickPrompts={session?.kind === "shell" ? null : quickPrompts("bar")}
-                onAttach={attach}
-                onCopy={() => setCopyScope(scope)}
-              />
+              {/* One box, measured: the toasts stay above it. */}
+              <div ref={publishFoot} className="shrink-0">
+                {term && composing && <Composer ref={composer} term={term} onClose={() => setComposeScope(null)} onAttach={attach} />}
+                <AccessoryBar
+                  term={term}
+                  keyboardOpen={band.open}
+                  onCompose={() => setComposeScope(composing ? null : scope)}
+                  quickPrompts={session?.kind === "shell" ? null : quickPrompts("bar")}
+                  onAttach={attach}
+                  onCopy={() => setCopyScope(scope)}
+                />
+              </div>
             </>
           )}
           {/* All outside the header, which unmounts while the keyboard is up, and outside the live

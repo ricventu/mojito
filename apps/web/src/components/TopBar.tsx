@@ -15,6 +15,7 @@ import { WaitingPill } from "@/components/WaitingPill";
 import { usePeers } from "@/hooks/usePeers";
 import { PAGES, type PageId } from "@/lib/pages";
 import { peerHref } from "@/lib/peers";
+import { publishHeight } from "@/lib/publishHeight";
 import type { CurrentSession } from "@/lib/sidebar";
 import { getToken, subscribeToken } from "@/lib/token";
 import { cn } from "@/lib/utils";
@@ -47,17 +48,7 @@ export function TopBar({ current, project = null, host = null, homeHref = "/", s
   const newSession = useNewSession();
   const bar = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
-    const el = bar.current;
-    if (!el) return;
-    const root = document.documentElement;
-    const publish = () => root.style.setProperty("--top-bar", `${el.offsetHeight}px`);
-    publish();
-    const observer = new ResizeObserver(publish);
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      root.style.removeProperty("--top-bar");
-    };
+    if (bar.current) return publishHeight(bar.current, "--top-bar");
   }, []);
   const home = current === "home";
 

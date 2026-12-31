@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readClaudeInput, type InputBufferLike } from "@/lib/terminal/claudeInput";
+import { claudeInputHeight, readClaudeInput, type InputBufferLike } from "@/lib/terminal/claudeInput";
 
 const COLS = 60;
 const RULE = "─".repeat(COLS);
@@ -85,5 +85,28 @@ describe("readClaudeInput", () => {
     ["an empty terminal", screen()],
   ])("is null for %s", (_label, buffer) => {
     expect(readClaudeInput(buffer, COLS)).toBeNull();
+  });
+});
+
+describe("claudeInputHeight", () => {
+  const rowHeight = 17;
+  const height = (buffer: InputBufferLike, visible = 1000) => claudeInputHeight(buffer, { rowHeight, visible });
+
+  it("goes from the bottom of the screen to the box's top rule, status lines included", () => {
+    expect(height(screen(...above, RULE, `❯${NB}hi`, RULE, ...status))).toBe(5 * rowHeight);
+    expect(height(screen(...above, RULE, `❯${NB}hi`, "  more", "  rows", RULE, ...status))).toBe(7 * rowHeight);
+  });
+
+  it("is 0 without a box", () => {
+    expect(height(screen(RULE, "❯ 1. Yes", "  2. No", RULE))).toBe(0);
+    expect(height(screen())).toBe(0);
+  });
+
+  it("is never more than half of what is visible, so a toast above it stays on screen", () => {
+    expect(height(screen(...above, RULE, `❯${NB}hi`, RULE, ...status), 100)).toBe(50);
+  });
+
+  it("is a whole number of pixels", () => {
+    expect(claudeInputHeight(screen(RULE, `❯${NB}hi`, RULE), { rowHeight: 16.6, visible: 1000 })).toBe(50);
   });
 });

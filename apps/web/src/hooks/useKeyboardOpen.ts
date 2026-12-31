@@ -1,26 +1,30 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { isKeyboardOpen, keepSettling, termRootStyle } from "@/lib/terminal/keyboardInset";
+import { bandBottom, isKeyboardOpen, keepSettling, termRootStyle } from "@/lib/terminal/keyboardInset";
 
 interface Band {
   open: boolean;
   rootStyle: CSSProperties | undefined;
   /** How far below the layout's top the band starts, in px, for what is fixed outside the root. */
   top: number;
+  /** How far above the layout's bottom it ends, in px, for the same. */
+  bottom: number;
 }
 
 function readBand(): Band {
   const vv = typeof window === "undefined" ? null : window.visualViewport;
-  if (!vv) return { open: false, rootStyle: undefined, top: 0 };
+  if (!vv) return { open: false, rootStyle: undefined, top: 0, bottom: 0 };
   return {
     open: isKeyboardOpen({ layoutHeight: window.innerHeight, visualHeight: vv.height }),
     rootStyle: termRootStyle({ height: vv.height, offsetTop: vv.offsetTop }),
     top: Math.max(0, Math.round(vv.offsetTop)),
+    bottom: bandBottom(vv, window.innerHeight),
   };
 }
 
 function sameBand(a: Band, b: Band): boolean {
   return (
     a.open === b.open &&
+    a.bottom === b.bottom &&
     a.rootStyle?.height === b.rootStyle?.height &&
     a.rootStyle?.transform === b.rootStyle?.transform
   );

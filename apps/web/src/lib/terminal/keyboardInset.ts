@@ -26,6 +26,11 @@ export function termRootStyle(vv: VisualViewportMetrics): TermRootStyle {
   return { height: `${height}px`, transform: `translateY(${offset}px)` };
 }
 
+/** How far above the layout viewport's bottom the visible band ends, in px: what the keyboard covers there. */
+export function bandBottom(vv: VisualViewportMetrics, layoutHeight: number): number {
+  return Math.max(0, Math.round(layoutHeight - vv.offsetTop - vv.height));
+}
+
 /**
  * Is the virtual keyboard up?
  *

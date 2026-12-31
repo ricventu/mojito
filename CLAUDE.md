@@ -1159,6 +1159,11 @@ app's state, left in place.
   xterm's platform detection was verified correct under Vite, so v1's
   `restoreTerminalPlatform` is not ported; `platform.build.test.ts` bundles xterm with the
   app's Vite config and fails if anything starts shimming `process` (a dev warning too).
+- **Toasts** (RIC-686, `App.tsx`'s offsets): those at the bottom never cover what is used there. They start above
+  `--foot`, the height of the page's bottom actions (`publishFoot`, a ref: Home's `PhoneActions`, the terminal's composer
+  and touch keys; absent, the home indicator's inset), plus `--band-bottom` (what the iOS keyboard covers) and, on a touch
+  screen, `--claude-input` (claude's input box and status lines, `claudeInputHeight`, at most half of the terminal shown).
+  A bar fixed at the bottom of a page needs `publishFoot`.
 - Safe areas: `--sat/--sar/--sab/--sal` in `index.css`; every edge surface pays its inset;
   `test/safeArea.test.ts` guards it. The status-bar style is `default`, **never `black-translucent`**:
   on iOS 26 an installed app with it got a web view one status bar short (848 of 896 pt, a black band
