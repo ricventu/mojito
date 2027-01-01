@@ -717,7 +717,9 @@ app's state, left in place.
   ticket and New session start on it.
 - **Page headers** (`PageHeader`: Git graph, Docs, Services, Schedules, Settings): one sticky row — Back (from `lg` only where
   the rail has no line for the page), title, the page's buttons, then below `lg` the `WaitingPill` and the `PagesMenu`, which
-  has New ticket and New session too — publishing its height as `--top-bar`. The work list has its own (`ListHeader`), and so
+  has New ticket and New session too — publishing its height as `--top-bar`. The work list has its own (`ListHeader`, titled by what it shows, `listTitle`: the lit
+  favourite, the project picked, "2 projects", else "All projects"; never "Home", which the rail already says;
+  New session is there from 1440px only, or the title would be cut: the rail's New has it), and so
   have the ticket and the terminal.
 - **A project's actions** (`ProjectActions.tsx`) are on its group's heading: New ticket as a button, the rest by name in one
   "…" menu (`ActionsMenu`): New session, Git graph, Pull, Clean, Push, Docs, the other commands, Manage commands. General has New session

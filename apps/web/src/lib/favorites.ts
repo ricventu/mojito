@@ -106,3 +106,14 @@ export function activeFavorite(list: Favorite[], search: string): number {
   if (search === "") return -1;
   return list.findIndex((f) => canonicalSearch(parseFilters(new URLSearchParams(f.search))) === search);
 }
+
+/**
+ * What the work list shows, for its heading: the lit favourite's name, else the project picked (one only a
+ * peer maps too), else how many. The other filters narrow these and are named by their chips.
+ */
+export function listTitle(favorites: Favorite[], f: BoardFilters): string {
+  const lit = favorites[activeFavorite(favorites, canonicalSearch(f))];
+  if (lit !== undefined) return lit.name;
+  if (f.projects.length === 0) return "All projects";
+  return f.projects.length === 1 ? f.projects[0] : `${f.projects.length} projects`;
+}

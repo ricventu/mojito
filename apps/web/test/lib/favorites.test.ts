@@ -5,6 +5,7 @@ import {
   addFavorite,
   favoriteIndex,
   favoriteName,
+  listTitle,
   renameFavorite,
   renameRefusal,
   uniqueName,
@@ -213,5 +214,26 @@ describe("updateFavorite", () => {
     const list = [A, M];
     expect(updateFavorite(list, 0, "project=a")).toBe(list);
     expect(updateFavorite(list, 4, "q=x")).toBe(list);
+  });
+});
+
+describe("listTitle", () => {
+  const urgent: Favorite = { name: "Urgent", search: "priority=urgent" };
+  const title = (f: Partial<BoardFilters>) => listTitle([urgent, M], { ...NO_FILTERS, ...f });
+
+  it("is every project until some are picked", () => {
+    expect(title({})).toBe("All projects");
+    expect(title({ projects: ["Saldo"] })).toBe("Saldo");
+    expect(title({ projects: ["Saldo", "Weflo"] })).toBe("2 projects");
+  });
+
+  it("is the lit favourite's name, whatever it filters", () => {
+    expect(title({ priorities: ["urgent"] })).toBe("Urgent");
+    expect(title({ projects: ["mojito"] })).toBe("Mojito");
+  });
+
+  it("leaves the other filters to their chips", () => {
+    expect(title({ statuses: ["Todo"], q: "csv" })).toBe("All projects");
+    expect(title({ projects: ["Saldo"], priorities: ["urgent"] })).toBe("Saldo");
   });
 });

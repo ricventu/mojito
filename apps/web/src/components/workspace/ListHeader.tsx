@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useFavorites } from "@/hooks/useFavorites";
 import { isEditable, keyboardTaken } from "@/hooks/useShortcuts";
 import type { BoardSession } from "@/lib/board";
-import { activeFavorite } from "@/lib/favorites";
+import { activeFavorite, listTitle } from "@/lib/favorites";
 import { canonicalSearch, filterChips, filterCount, type BoardFilters } from "@/lib/filters";
 import { AnswerNext } from "./AnswerNext";
 import { FavoriteChips } from "./FavoriteChips";
@@ -30,7 +30,7 @@ interface Props {
 }
 
 /**
- * The work list's head: whose work it is, the search, the filters, and New ticket. Search is the least used,
+ * The work list's head: what it shows (`listTitle`), the search, the filters, and New ticket. Search is the least used,
  * so it is an icon that opens its field on a row of its own, where the favourites and the active filters
  * stand otherwise; with none of them there is no second row. `/` opens it.
  */
@@ -86,7 +86,7 @@ export function ListHeader({ filters, setFilters, project, live, onReveal, onHid
         <div className="min-w-0 flex-1 lg:hidden">
           <Brand />
         </div>
-        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold max-lg:sr-only">{project ?? "Home"}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold max-lg:sr-only">{listTitle(favorites, filters)}</h1>
         {!searchOpen && (
           <Button variant="ghost" size="icon-sm" className="text-muted-foreground" aria-label="Search tickets" aria-keyshortcuts="/" onClick={openSearch}>
             <Search />
@@ -107,10 +107,11 @@ export function ListHeader({ filters, setFilters, project, live, onReveal, onHid
             <PanelLeftClose />
           </Button>
         )}
-        <Button variant="ghost" size="icon-sm" className="text-muted-foreground max-lg:hidden" aria-label="New session" onClick={() => newSession(project)}>
+        {/* Narrower, its place goes to the title: the rail's New has it at every width. */}
+        <Button variant="ghost" size="icon-sm" className="text-muted-foreground max-[90rem]:hidden" aria-label="New session" onClick={() => newSession(project)}>
           <SquareTerminal />
         </Button>
-        <Button size="sm" className="ml-1 max-lg:hidden" onClick={() => newTicket(project)}>
+        <Button size="sm" className="max-lg:hidden" onClick={() => newTicket(project)}>
           <Plus /> New ticket
         </Button>
         <NewMenu project={project} className="lg:hidden" />
