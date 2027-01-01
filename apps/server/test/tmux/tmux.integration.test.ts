@@ -43,6 +43,15 @@ describe.skipIf(!tmux.tmuxAvailable())("tmux control (requires tmux)", () => {
     expect([...panes.keys()].every((n) => n.startsWith("mj-test-"))).toBe(true);
   });
 
+  it("pastes several lines as they are, and reads the screen alone", async () => {
+    fresh();
+    await tmux.newSession(name, tmpdir(), "cat");
+    await tmux.pasteText(name, "it's one\n$two");
+    await tmux.sendKeys(name, "Enter");
+    await new Promise((r) => setTimeout(r, 300));
+    expect(await tmux.captureScreen(name)).toContain("it's one\n$two");
+  });
+
   it("refuses to create a second session under a name that is taken", async () => {
     fresh();
     await tmux.newSession(name, tmpdir(), "sleep 30");

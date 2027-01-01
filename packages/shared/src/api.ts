@@ -81,6 +81,27 @@ export type StatusBody = z.infer<typeof StatusBody>;
 export const PriorityBody = z.object({ priority: z.number().int().min(0).max(4) });
 export type PriorityBody = z.infer<typeof PriorityBody>;
 
+/** A reply is a prompt: as long as a quick prompt may be. */
+export const REPLY_MAX_CHARS = 4000;
+
+/**
+ * `POST /api/sessions/:id/reply`: text typed into claude's prompt from the work list. Line breaks and tabs are
+ * the only control characters taken: an escape sequence could end the paste early and press keys.
+ */
+export const ReplyBody = z.object({
+  text: z
+    .string()
+    .transform((s) => s.replace(/\r\n?/g, "\n").trim())
+    .pipe(
+      z
+        .string()
+        .min(1)
+        .max(REPLY_MAX_CHARS)
+        .refine((s) => !/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(s), "no control characters"),
+    ),
+});
+export type ReplyBody = z.infer<typeof ReplyBody>;
+
 /** `POST /api/docker/…/remove` (RIC-637): `volumes` also deletes the volumes no other container mounts. */
 export const RemoveBody = z.object({ volumes: z.boolean().optional() });
 export type RemoveBody = z.infer<typeof RemoveBody>;

@@ -151,6 +151,24 @@ export async function sendKeys(name: string, keys: string): Promise<void> {
   await pexec("tmux", ["send-keys", "-t", paneTarget(name), keys]);
 }
 
+/**
+ * Pastes `text` into the session's pane as one bracketed paste, so its line breaks stay line breaks (`-r`)
+ * rather than each sending what comes before. Through stdin: tmux refuses a command over ~16 KB.
+ */
+export async function pasteText(name: string, text: string): Promise<void> {
+  const buffer = `mojito-${name}`;
+  const load = pexec("tmux", ["load-buffer", "-b", buffer, "-"]);
+  load.child.stdin?.end(text);
+  await load;
+  await pexec("tmux", ["paste-buffer", "-d", "-p", "-r", "-b", buffer, "-t", paneTarget(name)]);
+}
+
+/** What the pane shows now, without its scrollback, colours included. */
+export async function captureScreen(name: string): Promise<string> {
+  const { stdout } = await pexec("tmux", ["capture-pane", "-t", paneTarget(name), "-p", "-e"]);
+  return stdout;
+}
+
 export async function listSessions(prefix: string): Promise<string[]> {
   try {
     const { stdout } = await pexec("tmux", ["list-sessions", "-F", "#{session_name}"]);

@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import { basename, join } from "node:path";
-import { LaunchBody, NO_CONVERSATION } from "@mojito/shared";
+import { LaunchBody, NO_CONVERSATION, ReplyBody } from "@mojito/shared";
 import { Hono, type Context } from "hono";
 import type { AppDeps } from "../app";
 import { parseBody } from "../body";
@@ -8,6 +8,7 @@ import { expandHome } from "../../homePath";
 import { claudeConfigDir, findConversation, readMessages } from "../../sessions/conversation";
 import { imagesDir, storeAttachments, validateAttachments } from "../../sessions/images";
 import { launchFree, launchTicket, resumeSession } from "../../sessions/launch";
+import { sendReply } from "../../sessions/reply";
 import { readImageFile, resolveImagePath } from "../../sessions/viewImage";
 
 const IMAGE_ERRORS = {
@@ -133,6 +134,16 @@ export function sessionRoutes(deps: AppDeps): Hono {
         return c.json(sessionId === undefined ? { error } : { error, sessionId }, status);
       }
       return c.json({ session: result.session }, 201);
+    })
+    // A reply from the work list, without opening the terminal (reply.ts: only into an empty prompt).
+    .post("/sessions/:id/reply", async (c) => {
+      const body = await parseBody(c, ReplyBody);
+      if (!body.ok) return c.json({ error: body.error }, 400);
+      const id = c.req.param("id");
+      const row = deps.sessions.get(id);
+      if (!row) return c.json({ error: `unknown session: ${id}` }, 404);
+      const result = await sendReply(row, body.data.text, deps.replyTmux);
+      return result.ok ? c.json({ ok: true }) : c.json({ error: result.error }, 409);
     })
     // There is no Kill: a session ends when claude is quit in its terminal. Both only forget an
     // ended one (`remove`): the POST is the web's, since the peer relay carries no DELETE; the

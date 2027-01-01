@@ -40,12 +40,15 @@ import { projectRoutes } from "./routes/projects";
 import { noteRoutes } from "./routes/notes";
 import { quickPromptRoutes } from "./routes/quickPrompts";
 import { scheduleRoutes } from "./routes/schedules";
+import type { ReplyTmux } from "../sessions/reply";
 import { sessionRoutes } from "./routes/sessions";
 import { settingsRoutes } from "./routes/settings";
 import { taskRoutes } from "./routes/tasks";
 import { ticketRoutes } from "./routes/tickets";
 
 export interface AppDeps {
+  /** How a reply reaches a session's pane; tmux itself unless a test says otherwise. */
+  replyTmux?: ReplyTmux;
   cfg: ServerConfig;
   db: Db;
   projects: ProjectsRepo;
