@@ -175,7 +175,7 @@ Rejected by the owner: the kanban board and its status columns.
 
 ## Colors
 
-Cool greys with a trace of violet, one violet accent, and a small set of signal colours that each mean one thing. All are tokens in `apps/web/src/index.css`.
+Cool greys with a trace of violet, one violet accent, and a small set of signal colours that each mean one thing. All are tokens in `apps/web/src/index.css`, but the terminal's three, which xterm takes from `apps/web/src/lib/terminal/terminalOptions.ts`.
 
 ### Primary
 - **Violet** (`primary`): a fill under white text, for the primary action, a switch that is on, and the highlighted branch in the git graph. Text selection is its 35% tint.
@@ -295,6 +295,7 @@ A hairline field over a faint fill in dark, transparent in light; 6px corners, 3
 
 ### Navigation
 - **Rail:** 32px lines, a 16px icon and a name in quiet ink; the current one has the grey selection and medium weight. Home carries the amber count of waiting agents, which opens the one waiting longest. Below the pages, the projects, each narrowing the list.
+- **List header:** titled by what the list shows: the lit favourite's name, the project picked, "2 projects", else "All projects"; never "Home", which the rail beside it says. Then search, filter and hide as icons, and New ticket in violet; New session joins them from 1440px, under which the title needs its room. Below 1024px the machine's name stands in the title's place.
 - **Page header:** one row on the page's own ground with a hairline under it: title, actions, and below 1024px Back, the waiting pill and the pages menu.
 
 ### Work row
