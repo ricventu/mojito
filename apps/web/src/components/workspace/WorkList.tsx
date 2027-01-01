@@ -11,7 +11,7 @@ import { isEditable, keyboardTaken } from "@/hooks/useShortcuts";
 import { useWork } from "@/hooks/useWork";
 import { capsTodo, linearBanner, looseKey, refreshBanner, type BoardSession } from "@/lib/board";
 import { isFiltered, NO_FILTERS } from "@/lib/filters";
-import { offlineLine, ticketTitle } from "@/lib/homeSessions";
+import { machineOf, offlineLine, ticketTitle } from "@/lib/homeSessions";
 import { pickProject } from "@/lib/projectLine";
 import { isCurrent, type CurrentSession } from "@/lib/sidebar";
 import { ticketHref } from "@/lib/ticketHref";
@@ -97,7 +97,7 @@ export function WorkList({ session: current, ticket: currentTicket, wide, onHide
       session={s}
       ticket={s.ticket === null ? undefined : byId.get(s.ticket)}
       title={ticketTitle(s, ticketList, peers)}
-      machine={s.host ?? null}
+      machine={machineOf(s, self, peers)}
       project={where ? (s.project ?? "General") : undefined}
       current={isCurrent(current, s.host ?? null, s.id)}
       replace={opened}

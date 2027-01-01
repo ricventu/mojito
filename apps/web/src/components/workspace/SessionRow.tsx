@@ -29,7 +29,7 @@ interface Props {
   ticket: TicketSummary | undefined;
   /** A ticket session's ticket title; "" for any other. */
   title: string;
-  /** The machine it runs on, when it is another one. */
+  /** The machine it runs on, this one too; null while there is only one. */
   machine: string | null;
   /** Said where the row stands outside its own project's group. */
   project?: string;

@@ -65,6 +65,11 @@ export function ticketTitle(s: BoardSession, tickets: Pick<TicketSummary, "ident
   );
 }
 
+/** The machine a session runs on, by name, this one's (`self`) too; null while there is only one. */
+export function machineOf(s: Pick<BoardSession, "host">, self: string, peers: PeerSnapshot[]): string | null {
+  return peers.length > 0 ? (s.host ?? self) : null;
+}
+
 export interface MachineGroup {
   /** Its name, this one's too; null while there is only one machine. */
   machine: string | null;
@@ -83,7 +88,7 @@ export function sessionGroups(
   return byProject(sessions).map(({ project, sessions: own }) => {
     const machines = new Map<string | null, BoardSession[]>();
     for (const s of own) {
-      const machine = peers.length > 0 ? (s.host ?? self) : null;
+      const machine = machineOf(s, self, peers);
       machines.set(machine, [...(machines.get(machine) ?? []), s]);
     }
     return { project, machines: [...machines].map(([machine, list]) => ({ machine, sessions: list })) };

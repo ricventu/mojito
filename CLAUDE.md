@@ -648,7 +648,7 @@ app's state, left in place.
   online peers', newest `createdAt` first, then the tickets nobody is on, In Review → In Progress → Todo → other, by priority.
   Nothing reorders by state: a row must not move under the reader. `SessionRow` (all of it opens the terminal: the link is stretched, the buttons raised over it): the state's dot, the ticket or name, since
   when, the message's end (`rowMessage`, `closingTail`: 140 characters, on a phone all 300 of a finished turn, 80 of one at
-  work), then only what is news: Needs you, a ticket status other than In Progress, another machine's name, Done, Reply.
+  work), then its machine's name and only what is news: Needs you, a ticket status other than In Progress, Done, Reply.
   `TicketRow`: the status as a ring (`StatusGlyph`), id, title, priority, labels. Todo and In Review show `TODO_CAP`, then
   "Show N more", unless `capsTodo` says a filter narrows or the project is alone. A group's foot has its backlog and its ended
   sessions, closed; projects with nothing open wait behind one line. A filter never hides an agent: those a project pick
@@ -847,7 +847,7 @@ app's state, left in place.
   reads "runs an older Mojito" (`endedActionError`).
 - **Peers in the web** (`lib/peers.ts`, `hooks/usePeers.ts` under `qk.peers`, patched by
   `peers.updated`): sessions are listed together, whichever machine runs them: by project first, then by
-  machine in it (bands per machine over the projects named every project twice). A row names its machine only when it is another one, in plain small grey. Services and Schedules, whose things do belong to a
+  machine in it (bands per machine over the projects named every project twice). With peers every row names its machine, this one too (`machineOf`, RIC-689: named on some rows only, the others read as missing it), in plain small grey. Services and Schedules, whose things do belong to a
   machine, keep a band per host. A peer's row is an in-app `<Link>` to `/session/<id>?host=<peer>` like a
   local one (`isCurrent` compares host **and** id); a peer's Home, Pull/Push and Settings are reached
   through the "Mojito" menu. The tickets stay local. What waits is counted everywhere
