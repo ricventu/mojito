@@ -53,7 +53,7 @@ export function ScheduleRow({ host, schedule: s, timeZone, sessionListed, onEdit
   }, [armedAt]);
 
   return (
-    <li className="flex items-center gap-2 py-2.5 pr-1 pl-2">
+    <li className="flex items-center gap-2 py-2.5">
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cn("flex min-w-0 items-center gap-2 text-sm font-medium", !s.command && "text-danger", !enabled && "opacity-60")}>
           {s.command && <CommandIconView icon={s.command.icon} />}

@@ -46,7 +46,7 @@ export function DevServerRow({ host, server: s, open }: Props) {
 
   return (
     <li className="flex items-center gap-2 py-2 pr-1 pl-3">
-      <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
+      <span aria-hidden className="size-2 shrink-0 rounded-full bg-success-dot" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         {/* The folder's end is what tells two worktrees apart: cut it at the start. */}
         <span className="truncate text-left text-sm font-medium [direction:rtl]" title={s.cwd ?? s.command}>

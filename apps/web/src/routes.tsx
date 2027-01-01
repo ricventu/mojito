@@ -1,27 +1,42 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import { AppShell } from "@/components/AppShell";
-import { Home } from "@/components/home/Home";
 import { RouteError } from "@/components/RouteError";
+import { Workspace } from "@/components/workspace/Workspace";
 import { chunkLoaded, sessionStore } from "@/lib/chunkReload";
 
 export const router = createBrowserRouter([
   {
     // Pathless: one error boundary for every page, the lazy terminal's failed import included.
     errorElement: <RouteError />,
-    // Pathless too: the frame every page sits in (the session sidebar, drawn once).
+    // Pathless too: the frame every page sits in (the rail, the sheets, the keyboard).
     children: [
       {
         element: <AppShell />,
         children: [
-          { path: "/", element: <Home /> },
-          // Lazy: xterm is most of the bundle, and the board never needs it.
+          // The list of work stays mounted from Home to a terminal to a ticket: only what is beside it changes.
           {
-            path: "/session/:id",
-            lazy: () =>
-              import("@/components/terminal/TerminalPage").then((m) => {
-                chunkLoaded(sessionStore());
-                return { Component: m.TerminalPage };
-              }),
+            element: <Workspace />,
+            children: [
+              { path: "/", element: null },
+              // Lazy: xterm is most of the bundle, and the list never needs it.
+              {
+                path: "/session/:id",
+                lazy: () =>
+                  import("@/components/terminal/TerminalPage").then((m) => {
+                    chunkLoaded(sessionStore());
+                    return { Component: m.TerminalPage };
+                  }),
+              },
+              // Lazy: the description needs the markdown parser.
+              {
+                path: "/ticket/:id",
+                lazy: () =>
+                  import("@/components/workspace/TicketPage").then((m) => {
+                    chunkLoaded(sessionStore());
+                    return { Component: m.TicketPage };
+                  }),
+              },
+            ],
           },
           // Lazy too: Settings is the only page that validates with zod (the shared request schemas).
           {

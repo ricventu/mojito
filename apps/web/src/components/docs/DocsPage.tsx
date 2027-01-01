@@ -3,10 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, RotateCw } from "lucide-react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import type { DocEntry } from "@mojito/shared";
-import { PagesMenu } from "@/components/PagesMenu";
-import { TopBar } from "@/components/TopBar";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { WaitingPill } from "@/components/WaitingPill";
 import { useDocFile, useDocList } from "@/hooks/useDocs";
 import { useHost } from "@/hooks/useHost";
 import { useBackOr } from "@/hooks/useGitGraph";
@@ -37,15 +35,15 @@ function HostGate({ project }: { project: string }) {
   if (host.kind === "loading" || host.kind === "unknown") {
     return (
       <div className="flex min-h-dvh flex-col">
-        <TopBar phone={false}>
-          <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
-            <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
+        <PageHeader
+          title={
+            <>
               {project}
               <span className="font-normal text-muted-foreground"> · docs</span>
-            </h1>
-            <PagesMenu actions className="sm:hidden" />
-          </div>
-        </TopBar>
+            </>
+          }
+          onBack={() => back(boardHref())}
+        />
         <main className="mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
           {host.kind === "loading" ? (
             <Spinner />
@@ -88,39 +86,37 @@ function DocsView({ host, project }: { host: string | null; project: string }) {
     // From `lg` the page is one screen tall and its panes scroll; a phone scrolls the page (iOS).
     <div className="flex min-h-dvh flex-col lg:h-dvh">
       {/* Sticky, so Back and Reload stay in reach down a long document: the bar above pays the top inset. */}
-      <TopBar project={project} host={host} phone={false}>
-        <div className="mx-auto flex w-full max-w-7xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
-          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(path ? docsHref(project, { host, ticket, branch }) : boardHref())}>
-            <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
+      <PageHeader
+        project={project}
+        host={host}
+        onBack={() => back(path ? docsHref(project, { host, ticket, branch }) : boardHref())}
+        title={
+          label ? (
+            label.name
+          ) : (
+            <>
+              {project}
+              <span className="font-normal text-muted-foreground"> · docs</span>
+              {host !== null && <span className="font-normal text-muted-foreground"> on {host}</span>}
+            </>
+          )
+        }
+        actions={
+          <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground" aria-label="Reload" onClick={reload}>
+            <RotateCw className={cn(fetching && "animate-spin")} />
           </Button>
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
-            {label ? (
-              label.name
-            ) : (
-              <>
-                {project}
-                <span className="font-normal text-muted-foreground"> · docs</span>
-                {host !== null && <span className="font-normal text-muted-foreground"> on {host}</span>}
-              </>
-            )}
-          </h1>
-          <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Reload" onClick={reload}>
-            <RotateCw size={16} className={cn(fetching && "animate-spin")} />
-          </Button>
-          {/* A phone has no bar above this row: what it would hold stands here. */}
-          <WaitingPill className="sm:hidden" />
-          <PagesMenu project={project} host={host} actions className="sm:hidden" />
-        </div>
+        }
+      >
         {label?.dir && <Dir className="mx-auto w-full max-w-7xl px-4 pb-2">{label.dir}</Dir>}
         {/* Which worktree the list is of, as the server answered: a branch in none reads the checkout. */}
         {!label && branch && list.data?.branch && (
           <p className="mx-auto w-full max-w-7xl truncate px-4 pb-2 font-mono text-xs text-muted-foreground">{list.data.branch}</p>
         )}
-      </TopBar>
+      </PageHeader>
 
       {/*
         * Below `@5xl` one pane: the document when one is open, else the list. From `@5xl` (by the
-        * column's own width, which a docked sidebar narrows) the list stays beside the document.
+        * column's own width, which the rail narrows) the list stays beside the document.
         */}
       <main className="flex min-w-0 flex-1 flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)] lg:min-h-0">
         <div className="@container mx-auto flex w-full max-w-7xl min-w-0 flex-1 flex-col lg:min-h-0">
@@ -208,7 +204,7 @@ function DocLists({
 }
 
 function GroupHeading({ children }: { children: ReactNode }) {
-  return <h2 className="px-4 py-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{children}</h2>;
+  return <h2 className="px-4 py-1 text-xs font-medium text-muted-foreground">{children}</h2>;
 }
 
 function DocRow({ doc, href, current }: { doc: DocEntry; href: string; current: boolean }) {

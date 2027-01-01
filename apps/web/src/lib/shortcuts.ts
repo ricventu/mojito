@@ -12,9 +12,10 @@ export const SHORTCUT_LIST: readonly { keys: string[]; label: string }[] = [
   { keys: ["J"], label: "Next session or ticket" },
   { keys: ["K"], label: "Previous session or ticket" },
   { keys: ["Enter"], label: "Open the focused one" },
+  { keys: ["R"], label: "Reply to the focused session" },
   { keys: ["/"], label: "Search the tickets" },
-  { keys: ["⌘", "Enter"], label: "Launch, in a ticket's sheet" },
-  { keys: ["Esc"], label: "Close a sheet, leave the search" },
+  { keys: ["⌘", "Enter"], label: "Launch the open ticket" },
+  { keys: ["Esc"], label: "Close a sheet, leave a reply or the search" },
   { keys: ["?"], label: "This list" },
 ];
 

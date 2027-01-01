@@ -17,13 +17,13 @@ interface Props {
   /** The page's project and host, preselected in both sheets. */
   project?: string | null;
   host?: string | null;
-  /** New ticket and New session too, below `sm`: off where the page has them at its foot (Home). */
-  actions: boolean;
+  /** New ticket and New session too: off where the page has them beside it (Home). */
+  actions?: boolean;
   className?: string;
 }
 
-/** The top bar's pages where it has no room for their names. */
-export function PagesMenu({ current, project = null, host = null, actions, className }: Props) {
+/** The rail's pages, where there is no rail. */
+export function PagesMenu({ current, project = null, host = null, actions = false, className }: Props) {
   const newTicket = useNewTicket();
   const newSession = useNewSession();
   return (
@@ -36,13 +36,13 @@ export function PagesMenu({ current, project = null, host = null, actions, class
       <DropdownMenuContent align="end" className="min-w-44">
         {actions && (
           <>
-            <DropdownMenuItem className="sm:hidden" onSelect={() => newTicket(project)}>
+            <DropdownMenuItem onSelect={() => newTicket(project)}>
               <Plus size={16} /> New ticket
             </DropdownMenuItem>
-            <DropdownMenuItem className="sm:hidden" onSelect={() => newSession(project, host)}>
+            <DropdownMenuItem onSelect={() => newSession(project, host)}>
               <SquareTerminal size={16} /> New session
             </DropdownMenuItem>
-            <DropdownMenuSeparator className="sm:hidden" />
+            <DropdownMenuSeparator />
           </>
         )}
         {PAGES.map((page) => (

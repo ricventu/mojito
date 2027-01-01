@@ -9,7 +9,7 @@ export interface StateLook {
   word: string;
   /** The word's colour; on the `attention` fill for Needs you (`StateBadge`). */
   text: string;
-  /** The dot's fill. */
+  /** The dot's fill, and Working's halo: the two states a dot alone tells apart differ in shape too. */
   dot: string;
   /** More than the word says, for a tooltip: how a session ended. */
   description?: string;
@@ -18,8 +18,8 @@ export interface StateLook {
 const QUIET = { text: "text-muted-foreground", dot: "bg-muted-foreground/40" };
 
 /**
- * A session's state in words and colours, everywhere one is shown (rows, cards, sheets, the
- * sidebar, the palette). Working and Your turn are never written out (`dotSaysState`): they only name
+ * A session's state in words and colours, everywhere one is shown (rows, the ticket page, the
+ * terminal, the palette). Working and Your turn are never written out (`dotSaysState`): they only name
  * the dot for a screen reader. Idle reads "Your turn": claude has finished its turn, and "Idle" hid
  * sessions that were waiting for an answer. Amber is for a blocked one alone. A shell has no turns
  * (no hook ever moves it), so it only says what it is. An ended one says how, when that was not the
@@ -35,7 +35,7 @@ export function stateLook(s: Stateful): StateLook {
     case "starting":
       return { word: "Starting", text: "text-info", dot: "bg-info" };
     case "running":
-      return { word: "Working", text: "text-success", dot: "bg-success" };
+      return { word: "Working", text: "text-success", dot: "bg-success-dot ring-2 ring-success-dot/30" };
     case "needs-input":
       return { word: "Needs you", text: "text-attention-foreground", dot: "bg-attention" };
     case "idle":

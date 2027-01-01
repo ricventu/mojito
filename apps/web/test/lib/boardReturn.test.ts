@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { BOARD_SEARCH_KEY, boardHref, rememberBoardSearch } from "@/lib/boardReturn";
+import { describe, expect, it, vi } from "vitest";
+import { BOARD_SEARCH_KEY, boardHref, boardSearch, rememberBoardSearch, subscribeBoardSearch } from "@/lib/boardReturn";
 
 function fakeStorage(): Storage {
   const m = new Map<string, string>();
@@ -45,6 +45,17 @@ describe("boardReturn", () => {
     rememberBoardSearch("q=x", store);
     rememberBoardSearch("", store);
     expect(boardHref(store)).toBe("/");
+  });
+
+  it("tells who listens, until they stop", () => {
+    const store = fakeStorage();
+    const heard = vi.fn(() => boardSearch(store));
+    const stop = subscribeBoardSearch(heard);
+    rememberBoardSearch("q=x", store);
+    expect(heard).toHaveReturnedWith("q=x");
+    stop();
+    rememberBoardSearch("", store);
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 
   it('a store that throws gives "/" and does not throw', () => {

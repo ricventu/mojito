@@ -1,30 +1,15 @@
-import type { ProjectRow, TicketSummary } from "@mojito/shared";
 import { byProjectName } from "@/lib/board";
-
-export interface ProjectLineData {
-  /** A name each on the line: the projects with active tickets, and any picked one. No count when the tickets are unknown. */
-  open: { project: string; count: number | null }[];
-  /** The rest, behind "N with nothing open". */
-  quiet: string[];
-}
+import type { WorkGroup } from "@/lib/workList";
 
 /**
- * The line of names over the tickets, in board order, counted before any filter: it is how one
- * moves between projects, so it must not change as they are picked. A picked project is always on
- * the line, even with nothing open or no longer mapped here (an old link, a favourite): hidden, it
- * could not be cleared. With `tickets` null (they never loaded) every project is on it, uncounted:
- * nothing says which have nothing open.
+ * The rail's projects: those with something open, each with its rows in the list before any filter, since it is
+ * how one moves between projects. A picked one is always there, even with nothing open or no longer mapped
+ * here (an old link, a favourite): hidden, it could not be cleared. General is no project to pick.
  */
-export function projectLine(projects: ProjectRow[], tickets: TicketSummary[] | null, selected: readonly string[]): ProjectLineData {
-  const mapped = projects.map((p) => p.name);
-  const names = [...new Set([...mapped, ...selected])].sort(byProjectName);
-  if (tickets === null) return { open: names.map((project) => ({ project, count: null })), quiet: [] };
-  const rows = names.map((project) => ({
-    project,
-    count: mapped.includes(project) ? tickets.filter((t) => t.project === project && t.statusName !== "Backlog").length : 0,
-  }));
-  const onLine = (r: { project: string; count: number }) => r.count > 0 || selected.includes(r.project);
-  return { open: rows.filter(onLine), quiet: rows.filter((r) => !onLine(r)).map((r) => r.project) };
+export function railProjects(groups: WorkGroup[], picked: readonly string[]): { project: string; count: number }[] {
+  const counts = new Map(picked.map((project) => [project, 0]));
+  for (const g of groups) if (g.project !== null && (g.count > 0 || counts.has(g.project))) counts.set(g.project, g.count);
+  return [...counts].map(([project, count]) => ({ project, count })).sort((a, b) => byProjectName(a.project, b.project));
 }
 
 /** A tap on a name shows only that project; on one already lit alone, every project again. */

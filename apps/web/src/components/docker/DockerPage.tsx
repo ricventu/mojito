@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, RotateCw } from "lucide-react";
-import { TopBar } from "@/components/TopBar";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useBackOr } from "@/hooks/useGitGraph";
 import { usePeers } from "@/hooks/usePeers";
@@ -36,24 +36,16 @@ export function DockerPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <TopBar current="services">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2">
-          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(boardHref())}>
-            <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
+      <PageHeader
+        current="services"
+        title="Services"
+        onBack={() => back(boardHref())}
+        actions={
+          <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground" aria-label="Reload" disabled={reloading} onClick={() => void reload()}>
+            <RotateCw className={cn(reloading && "animate-spin")} />
           </Button>
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Services</h1>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="shrink-0"
-            aria-label="Reload"
-            disabled={reloading}
-            onClick={() => void reload()}
-          >
-            <RotateCw size={16} className={cn(reloading && "animate-spin")} />
-          </Button>
-        </div>
-      </TopBar>
+        }
+      />
       <main className="flex-1 pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
         <div className="mx-auto w-full max-w-5xl min-w-0">
           {!peers ? (

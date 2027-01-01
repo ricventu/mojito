@@ -15,7 +15,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
             <div key={label} className="contents">
               <dt className="flex gap-1">
                 {keys.map((k) => (
-                  <kbd key={k} className="min-w-6 rounded border bg-muted px-1.5 text-center font-mono text-xs leading-6">
+                  <kbd key={k} className="min-w-6 rounded border bg-muted px-1.5 text-center text-xs leading-6">
                     {k}
                   </kbd>
                 ))}

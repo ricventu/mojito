@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Terminal } from "@xterm/xterm";
 import { ArrowLeft, EllipsisVertical, FileText, GitGraph, NotebookPen, PanelLeft, Plus, RotateCcw, SquareTerminal, Trash2 } from "lucide-react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useOutletContext, useParams } from "react-router";
 import { toast } from "sonner";
 import type { SessionMeta } from "@mojito/shared";
 import { StateBadge } from "@/components/StateBadge";
+import { StatusGlyph } from "@/components/StatusGlyph";
+import type { WorkspaceContext } from "@/components/workspace/Workspace";
 import { useNewSession, useNewTicket } from "@/components/AppShell";
 import { QuickPromptSheet } from "@/components/QuickPromptSheet";
-import { TopBar } from "@/components/TopBar";
-import { SessionSidebar } from "@/components/sidebar/SessionSidebar";
 import { AccessoryBar } from "@/components/terminal/AccessoryBar";
 import { AttachmentPreview } from "@/components/terminal/AttachmentPreview";
 import { Composer, type ComposerHandle } from "@/components/terminal/Composer";
@@ -34,7 +34,6 @@ import { usePeers } from "@/hooks/usePeers";
 import { useRemoveSession } from "@/hooks/useRemoveSession";
 import { useResume } from "@/hooks/useResume";
 import { useSessions } from "@/hooks/useSessions";
-import { useSidebar } from "@/hooks/useSidebar";
 import { useTickets } from "@/hooks/useTickets";
 import { useWaiting } from "@/hooks/useWaiting";
 import { boardHref } from "@/lib/boardReturn";
@@ -49,7 +48,8 @@ import { dotSaysState } from "@/lib/sessionState";
 import { quickPromptPrefill, type Prefill } from "@/lib/quickPrompts";
 import { publishTerminalHeader } from "@/lib/publishHeight";
 import { sessionName } from "@/lib/sidebar";
-import { safeHref } from "@/lib/url";
+import { slide } from "@/lib/slide";
+import { ticketHref } from "@/lib/ticketHref";
 import { attachFiles, previewHandle, uploadAttachments } from "@/lib/terminal/attachments";
 import { readClaudeInput } from "@/lib/terminal/claudeInput";
 import type { PickedLink } from "@/lib/terminal/links";
@@ -59,53 +59,42 @@ import { cn } from "@/lib/utils";
 let attachmentCount = 0;
 
 /**
- * Who the session is: the ticket (id, live status and title) or its name, in whatever width the
- * header leaves: the title gives way first, then the status, the id last. A peer's ticket is its
- * title alone: no status, no link (its Linear is not read by this instance).
+ * Who the session is: the ticket (a link to its page, its status, its title) or its name, in whatever width the
+ * header leaves: the title gives way, never the id. A peer's ticket is its title alone: no status, no
+ * link (its Linear is not read by this instance).
  */
 function Identity({
   session,
   ticket,
 }: {
   session: SessionMeta;
-  ticket: { title: string; statusName?: string; url?: string } | undefined;
+  ticket: { title: string; statusName?: string } | undefined;
 }) {
-  if (session.ticket) {
-    const href = safeHref(ticket?.url);
-    // The id ellipsizes rather than being clipped into another ticket's id (RIC-505 shown as
-    // RIC-5); status and title share one truncating span, so their spacing goes with them instead
-    // of eating the id's width.
-    return (
-      <h1 className="flex min-w-0 items-center overflow-hidden text-sm">
-        {href ? (
-          <a
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            className="min-w-0 truncate font-mono font-semibold underline-offset-2 hover:underline"
-          >
-            {session.ticket}
-          </a>
-        ) : (
-          <span className="min-w-0 truncate font-mono font-semibold">{session.ticket}</span>
-        )}
-        {ticket && (
-          <span className="min-w-0 flex-1 truncate text-muted-foreground">
-            {ticket.statusName && <span className="ml-2 text-xs">{ticket.statusName}</span>}
-            <span className="ml-2">{ticket.title}</span>
-          </span>
-        )}
-      </h1>
-    );
-  }
-  return <h1 className="min-w-0 truncate text-sm font-medium">{sessionName(session)}</h1>;
+  if (!session.ticket) return <h1 className="min-w-0 truncate text-sm font-medium">{sessionName(session)}</h1>;
+  const id = <span className="tabular-nums">{session.ticket}</span>;
+  return (
+    <h1 className="flex min-w-0 items-center gap-2 text-sm font-medium">
+      {ticket?.statusName ? (
+        <Link
+          to={ticketHref(session.ticket)}
+          replace
+          title={`${session.ticket}, ${ticket.statusName}: open the ticket`}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-focus"
+        >
+          <StatusGlyph status={ticket.statusName} /> {id}
+        </Link>
+      ) : (
+        <span className="shrink-0">{id}</span>
+      )}
+      {ticket && <span className="min-w-0 truncate font-normal text-muted-foreground">{ticket.title}</span>}
+    </h1>
+  );
 }
 
 /**
  * `/session/:id`: the header and the terminal. The fixed root is pinned to the visible
- * band (`useKeyboardOpen`) and pays what is above the header itself, as padding: the top bar's height
- * (`--top-bar`, published before xterm is built, so the pty is sized once), or the top safe-area inset
- * without one — not the header, which unmounts while the keyboard is up and would take the terminal
+ * band (`useKeyboardOpen`) and pays the top safe-area inset itself, as
+ * padding — not the header, which unmounts while the keyboard is up and would take the terminal
  * back under the clock.
  */
 export function TerminalPage() {
@@ -113,11 +102,7 @@ export function TerminalPage() {
   const sessions = useSessions();
   const tickets = useTickets();
   const band = useKeyboardOpen();
-  const sidebar = useSidebar();
-  // The top bar and the sidebar, where there is room: never with the iOS keyboard up, which leaves
-  // the terminal little enough. Narrower, the header has Home and the two New actions itself.
-  const topBar = sidebar.wide && !band.open;
-  const docked = topBar && sidebar.visible;
+  const { listHidden, showList } = useOutletContext<WorkspaceContext>();
   const navigate = useNavigate();
   const host = useHost();
   const newTicket = useNewTicket();
@@ -126,7 +111,7 @@ export function TerminalPage() {
   const hostName = hostOf(host);
   const peersAnswer = usePeers().data;
   const peers = peersAnswer?.peers ?? [];
-  // Another session asking for the human shows in the top bar; without it, Home carries a dot.
+  // Another session asking for the human shows in the list beside; where there is none, Home carries a dot.
   const elsewhere = othersWaiting(useWaiting(), { host: hostName, id }).length;
   // Keyed by host and id: the route reuses this component when one terminal links to another,
   // and two machines can hold the same id (`mj-RIC-49`).
@@ -324,39 +309,38 @@ export function TerminalPage() {
     // The bottom inset is the root's to pay only where the accessory bar is not: a fine
     // pointer hides it, and the "terminated" panel never mounts it, touch or not. Where
     // the bar is mounted on a touch screen it pays the inset itself. Never with the
-    // keyboard up, whose top edge is then the band's bottom. It starts after the docked sidebar:
-    // TerminalView's ResizeObserver re-fits once as that is hidden or shown.
+    // keyboard up, whose top edge is then the band's bottom. It starts after the rail and the
+    // list (`--dock-width`), or over them with the keyboard up (`data-keyboard-up`): TerminalView's
+    // ResizeObserver re-fits once as the list is hidden or shown.
     <>
-      {topBar && <TopBar homeHref={boardHref()} session={{ host: hostName, id }} project={session?.project ?? null} host={hostName} />}
-      {docked && <SessionSidebar current={{ host: hostName, id }} onHide={sidebar.hide} />}
       <div
         className={cn(
-          "fixed top-0 right-0 left-[var(--dock-width)] flex h-dvh flex-row overscroll-none bg-background pt-[var(--top-bar,var(--sat))] pr-[var(--sar)] pl-[var(--sal)]",
+          "fixed top-0 right-0 left-[var(--dock-width)] flex h-dvh flex-row overscroll-none bg-background pt-[var(--sat)] pr-[var(--sar)] pl-[var(--sal)]",
+          band.open && "z-30",
           !band.open && (gone ? "pb-[var(--sab)]" : "pb-[var(--sab)] pointer-coarse:pb-0"),
         )}
+        data-keyboard-up={band.open ? "" : undefined}
         style={band.rootStyle}
       >
         <main className="flex min-w-0 flex-1 flex-col">
           {!band.open && (
             // Tighter on a phone: the 40px touch targets would clip the title.
-            <header ref={publishTerminalHeader} className="flex items-center gap-1 border-b px-3 py-2 min-[420px]:gap-2">
-              {sidebar.wide && !sidebar.visible && (
-                <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Show sessions" onClick={sidebar.show}>
-                  <PanelLeft size={16} />
+            <header ref={publishTerminalHeader} className="flex h-12 shrink-0 items-center gap-1 border-b pr-2 pl-2 max-lg:h-14 lg:pl-5">
+              {listHidden && (
+                <Button variant="ghost" size="icon-sm" className="-ml-2 shrink-0 text-muted-foreground max-lg:hidden" aria-label="Show the list" onClick={showList}>
+                  <PanelLeft />
                 </Button>
               )}
-              {!sidebar.wide && (
-                <Button asChild variant="ghost" size="sm" className="relative shrink-0">
-                  <Link to={boardHref()}>
-                    <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Home</span>
-                    {elsewhere > 0 && (
-                      <span className="absolute top-1 right-1 size-2 rounded-full bg-attention">
-                        <span className="sr-only">, another session needs you</span>
-                      </span>
-                    )}
-                  </Link>
-                </Button>
-              )}
+              <Button asChild variant="ghost" size="icon-sm" className="relative shrink-0 lg:hidden" aria-label="Home">
+                <Link to={boardHref()} viewTransition onClick={() => slide("out")}>
+                  <ArrowLeft />
+                  {elsewhere > 0 && (
+                    <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-attention">
+                      <span className="sr-only">, another session needs you</span>
+                    </span>
+                  )}
+                </Link>
+              </Button>
               <div className="flex min-w-0 flex-1 flex-col">
                 {session ? (
                   <Identity session={session} ticket={ticket} />
@@ -385,32 +369,32 @@ export function TerminalPage() {
               {host.kind !== "loading" && (
                 <Button
                   variant="ghost"
-                  // With a count beside it the icon needs more than a square.
-                  size={noteCount > 0 ? "sm" : "icon-sm"}
-                  className="shrink-0"
+                  size="sm"
+                  className={cn("shrink-0 max-xl:px-2", !noteCount && "max-xl:w-8 pointer-coarse:max-xl:w-10")}
                   aria-label={noteCount ? `Notes (${noteCount})` : "Notes"}
                   title={noteCount ? `Notes (${noteCount})` : "Notes"}
                   onClick={openNotes}
                 >
                   <NotebookPen size={16} />
+                  <span className="max-xl:hidden">Notes</span>
                   {noteCount > 0 && <span className="text-xs text-muted-foreground tabular-nums">{noteCount}</span>}
                 </Button>
               )}
               {gitTo && (
-                <Button asChild variant="ghost" size="icon-sm" className="shrink-0 max-lg:hidden" aria-label="Git graph">
-                  <Link to={gitTo}>
-                    <GitGraph size={16} />
+                <Button asChild variant="ghost" size="sm" className="shrink-0 max-xl:w-8 max-xl:px-0! max-lg:hidden">
+                  <Link to={gitTo} title="Git graph" aria-label="Git graph">
+                    <GitGraph size={16} /> <span className="max-xl:hidden">Git</span>
                   </Link>
                 </Button>
               )}
               {docsTo && (
-                <Button asChild variant="ghost" size="icon-sm" className="shrink-0 max-lg:hidden" aria-label="Docs">
-                  <Link to={docsTo}>
-                    <FileText size={16} />
+                <Button asChild variant="ghost" size="sm" className="shrink-0 max-xl:w-8 max-xl:px-0! max-lg:hidden">
+                  <Link to={docsTo} title="Docs" aria-label="Docs">
+                    <FileText size={16} /> <span className="max-xl:hidden">Docs</span>
                   </Link>
                 </Button>
               )}
-              {/* Below `lg`, without the top bar, the rest is one menu: a phone header with all of it ran
+              {/* Below `lg`, without the rail, the rest is one menu: a phone header with all of it ran
                   past its right edge (RIC-642). Notes stays a button there, its count worth a glance.
                   A ticket is created on this instance; a session starts on this one's host and
                   project, both still changeable in its sheet. */}

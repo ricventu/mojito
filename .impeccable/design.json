@@ -1,50 +1,795 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T00:00:00Z",
+  "generatedAt": "2027-01-01T16:21:03Z",
   "title": "Design System: Mojito",
   "extensions": {
     "colorMeta": {
-      "background": { "role": "neutral", "displayName": "Control Room Black", "canonical": "oklch(0.145 0 0)", "tonalRamp": ["oklch(0.145 0 0)", "oklch(0.205 0 0)", "oklch(0.269 0 0)", "oklch(0.371 0 0)", "oklch(0.556 0 0)", "oklch(0.708 0 0)", "oklch(0.922 0 0)", "oklch(0.985 0 0)"] },
-      "surface": { "role": "neutral", "displayName": "Panel Grey", "canonical": "oklch(0.205 0 0)" },
-      "surface-raised": { "role": "neutral", "displayName": "Raised Grey", "canonical": "oklch(0.269 0 0)" },
-      "foreground": { "role": "neutral", "displayName": "Instrument White", "canonical": "oklch(0.985 0 0)" },
-      "muted-foreground": { "role": "neutral", "displayName": "Readout Grey", "canonical": "oklch(0.708 0 0)" },
-      "border": { "role": "neutral", "displayName": "Hairline", "canonical": "oklch(1 0 0 / 10%)" },
-      "primary": { "role": "primary", "displayName": "Muddled Lime", "canonical": "oklch(0.85 0.16 125)", "tonalRamp": ["oklch(0.22 0.05 135)", "oklch(0.32 0.08 135)", "oklch(0.42 0.12 135)", "oklch(0.495 0.143 135)", "oklch(0.62 0.16 132)", "oklch(0.78 0.14 125)", "oklch(0.85 0.16 125)", "oklch(0.95 0.035 135)"] },
-      "selection": { "role": "primary", "displayName": "Lime Wash", "canonical": "oklch(0.28 0.03 135)" },
-      "attention": { "role": "secondary", "displayName": "Waiting Amber", "canonical": "oklch(0.769 0.188 70.08)", "tonalRamp": ["oklch(0.279 0.077 45.635)", "oklch(0.37 0.1 50)", "oklch(0.47 0.13 55)", "oklch(0.555 0.163 48.998)", "oklch(0.67 0.18 62)", "oklch(0.769 0.188 70.08)", "oklch(0.879 0.169 91.605)", "oklch(0.96 0.05 90)"] },
-      "state-running": { "role": "tertiary", "displayName": "Running Emerald", "canonical": "oklch(0.765 0.177 163.223)" },
-      "state-starting": { "role": "tertiary", "displayName": "Starting Sky", "canonical": "oklch(0.746 0.16 232.661)" },
-      "state-warning": { "role": "tertiary", "displayName": "Warning Ochre", "canonical": "oklch(0.879 0.169 91.605)" },
-      "state-danger": { "role": "tertiary", "displayName": "Fault Red", "canonical": "oklch(0.704 0.191 22.216)" },
-      "status-in-review": { "role": "tertiary", "displayName": "Review Violet", "canonical": "oklch(0.811 0.111 293.571)" },
-      "status-in-progress": { "role": "tertiary", "displayName": "Progress Blue", "canonical": "oklch(0.809 0.105 251.813)" },
-      "terminal-black": { "role": "neutral", "displayName": "Terminal Black", "canonical": "#08090a" }
+      "background": {
+        "role": "neutral",
+        "displayName": "Page",
+        "canonical": "oklch(0.177 0.004 264.5)",
+        "tonalRamp": [
+          "oklch(0.15 0.001 264.5)",
+          "oklch(0.27 0.002 264.5)",
+          "oklch(0.38 0.003 264.5)",
+          "oklch(0.5 0.004 264.5)",
+          "oklch(0.61 0.004 264.5)",
+          "oklch(0.73 0.003 264.5)",
+          "oklch(0.84 0.002 264.5)",
+          "oklch(0.95 0.001 264.5)"
+        ]
+      },
+      "rail": {
+        "role": "neutral",
+        "displayName": "Rail",
+        "canonical": "oklch(0.157 0.004 264.5)",
+        "tonalRamp": [
+          "oklch(0.15 0.001 264.5)",
+          "oklch(0.27 0.002 264.5)",
+          "oklch(0.38 0.003 264.5)",
+          "oklch(0.5 0.004 264.5)",
+          "oklch(0.61 0.004 264.5)",
+          "oklch(0.73 0.003 264.5)",
+          "oklch(0.84 0.002 264.5)",
+          "oklch(0.95 0.001 264.5)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "oklch(0.209 0.006 271.1)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 271.1)",
+          "oklch(0.27 0.004 271.1)",
+          "oklch(0.38 0.005 271.1)",
+          "oklch(0.5 0.006 271.1)",
+          "oklch(0.61 0.006 271.1)",
+          "oklch(0.73 0.005 271.1)",
+          "oklch(0.84 0.003 271.1)",
+          "oklch(0.95 0.001 271.1)"
+        ]
+      },
+      "popover": {
+        "role": "neutral",
+        "displayName": "Floating panel",
+        "canonical": "oklch(0.227 0.008 274.6)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 274.6)",
+          "oklch(0.27 0.005 274.6)",
+          "oklch(0.38 0.007 274.6)",
+          "oklch(0.5 0.008 274.6)",
+          "oklch(0.61 0.008 274.6)",
+          "oklch(0.73 0.006 274.6)",
+          "oklch(0.84 0.004 274.6)",
+          "oklch(0.95 0.002 274.6)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted ground",
+        "canonical": "oklch(0.257 0.009 276.7)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 276.7)",
+          "oklch(0.27 0.005 276.7)",
+          "oklch(0.38 0.008 276.7)",
+          "oklch(0.5 0.009 276.7)",
+          "oklch(0.61 0.009 276.7)",
+          "oklch(0.73 0.007 276.7)",
+          "oklch(0.84 0.004 276.7)",
+          "oklch(0.95 0.002 276.7)"
+        ]
+      },
+      "selection": {
+        "role": "neutral",
+        "displayName": "Selection grey",
+        "canonical": "oklch(0.274 0.011 278.1)",
+        "tonalRamp": [
+          "oklch(0.15 0.004 278.1)",
+          "oklch(0.27 0.007 278.1)",
+          "oklch(0.38 0.009 278.1)",
+          "oklch(0.5 0.011 278.1)",
+          "oklch(0.61 0.011 278.1)",
+          "oklch(0.73 0.009 278.1)",
+          "oklch(0.84 0.005 278.1)",
+          "oklch(0.95 0.002 278.1)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(0.935 0.004 286.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.001 286.3)",
+          "oklch(0.27 0.002 286.3)",
+          "oklch(0.38 0.003 286.3)",
+          "oklch(0.5 0.004 286.3)",
+          "oklch(0.61 0.004 286.3)",
+          "oklch(0.73 0.003 286.3)",
+          "oklch(0.84 0.002 286.3)",
+          "oklch(0.95 0.001 286.3)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Quiet ink",
+        "canonical": "oklch(0.721 0.013 281)",
+        "tonalRamp": [
+          "oklch(0.15 0.005 281)",
+          "oklch(0.27 0.008 281)",
+          "oklch(0.38 0.011 281)",
+          "oklch(0.5 0.013 281)",
+          "oklch(0.61 0.013 281)",
+          "oklch(0.73 0.01 281)",
+          "oklch(0.84 0.006 281)",
+          "oklch(0.95 0.003 281)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(1 0 0 / 9%)"
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Field line",
+        "canonical": "oklch(1 0 0 / 15%)"
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Violet",
+        "canonical": "oklch(0.563 0.177 280.6)",
+        "tonalRamp": [
+          "oklch(0.15 0.062 280.6)",
+          "oklch(0.27 0.106 280.6)",
+          "oklch(0.38 0.15 280.6)",
+          "oklch(0.5 0.177 280.6)",
+          "oklch(0.61 0.177 280.6)",
+          "oklch(0.73 0.142 280.6)",
+          "oklch(0.84 0.088 280.6)",
+          "oklch(0.95 0.035 280.6)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "neutral",
+        "displayName": "White",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.0 0)",
+          "oklch(0.27 0.0 0)",
+          "oklch(0.38 0.0 0)",
+          "oklch(0.5 0.0 0)",
+          "oklch(0.61 0.0 0)",
+          "oklch(0.73 0.0 0)",
+          "oklch(0.84 0.0 0)",
+          "oklch(0.95 0.0 0)"
+        ]
+      },
+      "link": {
+        "role": "primary",
+        "displayName": "Violet ink",
+        "canonical": "oklch(0.758 0.112 285.1)",
+        "tonalRamp": [
+          "oklch(0.15 0.039 285.1)",
+          "oklch(0.27 0.067 285.1)",
+          "oklch(0.38 0.095 285.1)",
+          "oklch(0.5 0.112 285.1)",
+          "oklch(0.61 0.112 285.1)",
+          "oklch(0.73 0.09 285.1)",
+          "oklch(0.84 0.056 285.1)",
+          "oklch(0.95 0.022 285.1)"
+        ]
+      },
+      "ring": {
+        "role": "primary",
+        "displayName": "Violet ring",
+        "canonical": "oklch(0.72 0.14 283)",
+        "tonalRamp": [
+          "oklch(0.15 0.049 283)",
+          "oklch(0.27 0.084 283)",
+          "oklch(0.38 0.119 283)",
+          "oklch(0.5 0.14 283)",
+          "oklch(0.61 0.14 283)",
+          "oklch(0.73 0.112 283)",
+          "oklch(0.84 0.07 283)",
+          "oklch(0.95 0.028 283)"
+        ]
+      },
+      "attention": {
+        "role": "secondary",
+        "displayName": "Waiting amber",
+        "canonical": "oklch(0.769 0.188 70.08)",
+        "tonalRamp": [
+          "oklch(0.15 0.066 70.08)",
+          "oklch(0.27 0.113 70.08)",
+          "oklch(0.38 0.16 70.08)",
+          "oklch(0.5 0.188 70.08)",
+          "oklch(0.61 0.188 70.08)",
+          "oklch(0.73 0.15 70.08)",
+          "oklch(0.84 0.094 70.08)",
+          "oklch(0.95 0.038 70.08)"
+        ]
+      },
+      "attention-foreground": {
+        "role": "secondary",
+        "displayName": "Amber ink",
+        "canonical": "oklch(0.279 0.077 45.635)",
+        "tonalRamp": [
+          "oklch(0.15 0.027 45.635)",
+          "oklch(0.27 0.046 45.635)",
+          "oklch(0.38 0.065 45.635)",
+          "oklch(0.5 0.077 45.635)",
+          "oklch(0.61 0.077 45.635)",
+          "oklch(0.73 0.062 45.635)",
+          "oklch(0.84 0.038 45.635)",
+          "oklch(0.95 0.015 45.635)"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Working green",
+        "canonical": "oklch(0.765 0.177 163.223)",
+        "tonalRamp": [
+          "oklch(0.15 0.062 163.223)",
+          "oklch(0.27 0.106 163.223)",
+          "oklch(0.38 0.15 163.223)",
+          "oklch(0.5 0.177 163.223)",
+          "oklch(0.61 0.177 163.223)",
+          "oklch(0.73 0.142 163.223)",
+          "oklch(0.84 0.088 163.223)",
+          "oklch(0.95 0.035 163.223)"
+        ]
+      },
+      "info": {
+        "role": "tertiary",
+        "displayName": "Starting blue",
+        "canonical": "oklch(0.746 0.16 232.661)",
+        "tonalRamp": [
+          "oklch(0.15 0.056 232.661)",
+          "oklch(0.27 0.096 232.661)",
+          "oklch(0.38 0.136 232.661)",
+          "oklch(0.5 0.16 232.661)",
+          "oklch(0.61 0.16 232.661)",
+          "oklch(0.73 0.128 232.661)",
+          "oklch(0.84 0.08 232.661)",
+          "oklch(0.95 0.032 232.661)"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Caution",
+        "canonical": "oklch(0.879 0.169 91.605)",
+        "tonalRamp": [
+          "oklch(0.15 0.059 91.605)",
+          "oklch(0.27 0.101 91.605)",
+          "oklch(0.38 0.144 91.605)",
+          "oklch(0.5 0.169 91.605)",
+          "oklch(0.61 0.169 91.605)",
+          "oklch(0.73 0.135 91.605)",
+          "oklch(0.84 0.085 91.605)",
+          "oklch(0.95 0.034 91.605)"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Fault red",
+        "canonical": "oklch(0.704 0.191 22.216)",
+        "tonalRamp": [
+          "oklch(0.15 0.067 22.216)",
+          "oklch(0.27 0.115 22.216)",
+          "oklch(0.38 0.162 22.216)",
+          "oklch(0.5 0.191 22.216)",
+          "oklch(0.61 0.191 22.216)",
+          "oklch(0.73 0.153 22.216)",
+          "oklch(0.84 0.096 22.216)",
+          "oklch(0.95 0.038 22.216)"
+        ]
+      },
+      "destructive": {
+        "role": "tertiary",
+        "displayName": "Destructive red",
+        "canonical": "oklch(0.704 0.191 22.216)",
+        "tonalRamp": [
+          "oklch(0.15 0.067 22.216)",
+          "oklch(0.27 0.115 22.216)",
+          "oklch(0.38 0.162 22.216)",
+          "oklch(0.5 0.191 22.216)",
+          "oklch(0.61 0.191 22.216)",
+          "oklch(0.73 0.153 22.216)",
+          "oklch(0.84 0.096 22.216)",
+          "oklch(0.95 0.038 22.216)"
+        ]
+      },
+      "review": {
+        "role": "tertiary",
+        "displayName": "In Review",
+        "canonical": "oklch(0.811 0.111 293.571)",
+        "tonalRamp": [
+          "oklch(0.15 0.039 293.571)",
+          "oklch(0.27 0.067 293.571)",
+          "oklch(0.38 0.094 293.571)",
+          "oklch(0.5 0.111 293.571)",
+          "oklch(0.61 0.111 293.571)",
+          "oklch(0.73 0.089 293.571)",
+          "oklch(0.84 0.056 293.571)",
+          "oklch(0.95 0.022 293.571)"
+        ]
+      },
+      "review-fill": {
+        "role": "tertiary",
+        "displayName": "In Review tint",
+        "canonical": "oklch(0.606 0.25 292.717)",
+        "tonalRamp": [
+          "oklch(0.15 0.087 292.717)",
+          "oklch(0.27 0.15 292.717)",
+          "oklch(0.38 0.212 292.717)",
+          "oklch(0.5 0.25 292.717)",
+          "oklch(0.61 0.25 292.717)",
+          "oklch(0.73 0.2 292.717)",
+          "oklch(0.84 0.125 292.717)",
+          "oklch(0.95 0.05 292.717)"
+        ]
+      },
+      "progress": {
+        "role": "tertiary",
+        "displayName": "In Progress",
+        "canonical": "oklch(0.809 0.105 251.813)",
+        "tonalRamp": [
+          "oklch(0.15 0.037 251.813)",
+          "oklch(0.27 0.063 251.813)",
+          "oklch(0.38 0.089 251.813)",
+          "oklch(0.5 0.105 251.813)",
+          "oklch(0.61 0.105 251.813)",
+          "oklch(0.73 0.084 251.813)",
+          "oklch(0.84 0.052 251.813)",
+          "oklch(0.95 0.021 251.813)"
+        ]
+      },
+      "progress-fill": {
+        "role": "tertiary",
+        "displayName": "In Progress tint",
+        "canonical": "oklch(0.623 0.214 259.815)",
+        "tonalRamp": [
+          "oklch(0.15 0.075 259.815)",
+          "oklch(0.27 0.128 259.815)",
+          "oklch(0.38 0.182 259.815)",
+          "oklch(0.5 0.214 259.815)",
+          "oklch(0.61 0.214 259.815)",
+          "oklch(0.73 0.171 259.815)",
+          "oklch(0.84 0.107 259.815)",
+          "oklch(0.95 0.043 259.815)"
+        ]
+      },
+      "background-light": {
+        "role": "neutral",
+        "displayName": "Page (light)",
+        "canonical": "oklch(0.988 0.001 286.4)",
+        "tonalRamp": [
+          "oklch(0.15 0.0 286.4)",
+          "oklch(0.27 0.001 286.4)",
+          "oklch(0.38 0.001 286.4)",
+          "oklch(0.5 0.001 286.4)",
+          "oklch(0.61 0.001 286.4)",
+          "oklch(0.73 0.001 286.4)",
+          "oklch(0.84 0.001 286.4)",
+          "oklch(0.95 0.0 286.4)"
+        ]
+      },
+      "rail-light": {
+        "role": "neutral",
+        "displayName": "Rail (light)",
+        "canonical": "oklch(0.968 0.003 286.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.001 286.3)",
+          "oklch(0.27 0.002 286.3)",
+          "oklch(0.38 0.003 286.3)",
+          "oklch(0.5 0.003 286.3)",
+          "oklch(0.61 0.003 286.3)",
+          "oklch(0.73 0.002 286.3)",
+          "oklch(0.84 0.002 286.3)",
+          "oklch(0.95 0.001 286.3)"
+        ]
+      },
+      "card-light": {
+        "role": "neutral",
+        "displayName": "Panel (light)",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.0 0)",
+          "oklch(0.27 0.0 0)",
+          "oklch(0.38 0.0 0)",
+          "oklch(0.5 0.0 0)",
+          "oklch(0.61 0.0 0)",
+          "oklch(0.73 0.0 0)",
+          "oklch(0.84 0.0 0)",
+          "oklch(0.95 0.0 0)"
+        ]
+      },
+      "popover-light": {
+        "role": "neutral",
+        "displayName": "Floating panel (light)",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.0 0)",
+          "oklch(0.27 0.0 0)",
+          "oklch(0.38 0.0 0)",
+          "oklch(0.5 0.0 0)",
+          "oklch(0.61 0.0 0)",
+          "oklch(0.73 0.0 0)",
+          "oklch(0.84 0.0 0)",
+          "oklch(0.95 0.0 0)"
+        ]
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Muted ground (light)",
+        "canonical": "oklch(0.956 0.004 286.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.001 286.3)",
+          "oklch(0.27 0.002 286.3)",
+          "oklch(0.38 0.003 286.3)",
+          "oklch(0.5 0.004 286.3)",
+          "oklch(0.61 0.004 286.3)",
+          "oklch(0.73 0.003 286.3)",
+          "oklch(0.84 0.002 286.3)",
+          "oklch(0.95 0.001 286.3)"
+        ]
+      },
+      "selection-light": {
+        "role": "neutral",
+        "displayName": "Selection grey (light)",
+        "canonical": "oklch(0.935 0.007 286.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 286.3)",
+          "oklch(0.27 0.004 286.3)",
+          "oklch(0.38 0.006 286.3)",
+          "oklch(0.5 0.007 286.3)",
+          "oklch(0.61 0.007 286.3)",
+          "oklch(0.73 0.006 286.3)",
+          "oklch(0.84 0.004 286.3)",
+          "oklch(0.95 0.001 286.3)"
+        ]
+      },
+      "foreground-light": {
+        "role": "neutral",
+        "displayName": "Ink (light)",
+        "canonical": "oklch(0.227 0.008 274.6)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 274.6)",
+          "oklch(0.27 0.005 274.6)",
+          "oklch(0.38 0.007 274.6)",
+          "oklch(0.5 0.008 274.6)",
+          "oklch(0.61 0.008 274.6)",
+          "oklch(0.73 0.006 274.6)",
+          "oklch(0.84 0.004 274.6)",
+          "oklch(0.95 0.002 274.6)"
+        ]
+      },
+      "muted-foreground-light": {
+        "role": "neutral",
+        "displayName": "Quiet ink (light)",
+        "canonical": "oklch(0.488 0.016 281.2)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 281.2)",
+          "oklch(0.27 0.01 281.2)",
+          "oklch(0.38 0.014 281.2)",
+          "oklch(0.5 0.016 281.2)",
+          "oklch(0.61 0.016 281.2)",
+          "oklch(0.73 0.013 281.2)",
+          "oklch(0.84 0.008 281.2)",
+          "oklch(0.95 0.003 281.2)"
+        ]
+      },
+      "border-light": {
+        "role": "neutral",
+        "displayName": "Hairline (light)",
+        "canonical": "oklch(0.92 0.007 286.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 286.3)",
+          "oklch(0.27 0.004 286.3)",
+          "oklch(0.38 0.006 286.3)",
+          "oklch(0.5 0.007 286.3)",
+          "oklch(0.61 0.007 286.3)",
+          "oklch(0.73 0.006 286.3)",
+          "oklch(0.84 0.004 286.3)",
+          "oklch(0.95 0.001 286.3)"
+        ]
+      },
+      "input-light": {
+        "role": "neutral",
+        "displayName": "Field line (light)",
+        "canonical": "oklch(0.87 0.009 286.3)",
+        "tonalRamp": [
+          "oklch(0.15 0.003 286.3)",
+          "oklch(0.27 0.005 286.3)",
+          "oklch(0.38 0.008 286.3)",
+          "oklch(0.5 0.009 286.3)",
+          "oklch(0.61 0.009 286.3)",
+          "oklch(0.73 0.007 286.3)",
+          "oklch(0.84 0.004 286.3)",
+          "oklch(0.95 0.002 286.3)"
+        ]
+      },
+      "primary-light": {
+        "role": "primary",
+        "displayName": "Violet (light)",
+        "canonical": "oklch(0.512 0.19 279.4)",
+        "tonalRamp": [
+          "oklch(0.15 0.066 279.4)",
+          "oklch(0.27 0.114 279.4)",
+          "oklch(0.38 0.162 279.4)",
+          "oklch(0.5 0.19 279.4)",
+          "oklch(0.61 0.19 279.4)",
+          "oklch(0.73 0.152 279.4)",
+          "oklch(0.84 0.095 279.4)",
+          "oklch(0.95 0.038 279.4)"
+        ]
+      },
+      "link-light": {
+        "role": "primary",
+        "displayName": "Violet ink (light)",
+        "canonical": "oklch(0.48 0.186 278.9)",
+        "tonalRamp": [
+          "oklch(0.15 0.065 278.9)",
+          "oklch(0.27 0.112 278.9)",
+          "oklch(0.38 0.158 278.9)",
+          "oklch(0.5 0.186 278.9)",
+          "oklch(0.61 0.186 278.9)",
+          "oklch(0.73 0.149 278.9)",
+          "oklch(0.84 0.093 278.9)",
+          "oklch(0.95 0.037 278.9)"
+        ]
+      },
+      "ring-light": {
+        "role": "primary",
+        "displayName": "Violet ring (light)",
+        "canonical": "oklch(0.56 0.19 279.4)",
+        "tonalRamp": [
+          "oklch(0.15 0.066 279.4)",
+          "oklch(0.27 0.114 279.4)",
+          "oklch(0.38 0.162 279.4)",
+          "oklch(0.5 0.19 279.4)",
+          "oklch(0.61 0.19 279.4)",
+          "oklch(0.73 0.152 279.4)",
+          "oklch(0.84 0.095 279.4)",
+          "oklch(0.95 0.038 279.4)"
+        ]
+      },
+      "success-light": {
+        "role": "tertiary",
+        "displayName": "Working green (light)",
+        "canonical": "oklch(0.48 0.112 165.612)",
+        "tonalRamp": [
+          "oklch(0.15 0.039 165.612)",
+          "oklch(0.27 0.067 165.612)",
+          "oklch(0.38 0.095 165.612)",
+          "oklch(0.5 0.112 165.612)",
+          "oklch(0.61 0.112 165.612)",
+          "oklch(0.73 0.09 165.612)",
+          "oklch(0.84 0.056 165.612)",
+          "oklch(0.95 0.022 165.612)"
+        ]
+      },
+      "success-dot-light": {
+        "role": "tertiary",
+        "displayName": "Working dot (light)",
+        "canonical": "oklch(0.58 0.155 155)",
+        "tonalRamp": [
+          "oklch(0.15 0.054 155)",
+          "oklch(0.27 0.093 155)",
+          "oklch(0.38 0.132 155)",
+          "oklch(0.5 0.155 155)",
+          "oklch(0.61 0.155 155)",
+          "oklch(0.73 0.124 155)",
+          "oklch(0.84 0.077 155)",
+          "oklch(0.95 0.031 155)"
+        ]
+      },
+      "info-light": {
+        "role": "tertiary",
+        "displayName": "Starting blue (light)",
+        "canonical": "oklch(0.48 0.128 242.749)",
+        "tonalRamp": [
+          "oklch(0.15 0.045 242.749)",
+          "oklch(0.27 0.077 242.749)",
+          "oklch(0.38 0.109 242.749)",
+          "oklch(0.5 0.128 242.749)",
+          "oklch(0.61 0.128 242.749)",
+          "oklch(0.73 0.102 242.749)",
+          "oklch(0.84 0.064 242.749)",
+          "oklch(0.95 0.026 242.749)"
+        ]
+      },
+      "warning-light": {
+        "role": "tertiary",
+        "displayName": "Caution (light)",
+        "canonical": "oklch(0.51 0.145 48.998)",
+        "tonalRamp": [
+          "oklch(0.15 0.051 48.998)",
+          "oklch(0.27 0.087 48.998)",
+          "oklch(0.38 0.123 48.998)",
+          "oklch(0.5 0.145 48.998)",
+          "oklch(0.61 0.145 48.998)",
+          "oklch(0.73 0.116 48.998)",
+          "oklch(0.84 0.072 48.998)",
+          "oklch(0.95 0.029 48.998)"
+        ]
+      },
+      "danger-light": {
+        "role": "tertiary",
+        "displayName": "Fault red (light)",
+        "canonical": "oklch(0.49 0.2 27.518)",
+        "tonalRamp": [
+          "oklch(0.15 0.07 27.518)",
+          "oklch(0.27 0.12 27.518)",
+          "oklch(0.38 0.17 27.518)",
+          "oklch(0.5 0.2 27.518)",
+          "oklch(0.61 0.2 27.518)",
+          "oklch(0.73 0.16 27.518)",
+          "oklch(0.84 0.1 27.518)",
+          "oklch(0.95 0.04 27.518)"
+        ]
+      },
+      "destructive-light": {
+        "role": "tertiary",
+        "displayName": "Destructive red (light)",
+        "canonical": "oklch(0.52 0.215 27.4)",
+        "tonalRamp": [
+          "oklch(0.15 0.075 27.4)",
+          "oklch(0.27 0.129 27.4)",
+          "oklch(0.38 0.183 27.4)",
+          "oklch(0.5 0.215 27.4)",
+          "oklch(0.61 0.215 27.4)",
+          "oklch(0.73 0.172 27.4)",
+          "oklch(0.84 0.107 27.4)",
+          "oklch(0.95 0.043 27.4)"
+        ]
+      },
+      "review-light": {
+        "role": "tertiary",
+        "displayName": "In Review (light)",
+        "canonical": "oklch(0.491 0.27 292.581)",
+        "tonalRamp": [
+          "oklch(0.15 0.095 292.581)",
+          "oklch(0.27 0.162 292.581)",
+          "oklch(0.38 0.23 292.581)",
+          "oklch(0.5 0.27 292.581)",
+          "oklch(0.61 0.27 292.581)",
+          "oklch(0.73 0.216 292.581)",
+          "oklch(0.84 0.135 292.581)",
+          "oklch(0.95 0.054 292.581)"
+        ]
+      },
+      "progress-light": {
+        "role": "tertiary",
+        "displayName": "In Progress (light)",
+        "canonical": "oklch(0.488 0.243 264.376)",
+        "tonalRamp": [
+          "oklch(0.15 0.085 264.376)",
+          "oklch(0.27 0.146 264.376)",
+          "oklch(0.38 0.207 264.376)",
+          "oklch(0.5 0.243 264.376)",
+          "oklch(0.61 0.243 264.376)",
+          "oklch(0.73 0.194 264.376)",
+          "oklch(0.84 0.121 264.376)",
+          "oklch(0.95 0.049 264.376)"
+        ]
+      },
+      "terminal-background": {
+        "role": "neutral",
+        "displayName": "Terminal background",
+        "canonical": "#08090a"
+      },
+      "terminal-foreground": {
+        "role": "neutral",
+        "displayName": "Terminal foreground",
+        "canonical": "#c9d1d9"
+      },
+      "terminal-cursor": {
+        "role": "neutral",
+        "displayName": "Terminal cursor",
+        "canonical": "#5ce08a"
+      }
     },
     "typographyMeta": {
-      "headline": { "displayName": "Headline", "purpose": "The page h1 in its header; the largest type in the app." },
-      "title": { "displayName": "Title", "purpose": "Section headings: a project, a column, a card title." },
-      "body": { "displayName": "Body", "purpose": "Everything readable; inputs are 16px on a phone." },
-      "body-strong": { "displayName": "Body Strong", "purpose": "A ticket's title on its card; button labels." },
-      "label": { "displayName": "Label", "purpose": "Pills, counts (tabular figures), secondary lines." },
-      "band": { "displayName": "Band", "purpose": "The host band only; the one uppercase style." },
-      "mono-id": { "displayName": "Mono ID", "purpose": "Ticket identifiers and paths." },
-      "terminal": { "displayName": "Terminal", "purpose": "xterm, 13px system mono." }
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "A ticket's title on its own page."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "A page, a project, a host."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Rows, messages, fields, at a desk."
+      },
+      "body-touch": {
+        "displayName": "Body (touch)",
+        "purpose": "The same below 1024px or on a touch screen."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Pills, counts, times, labels."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Paths, hashes, branches, ports, code."
+      },
+      "terminal": {
+        "displayName": "Terminal",
+        "purpose": "xterm."
+      }
     },
     "shadows": [
-      { "name": "hairline-lift", "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)", "purpose": "Outline buttons and inputs only." },
-      { "name": "menu", "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)", "purpose": "Dropdown menus and select popovers." },
-      { "name": "overlay", "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)", "purpose": "Sheets, dialogs, toasts." }
+      {
+        "name": "field",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "outline buttons, inputs, selects, switches."
+      },
+      {
+        "name": "card",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "the cards of Settings."
+      },
+      {
+        "name": "menu",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "dropdowns and selects."
+      },
+      {
+        "name": "overlay",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "sheets and dialogs, over a 50% black scrim."
+      }
     ],
     "motion": [
-      { "name": "state-change", "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Colour, background and ring transitions on buttons, pills and inputs." },
-      { "name": "overlay-enter", "value": "200ms fade + zoom-95 (dialogs) / slide (sheets), tw-animate-css", "purpose": "Overlays entering and leaving; reduced motion keeps the fade only." }
+      {
+        "name": "state-change",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Colour on rows, buttons and fields."
+      },
+      {
+        "name": "dot-change",
+        "value": "200ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "A state dot's colour."
+      },
+      {
+        "name": "dialog",
+        "value": "200ms in, 150ms out",
+        "purpose": "Centred sheets: fade, a small rise, zoom from 95%."
+      },
+      {
+        "name": "slide-in",
+        "value": "260ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Below 1024px, a terminal over the list."
+      },
+      {
+        "name": "slide-out",
+        "value": "220ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Back to the list."
+      }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px", "purpose": "Bottom sheets become centred dialogs." },
-      { "name": "lg", "value": "1024px", "purpose": "The terminal's sidebar shows (18rem); ticket sheet becomes the inspector." },
-      { "name": "xl", "value": "1280px", "purpose": "Commit sheet becomes a panel beside the graph." },
-      { "name": "@5xl (container)", "value": "64rem", "purpose": "Home's tickets switch from one list to status columns." }
+      {
+        "name": "sm",
+        "value": "640px",
+        "purpose": "Bottom sheets become centred dialogs."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Rail (icons), list and detail side by side."
+      },
+      {
+        "name": "xl",
+        "value": "1280px",
+        "purpose": "The rail has names; the commit sheet is a panel beside the graph."
+      },
+      {
+        "name": "wide",
+        "value": "1440px",
+        "purpose": "The list is 25rem."
+      }
     ]
   },
   "components": [
@@ -52,101 +797,147 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one action a view exists for: + Ticket, Launch, Save, Run.",
-      "html": "<button class=\"ds-btn-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>Ticket</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: none; border-radius: 8px; background: var(--primary, oklch(0.85 0.16 125)); color: var(--primary-foreground, oklch(0.22 0.05 135)); font: 500 14px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background 150ms, box-shadow 150ms; } .ds-btn-primary:hover { background: color-mix(in oklch, var(--primary, oklch(0.85 0.16 125)) 90%, transparent); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); }"
+      "description": "What the pane is for: New ticket, Launch, Save.",
+      "html": "<button class=\"ds-primary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>New ticket</button>",
+      "css": ".ds-primary { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; font: 500 13px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; background: var(--primary, oklch(0.563 0.177 280.6)); color: #fff; } .ds-primary:hover, .ds-primary:active { background: color-mix(in oklab, var(--primary, oklch(0.563 0.177 280.6)) 90%, transparent); } .ds-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus, color-mix(in oklab, oklch(0.72 0.14 283) 60%, transparent)); }"
     },
     {
-      "name": "Outline Button",
+      "name": "Ghost Button",
       "kind": "button",
-      "refersTo": "button-outline",
-      "description": "The usual secondary action.",
-      "html": "<button class=\"ds-btn-outline\">Cancel</button>",
-      "css": ".ds-btn-outline { height: 36px; padding: 0 16px; border: 1px solid var(--input, oklch(1 0 0 / 15%)); border-radius: 8px; background: color-mix(in oklch, var(--input, oklch(1 0 0 / 15%)) 30%, transparent); color: var(--foreground, oklch(0.985 0 0)); font: 500 14px/1 ui-sans-serif, system-ui, sans-serif; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); cursor: pointer; transition: background 150ms, box-shadow 150ms; } .ds-btn-outline:hover { background: color-mix(in oklch, var(--input, oklch(1 0 0 / 15%)) 50%, transparent); } .ds-btn-outline:focus-visible { outline: none; border-color: var(--ring, oklch(0.78 0.14 125)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); }"
+      "refersTo": "button-ghost",
+      "description": "The default in headers and rows.",
+      "html": "<button class=\"ds-ghost\">Reply</button>",
+      "css": ".ds-ghost { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; font: 500 13px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; background: transparent; color: var(--muted-foreground, oklch(0.721 0.013 281)); } .ds-ghost:hover, .ds-ghost:active { background: var(--muted, oklch(0.257 0.009 276.7)); color: var(--foreground, oklch(0.935 0.004 286.3)); } .ds-ghost:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus, color-mix(in oklab, oklch(0.72 0.14 283) 60%, transparent)); }"
     },
     {
-      "name": "Waiting Pill",
+      "name": "Secondary Button",
       "kind": "button",
-      "refersTo": "button-waiting",
-      "description": "The toolbar's count of sessions that need the human; the only filled signal.",
-      "html": "<button class=\"ds-btn-waiting\">2 waiting</button>",
-      "css": ".ds-btn-waiting { height: 32px; padding: 0 12px; border: none; border-radius: 8px; background: var(--attention, oklch(0.769 0.188 70.08)); color: var(--attention-foreground, oklch(0.279 0.077 45.635)); font: 500 14px/1 ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background 150ms; } .ds-btn-waiting:hover { background: color-mix(in oklch, var(--attention, oklch(0.769 0.188 70.08)) 90%, transparent); } .ds-btn-waiting:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); }"
+      "refersTo": "button-secondary",
+      "description": "A second choice, a filter chip, the active favourite.",
+      "html": "<button class=\"ds-secondary\">Urgent</button>",
+      "css": ".ds-secondary { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border: 0; border-radius: 6px; font: 500 13px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif; cursor: pointer; transition: background-color 150ms; background: var(--muted, oklch(0.257 0.009 276.7)); color: var(--foreground, oklch(0.935 0.004 286.3)); } .ds-secondary:hover, .ds-secondary:active { background: color-mix(in oklab, var(--muted, oklch(0.257 0.009 276.7)) 80%, transparent); } .ds-secondary:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus, color-mix(in oklab, oklch(0.72 0.14 283) 60%, transparent)); }"
     },
     {
       "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Hairline field with a lime focus ring.",
-      "html": "<input class=\"ds-input\" placeholder=\"Search tickets\" />",
-      "css": ".ds-input { height: 36px; width: 240px; padding: 4px 12px; border: 1px solid var(--input, oklch(1 0 0 / 15%)); border-radius: 8px; background: color-mix(in oklch, var(--input, oklch(1 0 0 / 15%)) 30%, transparent); color: var(--foreground, oklch(0.985 0 0)); font: 400 14px/1.43 ui-sans-serif, system-ui, sans-serif; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transition: box-shadow 150ms, border-color 150ms; } .ds-input::placeholder { color: var(--muted-foreground, oklch(0.708 0 0)); } .ds-input:focus-visible { outline: none; border-color: var(--ring, oklch(0.78 0.14 125)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); }"
+      "description": "A hairline field; the border turns violet on focus.",
+      "html": "<input class=\"ds-input\" aria-label=\"Search tickets\" placeholder=\"Search by id, title or label\">",
+      "css": ".ds-input { box-sizing: border-box; height: 36px; width: 260px; padding: 4px 12px; border: 1px solid var(--input, oklch(1 0 0 / 15%)); border-radius: 6px; background: color-mix(in oklab, var(--input, oklch(1 0 0 / 15%)) 30%, transparent); color: var(--foreground, oklch(0.935 0.004 286.3)); font: 400 13px/1.54 'Inter Variable', ui-sans-serif, system-ui, sans-serif; transition: border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: var(--muted-foreground, oklch(0.721 0.013 281)); } .ds-input:focus-visible { border-color: var(--ring, oklch(0.72 0.14 283)); outline: none; box-shadow: 0 0 0 3px var(--focus, color-mix(in oklab, oklch(0.72 0.14 283) 60%, transparent)); }"
     },
     {
-      "name": "State and Status Pills",
+      "name": "Rail Item",
+      "kind": "nav",
+      "refersTo": "rail-item",
+      "description": "A page on the rail; the current one has the grey selection, Home the amber count.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-item ds-item-on\" href=\"#\" aria-current=\"page\">Home<span class=\"ds-count\">1</span></a><a class=\"ds-item\" href=\"#\">Services</a></nav>",
+      "css": ".ds-rail { width: 200px; padding: 8px; background: var(--rail, oklch(0.157 0.004 264.5)); } .ds-item { display: flex; align-items: center; height: 32px; padding: 0 8px; border-radius: 6px; color: var(--muted-foreground, oklch(0.721 0.013 281)); font: 400 13px/1 'Inter Variable', ui-sans-serif, system-ui, sans-serif; text-decoration: none; } .ds-item:hover, .ds-item:active { background: var(--muted, oklch(0.257 0.009 276.7)); color: var(--foreground, oklch(0.935 0.004 286.3)); } .ds-item-on, .ds-item-on:hover { background: var(--selection, oklch(0.274 0.011 278.1)); color: var(--foreground, oklch(0.935 0.004 286.3)); font-weight: 500; } .ds-item:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus, color-mix(in oklab, oklch(0.72 0.14 283) 60%, transparent)); } .ds-count { margin-left: auto; min-width: 20px; height: 20px; border-radius: 9999px; background: var(--attention, oklch(0.769 0.188 70.08)); color: var(--attention-foreground, oklch(0.279 0.077 45.635)); font: 600 12px/20px 'Inter Variable', ui-sans-serif, system-ui, sans-serif; text-align: center; }"
+    },
+    {
+      "name": "Work Row",
+      "kind": "custom",
+      "refersTo": "work-row",
+      "description": "One piece of work: an agent with what it last said (open here), and a ticket nobody is on.",
+      "html": "<div class=\"ds-list\"><a class=\"ds-row ds-row-on\" href=\"#\"><span class=\"ds-dot\"></span><span><span class=\"ds-id\">RIC-686</span> <b>Toasts come from the top on a phone</b><span class=\"ds-said\">Should a tablet with a keyboard keep them at the bottom?</span></span></a><a class=\"ds-row\" href=\"#\"><svg class=\"ds-ring\" width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.75\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg><span><span class=\"ds-id\">RIC-700</span> Print a delivery note</span></a></div>",
+      "css": ".ds-list { display: flex; flex-direction: column; gap: 1px; width: 380px; } .ds-row { display: grid; grid-template-columns: 14px 1fr; gap: 0 10px; padding: 6px 10px; border-radius: 6px; color: var(--foreground, oklch(0.935 0.004 286.3)); font: 400 13px/20px 'Inter Variable', ui-sans-serif, system-ui, sans-serif; text-decoration: none; transition: background-color 150ms; } .ds-row b { font-weight: 500; } .ds-row:hover, .ds-row:active { background: color-mix(in oklab, var(--muted, oklch(0.257 0.009 276.7)) 60%, transparent); } .ds-row-on, .ds-row-on:hover { background: var(--selection, oklch(0.274 0.011 278.1)); } .ds-row:focus-visible { outline: 2px solid var(--ring, oklch(0.72 0.14 283)); outline-offset: -2px; } .ds-id { color: var(--muted-foreground, oklch(0.721 0.013 281)); font-weight: 400; font-variant-numeric: tabular-nums; } .ds-said { display: block; margin-top: 2px; } .ds-dot { width: 8px; height: 8px; margin: 6px auto 0; border-radius: 9999px; background: var(--foreground, oklch(0.935 0.004 286.3)); } .ds-ring { margin-top: 3px; color: var(--muted-foreground, oklch(0.721 0.013 281)); }"
+    },
+    {
+      "name": "State Dots",
       "kind": "chip",
-      "refersTo": "badge-state",
-      "description": "A coloured word for a session state (a solid amber pill for Needs you alone); filled pill for a ticket status.",
-      "html": "<div class=\"ds-pills\"><span class=\"ds-state-running\">Working</span><span class=\"ds-pill ds-state-waiting\">Needs you</span><span class=\"ds-pill ds-status-review\">In Review</span><span class=\"ds-pill ds-status-progress\">In Progress</span><span class=\"ds-pill ds-label\"><span class=\"ds-dot\"></span>bug</span></div>",
-      "css": ".ds-pills { display: flex; flex-wrap: wrap; gap: 6px; } .ds-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid transparent; border-radius: 9999px; font: 500 12px/1.33 ui-sans-serif, system-ui, sans-serif; white-space: nowrap; } .ds-pills { align-items: center; } .ds-state-running { font: 500 12px/1.33 ui-sans-serif, system-ui, sans-serif; color: var(--success, oklch(0.765 0.177 163.223)); } .ds-state-waiting { background: var(--attention, oklch(0.769 0.188 70.08)); color: var(--attention-foreground, oklch(0.279 0.077 45.635)); } .ds-status-review { background: oklch(0.606 0.25 292.717 / 25%); color: oklch(0.811 0.111 293.571); } .ds-status-progress { background: oklch(0.623 0.214 259.815 / 25%); color: oklch(0.809 0.105 251.813); } .ds-label { border-color: var(--border, oklch(1 0 0 / 10%)); color: var(--foreground, oklch(0.985 0 0)); } .ds-dot { width: 8px; height: 8px; border-radius: 9999px; background: #eb5757; }"
+      "refersTo": "badge-needs-you",
+      "description": "A session's state: Working with a halo, Your turn, Needs you with its pill.",
+      "html": "<div class=\"ds-states\"><span class=\"ds-dot ds-working\" role=\"img\" aria-label=\"Working\"></span><span class=\"ds-dot ds-turn\" role=\"img\" aria-label=\"Your turn\"></span><span class=\"ds-dot ds-blocked\"></span><span class=\"ds-needs\">Needs you</span></div>",
+      "css": ".ds-states { display: flex; align-items: center; gap: 12px; } .ds-dot { width: 8px; height: 8px; border-radius: 9999px; } .ds-working { background: var(--success-dot, oklch(0.765 0.177 163.223)); box-shadow: 0 0 0 2px color-mix(in oklab, var(--success-dot, oklch(0.765 0.177 163.223)) 30%, transparent); } .ds-turn { background: var(--foreground, oklch(0.935 0.004 286.3)); } .ds-blocked { background: var(--attention, oklch(0.769 0.188 70.08)); } .ds-needs { padding: 2px 8px; border-radius: 9999px; background: var(--attention, oklch(0.769 0.188 70.08)); color: var(--attention-foreground, oklch(0.279 0.077 45.635)); font: 500 12px/16px 'Inter Variable', ui-sans-serif, system-ui, sans-serif; }"
     },
     {
-      "name": "Ticket Card",
-      "kind": "card",
-      "refersTo": "ticket-card",
-      "description": "A ticket on Home: mono id to Linear, title, pills; amber border while its session waits.",
-      "html": "<div class=\"ds-card ds-card-waiting\"><div class=\"ds-card-top\"><a class=\"ds-card-id\" href=\"#\">RIC-642</a><span class=\"ds-pill ds-state-waiting\">Needs you</span></div><p class=\"ds-card-title\">Schedules page: move a schedule between nodes</p></div>",
-      "css": ".ds-card { width: 300px; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; border: 1px solid var(--border, oklch(1 0 0 / 10%)); border-radius: 10px; background: var(--card, oklch(0.205 0 0)); color: var(--card-foreground, oklch(0.985 0 0)); cursor: pointer; } .ds-card-waiting { border-color: color-mix(in oklch, var(--attention, oklch(0.769 0.188 70.08)) 60%, transparent); } .ds-card:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); } .ds-card-top { display: flex; align-items: center; justify-content: space-between; } .ds-card-id { font: 400 12px/1.33 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted-foreground, oklch(0.708 0 0)); text-decoration: none; } .ds-card-id:hover { text-decoration: underline; } .ds-card-title { margin: 0; font: 500 14px/1.375 ui-sans-serif, system-ui, sans-serif; } .ds-pills { display: flex; flex-wrap: wrap; gap: 6px; } .ds-pill { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid transparent; border-radius: 9999px; font: 500 12px/1.33 ui-sans-serif, system-ui, sans-serif; } .ds-status-progress { background: oklch(0.623 0.214 259.815 / 25%); color: oklch(0.809 0.105 251.813); } .ds-state-waiting { background: var(--attention, oklch(0.769 0.188 70.08)); color: var(--attention-foreground, oklch(0.279 0.077 45.635)); }"
-    },
-    {
-      "name": "Host Band",
-      "kind": "nav",
-      "refersTo": "host-band",
-      "description": "The top tier of Services and Schedules: a host's name, sticky, uppercase.",
-      "html": "<div class=\"ds-band\">ai-tonic <span class=\"ds-band-count\">3</span></div><div class=\"ds-band ds-band-offline\">mac <span class=\"ds-band-count\">· offline</span></div>",
-      "css": ".ds-band { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px; border-bottom: 1px solid var(--border, oklch(1 0 0 / 10%)); background: var(--muted, oklch(0.269 0 0)); color: var(--foreground, oklch(0.985 0 0)); font: 600 12px/1.33 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.025em; text-transform: uppercase; } .ds-band-count { font-weight: 500; color: var(--muted-foreground, oklch(0.708 0 0)); text-transform: none; } .ds-band-offline { opacity: 0.6; }"
-    },
-    {
-      "name": "Project Name",
-      "kind": "nav",
+      "name": "Status Rings",
+      "kind": "custom",
       "refersTo": "",
-      "description": "A project on the line over the tickets: name and open count; Lime Wash when it is the one shown.",
-      "html": "<div class=\"ds-line\"><button class=\"ds-name\">All projects</button><button class=\"ds-name ds-name-picked\">mojito <span class=\"ds-name-count\">3</span></button><button class=\"ds-name\">cerca-partner <span class=\"ds-name-count\">4</span></button></div>",
-      "css": ".ds-line { display: flex; gap: 4px; } .ds-name { height: 32px; padding: 0 10px; border: none; border-radius: 8px; background: transparent; color: var(--muted-foreground, oklch(0.708 0 0)); font: 500 14px/1.43 ui-sans-serif, system-ui, sans-serif; cursor: pointer; } .ds-name:hover { color: var(--foreground, oklch(0.985 0 0)); } .ds-name-picked { background: var(--selection, oklch(0.28 0.03 135)); color: var(--foreground, oklch(0.985 0 0)); } .ds-name:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.78 0.14 125)) 50%, transparent); } .ds-name-count { font-weight: 400; font-size: 12px; color: var(--muted-foreground, oklch(0.708 0 0)); }"
+      "description": "A ticket's status: Backlog, Todo, In Progress, In Review.",
+      "html": "<div class=\"ds-rings\"><svg class=\"ds-ring\" width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.75\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-dasharray=\"2 1.9\"/></svg><svg class=\"ds-ring\" width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.75\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg><span class=\"ds-progress\"><svg class=\"ds-ring\" width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.75\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"7\" cy=\"7\" r=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-dasharray=\"6.28 15.71\" transform=\"rotate(-90 7 7)\"/></svg></span><span class=\"ds-review\"><svg class=\"ds-ring\" width=\"14\" height=\"14\" viewBox=\"0 0 14 14\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"5.75\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"7\" cy=\"7\" r=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-dasharray=\"9.80 15.71\" transform=\"rotate(-90 7 7)\"/></svg></span></div>",
+      "css": ".ds-rings { display: flex; gap: 12px; color: var(--muted-foreground, oklch(0.721 0.013 281)); } .ds-progress { color: var(--progress, oklch(0.809 0.105 251.813)); } .ds-review { color: var(--review, oklch(0.811 0.111 293.571)); } .ds-ring { display: block; }"
     }
   ],
   "narrative": {
-    "northStar": "The Control Room",
-    "overview": "Mojito is an instrument panel for coding agents. The human watches several sessions across several machines, and every surface is built so the readings are what stand out. The room is dark and neutral by default: shadcn's achromatic greys stepped from near-black to raised grey, hairline borders, the system's own sans. Against that, colour is a signal and nothing else. Emerald means running, sky means starting, amber means an agent is waiting for you, red means something ended badly. Violet and blue name a ticket's Linear status. One accent, a muddled lime, marks what the human's hand does: the primary action, focus, the selected row, a switch.\n\nDensity is that of a working tool, not a page: 14px body text, 16px page titles, compact rows, no display type. The wide screen (status columns) and the phone (one list, 40px touch targets, safe-area insets paid by every edge surface) are two layouts of the same room, both drawn and chosen by CSS. Controls are precise and quiet: low contrast at rest, exact alignment, nothing appearing on hover. The terminal is a black well inside the room, the same black in either theme.\n\nConfirmed rejections: greys tinted towards mint or green (tried 2026-12, read as too green); colourful kanban where colour decorates rather than reports; SaaS marketing gloss (gradients, glass, hero-sized type).",
+    "northStar": "The Usual",
+    "overview": "The owner was offered bolder worlds and chose the category standard, with Linear and Superhuman as the craft bar. So nothing here is meant to be noticed as style: a quiet dark app and its light twin, cool greys a step apart, hairlines, Inter, one violet accent. Quality shows in alignment, in contrast that holds, and in nothing moving under the reader.\n\nThe app is a rail, a list and a detail. The list holds one row per piece of work: a ticket and the agent on it are the same line. What is open, a live terminal or a ticket, fills the rest of the window, and the list stays where it was. On a phone the list is the page, and a finished turn is answered in its row.\n\nRejected by the owner: the kanban board and its status columns.",
     "keyCharacteristics": [
-      "Dark first, light available; both keep 4.5:1 text contrast.",
-      "Achromatic neutrals; one lime accent; state colours that only ever mean a state.",
-      "Flat surfaces separated by borders and grey steps; shadows only on what floats.",
-      "Small, even type: 12 / 14 / 16px, system sans and system mono.",
-      "Pills for state, status and labels, each told apart by fill versus outline."
+      "Dark by default, light by choice; text keeps 4.5:1 in both, and a test holds the tokens to it.",
+      "One violet accent for what the human does; state and status have colours of their own.",
+      "Small, even type: 12 and 13px at a desk, 12 and 14px on a phone or a touch screen.",
+      "Flat panes parted by hairlines; only what floats has a real shadow.",
+      "The terminal is its own near-black in either theme."
     ],
     "rules": [
-      { "name": "The Signal Rule", "body": "A hue on screen is a reading. Emerald, sky, amber and red belong to a session's state, violet and blue to a ticket's status, lime to the human's own action. Never borrow one for decoration, and never use a raw palette class for a state: go through the tokens.", "section": "colors" },
-      { "name": "The One Fill Rule", "body": "Amber is the only state colour that fills. Every other state is a coloured word, so \"needs you\" is always the loudest thing in the room.", "section": "colors" },
-      { "name": "The Lime Is Not A State Rule", "body": "Lime never means running, done or healthy. It means \"this is what you can do\", and that is all.", "section": "colors" },
-      { "name": "The Three Sizes Rule", "body": "12, 14 and 16px carry the whole app. Hierarchy comes from weight, colour and position, not from size.", "section": "typography" },
-      { "name": "The Nothing Jumps Rule", "body": "Order comes from things that do not change (creation time, project name, priority), never from live state. A refetch never moves what the human is reading.", "section": "layout" },
-      { "name": "The Borders Separate Rule", "body": "A card is a border on Panel Grey, never a shadow. If two things need telling apart, step the grey or draw a hairline.", "section": "elevation" }
+      {
+        "name": "The Violet Is Not A State Rule",
+        "body": "Violet says what the human can do or where the keyboard is. It never says how a session is doing.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Rule",
+        "body": "The amber fill belongs to a blocked agent alone. A notice, a failure or a full disk never wears it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ring And Dot Rule",
+        "body": "A ticket's status is a ring, a session's state a solid dot. They differ in shape before they differ in colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Selection Is Grey Rule",
+        "body": "What is open or current is a neutral fill (`selection`), with no side bar and no accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Desk Reads Denser Rule",
+        "body": "Body drops from 14 to 13px only from 1024px with a fine pointer. It is one token (`--text-sm`), never a per-component size.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Headings and labels are sentence case, without tracking or capitals.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Row Rule",
+        "body": "A piece of work has one row. A ticket with an agent on it is the agent's row, never a second one.",
+        "section": "layout"
+      },
+      {
+        "name": "The Nothing Jumps Rule",
+        "body": "Rows are ordered by project, then agents by creation, then tickets by status, priority and number. A session's state never reorders them; a count or a button leads to the one that waits.",
+        "section": "layout"
+      },
+      {
+        "name": "The Always There Rule",
+        "body": "An action is visible where it lives. Hover may tint it, never reveal it.",
+        "section": "layout"
+      }
     ],
     "dos": [
-      "**Do** use the tokens (`text-success`, `text-info`, `text-warning`, `text-danger`, `bg-attention`) for every state; they hold 4.5:1 in both themes.",
-      "**Do** keep one Muddled Lime primary action per view; everything else outline or ghost.",
-      "**Do** separate surfaces with hairline borders and the three grey steps.",
-      "**Do** keep type at 12 / 14 / 16px and build hierarchy with weight and colour.",
-      "**Do** give every touch target 40px on coarse pointers and pay safe-area insets on every edge.",
-      "**Do** put state in an outline pill, status in a filled pill, a label in an outline pill with a dot."
+      "**Do** use the tokens of `index.css` for every colour, in both themes; a new text pair keeps 4.5:1, a dot or a focus ring 3:1.",
+      "**Do** keep one violet fill per pane.",
+      "**Do** write violet text with `link`, and violet fills with `primary`.",
+      "**Do** mark a ticket's status with the ring and a session's state with the dot.",
+      "**Do** show an open or current row with the `selection` fill.",
+      "**Do** keep a row's text on the shared left line, after the 14px mark column.",
+      "**Do** use `ring-focus` for keyboard focus; `ring-ring/50` is too faint in light, and a test refuses it.",
+      "**Do** keep the terminal `#08090a` in both themes."
     ],
     "donts": [
-      "**Don't** tint the neutrals towards mint or green; the greys stay achromatic.",
-      "**Don't** use colour as decoration: no rainbow columns, coloured project headers or tinted sections like a colourful kanban.",
-      "**Don't** add SaaS marketing gloss: gradients, glassmorphism, blurred backdrops as style, hero-sized type.",
-      "**Don't** use lime for a state, or a state colour for an action.",
-      "**Don't** put a coloured dot on anything that is not a session (or a label's Linear colour).",
-      "**Don't** reveal actions on hover; every control is visible where it lives.",
-      "**Don't** lift cards with shadows; shadows are for what floats."
+      "**Don't** use violet for a state, or a state's colour for an action.",
+      "**Don't** fill anything with amber but a blocked agent's dot, pill or count.",
+      "**Don't** mark selection with a coloured side bar or an accent tint.",
+      "**Don't** bring back the board: no status columns, no second place for the same ticket.",
+      "**Don't** reorder rows by state, or move what is being read.",
+      "**Don't** reveal an action on hover.",
+      "**Don't** put a shadow on a row or a pane; shadows are for fields, cards and what floats."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "7964a15c73099f79418b02fa19c1744e852534a8aea411dbbf7c66d9e7fe91c8"
   }
 }

@@ -8,15 +8,15 @@ export function isEditable(target: EventTarget | null): boolean {
 
 /**
  * Something else owns the keyboard: a modal sheet or dialog (its overlay is drawn only when modal —
- * the ticket inspector is not, and the board stays usable beside it), an open menu or select.
+ * a commit beside the graph is not, and the page stays usable), an open menu or select.
  */
 export function keyboardTaken(): boolean {
   return document.querySelector('[data-slot="dialog-overlay"], [data-slot="sheet-overlay"], [role="menu"], [role="listbox"]') !== null;
 }
 
 /**
- * Focuses the next (or previous) visible card on the board (`data-card-focus`, its open control), from the focused one or from the top.
- * Both layouts are in the DOM and CSS hides one, so only cards with a box count.
+ * Focuses the next (or previous) visible row of the work list (`data-card-focus`, its link), from the focused one or from the top.
+ * A phone keeps the list hidden under a terminal, so only rows with a box count.
  */
 export function moveCardFocus(step: 1 | -1): boolean {
   const cards = [...document.querySelectorAll<HTMLElement>("[data-card-focus]")].filter((el) => el.getClientRects().length > 0);

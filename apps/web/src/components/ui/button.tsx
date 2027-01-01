@@ -17,7 +17,7 @@ const buttonVariants = cva(
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
-        link: "text-primary underline-offset-4 hover:underline",
+        link: "text-link underline-offset-4 hover:underline",
       },
       // A finger gets 40px where a pointer gets 32-36 (`pointer-coarse`): the phone is a first-class
       // client, and its header rows still fit at 375px. xs stays compact, inside a card's header.

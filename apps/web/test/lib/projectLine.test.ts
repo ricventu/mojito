@@ -1,63 +1,32 @@
 import { describe, expect, it } from "vitest";
-import type { ProjectRow, TicketSummary } from "@mojito/shared";
-import { pickProject, projectLine } from "@/lib/projectLine";
+import { pickProject, railProjects } from "@/lib/projectLine";
+import type { WorkGroup } from "@/lib/workList";
 
-const project = (name: string): ProjectRow => ({ name, path: `/repos/${name}`, teamKey: "RIC" });
+const group = (project: string | null, count: number) => ({ project, count }) as WorkGroup;
 
-const ticket = (identifier: string, statusName: string, projectName: string | null): TicketSummary => ({
-  identifier,
-  title: `title ${identifier}`,
-  url: `https://linear.app/x/issue/${identifier}`,
-  statusName,
-  statusType: "started",
-  project: projectName,
-  labels: [],
-  assignedToMe: false,
-});
-
-describe("projectLine", () => {
-  it("splits projects by active tickets, Backlog not counted, in board order", () => {
-    const tickets = [ticket("RIC-1", "Todo", "Weflo"), ticket("RIC-2", "QA", "Alpha"), ticket("RIC-3", "Backlog", "CV")];
-    expect(projectLine([project("Weflo"), project("CV"), project("Alpha")], tickets, [])).toEqual({
-      open: [
-        { project: "Alpha", count: 1 },
-        { project: "Weflo", count: 1 },
-      ],
-      quiet: ["CV"],
-    });
+describe("railProjects", () => {
+  it("counts each project's rows, by name, without General", () => {
+    expect(railProjects([group("Weflo", 1), group("Alpha", 3), group(null, 2)], [])).toEqual([
+      { project: "Alpha", count: 3 },
+      { project: "Weflo", count: 1 },
+    ]);
   });
 
-  it("shows a picked project with nothing open, or no longer mapped, so it can be cleared", () => {
-    expect(projectLine([project("CV")], [], ["CV", "Gone"])).toEqual({
-      open: [
-        { project: "CV", count: 0 },
-        { project: "Gone", count: 0 },
-      ],
-      quiet: [],
-    });
-  });
+  it("leaves out a project with no row", () => expect(railProjects([group("CV", 0)], [])).toEqual([]));
 
-  it("puts every project on the line, uncounted, when the tickets never loaded: none can be said to have nothing open", () => {
-    expect(projectLine([project("Weflo"), project("CV")], null, ["Gone"])).toEqual({
-      open: [
-        { project: "CV", count: null },
-        { project: "Gone", count: null },
-        { project: "Weflo", count: null },
-      ],
-      quiet: [],
-    });
-  });
-
-  it("leaves out a project with tickets that is not mapped here: it has no card either", () => {
-    expect(projectLine([], [ticket("RIC-1", "Todo", "Gone")], [])).toEqual({ open: [], quiet: [] });
-    expect(projectLine([], [ticket("RIC-1", "Todo", "Gone")], ["Gone"])).toEqual({ open: [{ project: "Gone", count: 0 }], quiet: [] });
+  it("keeps a picked project with nothing open, or no longer mapped, so it can be cleared", () => {
+    expect(railProjects([group("Alpha", 2), group("CV", 0)], ["Gone", "CV"])).toEqual([
+      { project: "Alpha", count: 2 },
+      { project: "CV", count: 0 },
+      { project: "Gone", count: 0 },
+    ]);
   });
 });
 
 describe("pickProject", () => {
-  it("shows only that project, and the lit one clears", () => {
+  it("shows one project, and every project again on a second tap", () => {
     expect(pickProject([], "A")).toEqual(["A"]);
-    expect(pickProject(["A", "B"], "B")).toEqual(["B"]);
-    expect(pickProject(["B"], "B")).toEqual([]);
+    expect(pickProject(["A", "B"], "A")).toEqual(["A"]);
+    expect(pickProject(["A"], "A")).toEqual([]);
   });
 });

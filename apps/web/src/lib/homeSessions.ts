@@ -3,7 +3,7 @@ import { byProject, startedLabel, type BoardSession } from "@/lib/board";
 
 /**
  * Every live session, this instance's and each online peer's (with its `host`): Home's list and
- * the terminal's sidebar. A project's together, in board order with General last, in it each
+ * the work list. A project's together, by name with General last, in it each
  * machine's (this one first, then the peers as listed), then newest first: nothing that changes while a session lives, so no row moves when one changes state. The ended ones are `endedLoose`'s.
  */
 export function liveEverywhere(local: SessionMeta[], peers: PeerSnapshot[]): BoardSession[] {
@@ -57,7 +57,7 @@ export function sinceLabel(s: SessionMeta, now: number = Date.now()): string | n
   return s.state === "idle" ? at : `since ${at.replace("Yesterday", "yesterday")}`;
 }
 
-/** A ticket session's title: this board's, else the one its peer sent; "" when neither knows it. */
+/** A ticket session's title: this instance's, else the one its peer sent; "" when neither knows it. */
 export function ticketTitle(s: BoardSession, tickets: Pick<TicketSummary, "identifier" | "title">[], peers: PeerSnapshot[]): string {
   if (s.ticket === null) return "";
   return (
@@ -101,7 +101,7 @@ export function offlineLine(peers: PeerSnapshot[]): string | null {
 /**
  * The ended sessions, this instance's then each online peer's (with its `host`), newest first in
  * each; `sessionGroups` puts them under their project and machine. This instance's go without those
- * whose ticket has a card here: their Resume is in the ticket's sheet. A ticket with no card (closed,
+ * whose ticket has a row here: their Resume is on the ticket's page. A ticket with no row (closed,
  * or of a project not mapped) has no other place to be resumed from, and neither has a peer's: the
  * sheet resumes this instance's only. One live again is left out, whatever a late answer still says:
  * a session is never in both lists.

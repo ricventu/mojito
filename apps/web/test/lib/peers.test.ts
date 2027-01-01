@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { PeerSnapshot, PeersAnswer, SessionMeta } from "@mojito/shared";
 import {
   appTitle,
-  cardSession,
   freeLaunchHosts,
   freeLaunchProjects,
   launchHosts,
@@ -147,29 +146,6 @@ describe("peerSessionForTicket", () => {
   it("is null when no peer runs it", () => {
     expect(peerSessionForTicket([peer("mac", [], { sessions: [session("mj-x")] })], "RIC-7")).toBeNull();
     expect(peerSessionForTicket([], "RIC-7")).toBeNull();
-  });
-});
-
-describe("cardSession", () => {
-  const ticket = (id: string, state: SessionMeta["state"]) => session(id, { kind: "ticket", ticket: "RIC-7", state });
-  const local = ticket("mj-RIC-7", "running");
-  const ended = ticket("mj-RIC-7", "ended");
-  const remote = ticket("mj-RIC-7", "needs-input");
-  const mac = peer("mac", ["Web"], { sessions: [remote] });
-
-  it("prefers this instance's live session", () => {
-    expect(cardSession(local, [mac], "RIC-7")).toBe(local);
-    expect(cardSession(local, [], "RIC-7")).toBe(local);
-  });
-
-  it("shows a peer's live session over an ended one here", () => {
-    expect(cardSession(ended, [mac], "RIC-7")).toBe(remote);
-    expect(cardSession(null, [mac], "RIC-7")).toBe(remote);
-  });
-
-  it("falls back to the ended session here, else none", () => {
-    expect(cardSession(ended, [peer("mac", [])], "RIC-7")).toBe(ended);
-    expect(cardSession(null, [peer("mac", [])], "RIC-7")).toBeNull();
   });
 });
 

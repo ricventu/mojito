@@ -15,14 +15,27 @@ export function rememberBoardSearch(search: string, store: Storage | null = defa
   } catch {
     // Nothing remembered: the Board link falls back to "/".
   }
+  for (const listener of listeners) listener();
+}
+
+const listeners = new Set<() => void>();
+
+/** The remembered search, "" when there is none: what the work list is narrowed by beside a terminal. */
+export function boardSearch(store: Storage | null = defaultStore()): string {
+  try {
+    return store?.getItem(BOARD_SEARCH_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function subscribeBoardSearch(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 }
 
 /** Where the Board link goes: `/?<search>` when a search is remembered, else `/`. */
 export function boardHref(store: Storage | null = defaultStore()): string {
-  try {
-    const search = store?.getItem(BOARD_SEARCH_KEY);
-    return search ? `/?${search}` : "/";
-  } catch {
-    return "/";
-  }
+  const search = boardSearch(store);
+  return search ? `/?${search}` : "/";
 }

@@ -21,7 +21,7 @@ interface Props {
 
 /**
  * One node's schedules under a band naming it and its time zone, as the Services page's hosts:
- * sticky, uppercase, an offline peer its band alone, dimmed, and never asked. Without peers the
+ * sticky, an offline peer its band alone, dimmed, and never asked. Without peers the
  * zone sits under the header instead.
  */
 export function ScheduleHost({ host, band, online, onEdit, onMove }: Props) {
@@ -48,7 +48,7 @@ export function ScheduleHost({ host, band, online, onEdit, onMove }: Props) {
     body = (
       <>
         {list.error && <p className="px-4 pt-2 text-xs text-muted-foreground">{scheduleError(list.error, host)}</p>}
-        <ul className="divide-y px-2">
+        <ul className="divide-y px-4">
           {list.data.schedules.map((s) => (
             <ScheduleRow
               key={s.id}
@@ -70,7 +70,7 @@ export function ScheduleHost({ host, band, online, onEdit, onMove }: Props) {
       {band ? (
         <h2
           className={cn(
-            "sticky top-[var(--top-bar)] z-[5] flex h-9 items-center gap-2 border-y bg-muted px-4 text-xs font-semibold tracking-wide uppercase",
+            "sticky top-[var(--top-bar)] z-[5] flex h-10 items-center gap-2 mx-4 border-b bg-background text-sm font-semibold",
             !online && "text-muted-foreground",
           )}
         >

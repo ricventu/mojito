@@ -5,7 +5,7 @@ import { withLaunched } from "@/lib/launch";
 /**
  * A page of a peer's own client, logged in: its first-visit `?token=` handoff takes the token
  * this client already holds (every instance shares one), stores it and strips it from the url.
- * Only the sidebar band's ↗ uses it, in the same tab: a peer's sessions, git and docs open in
+ * Only the rail's machine menu uses it, in the same tab: a peer's sessions, git and docs open in
  * this client (`?host=`).
  */
 export function peerHref(peer: Pick<PeerSnapshot, "url">, path: string, token: string): string {
@@ -13,7 +13,7 @@ export function peerHref(peer: Pick<PeerSnapshot, "url">, path: string, token: s
 }
 
 /**
- * The tab title: this instance's name first, so a glance at the tab says whose board it is, and
+ * The tab title: this instance's name first, so a glance at the tab says whose Mojito it is, and
  * how many sessions wait on the human (every host's) before it — a background tab still says so.
  */
 export function appTitle(self: string | undefined, waiting = 0): string {
@@ -29,7 +29,7 @@ export interface WaitingSession {
 
 /**
  * Every session waiting on the human, this instance's and each online peer's, the one waiting
- * longest first: the board's pill counts them all and opens that one (a waiting agent on the
+ * longest first: the rail and the pill count them all and opens that one (a waiting agent on the
  * other machine is no less waiting).
  */
 export function waitingEverywhere(local: SessionMeta[], peers: PeerSnapshot[]): WaitingSession[] {
@@ -70,7 +70,7 @@ export interface LaunchHost {
 }
 
 /**
- * This instance first (the ticket is on its board, so its project is mapped here), then every
+ * This instance first (the ticket is on its list, so its project is mapped here), then every
  * online peer that maps the ticket's project — a peer with no checkout of it cannot run it.
  */
 export function launchHosts(ticket: Pick<TicketSummary, "project">, self: string, peers: PeerSnapshot[]): LaunchHost[] {
@@ -109,7 +109,7 @@ export function freeLaunchHosts(project: string | null, self: string, selfProjec
 
 /**
  * A ticket already running on another instance (a snapshot's `sessions` are the live ones). The ticket
- * sheet shows it instead of a Launch that would start a second agent on the same ticket.
+ * page shows it instead of a Launch that would start a second agent on the same ticket.
  */
 export function peerSessionForTicket(peers: PeerSnapshot[], ticket: string): { peer: PeerSnapshot; session: SessionMeta } | null {
   for (const peer of peers) {
@@ -117,16 +117,6 @@ export function peerSessionForTicket(peers: PeerSnapshot[], ticket: string): { p
     if (session) return { peer, session };
   }
   return null;
-}
-
-/**
- * The session a ticket card shows: a live one here, else a live one on a peer, else an ended one
- * here — the ticket sheet's order (a peer's ended ones are in Home's list only). The machine is not
- * on the card: the session's own row says it.
- */
-export function cardSession(local: SessionMeta | null, peers: PeerSnapshot[], ticket: string): SessionMeta | null {
-  if (local && local.state !== "ended") return local;
-  return peerSessionForTicket(peers, ticket)?.session ?? local;
 }
 
 /** A session launched or resumed on `peerName`, into the cached answer, until its `peers.updated` arrives (`withLaunched`). */

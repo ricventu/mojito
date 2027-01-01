@@ -151,7 +151,7 @@ interface Props {
   project?: string;
   /** Preselected host, a peer's name; omitted or null = the first that can run the pick (this one first). */
   host?: string | null;
-  /** Opened from a terminal: the new one replaces it in the history (Back stays "the board"), as the sidebar does. */
+  /** Opened from a terminal: the new one replaces it in the history (Back stays the list), as its rows do. */
   replace?: boolean;
   onClose: () => void;
 }

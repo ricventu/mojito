@@ -21,8 +21,8 @@ interface Props {
 }
 
 /**
- * One instance's load, containers and dev servers under a band naming it, as the sidebar's hosts: sticky,
- * uppercase, an offline peer its band alone, dimmed, and never asked.
+ * One instance's load, containers and dev servers under a band naming it: sticky,
+ * an offline peer its band alone, dimmed, and never asked.
  */
 export function DockerHost({ host, band, peerUrl, online }: Props) {
   const list = useDockerList(host, online);
@@ -33,7 +33,7 @@ export function DockerHost({ host, band, peerUrl, online }: Props) {
       {band && (
         <h2
           className={cn(
-            "sticky top-[var(--top-bar)] z-[5] flex h-9 items-center gap-2 border-y bg-muted px-4 text-xs font-semibold tracking-wide uppercase",
+            "sticky top-[var(--top-bar)] z-[5] flex h-10 items-center gap-2 mx-4 border-b bg-background text-sm font-semibold",
             !online && "text-muted-foreground",
           )}
         >

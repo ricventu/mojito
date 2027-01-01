@@ -3,10 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, FileDiff, Loader2, RotateCw, TriangleAlert } from "lucide-react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import type { GraphCommit } from "@mojito/shared";
-import { PagesMenu } from "@/components/PagesMenu";
-import { TopBar } from "@/components/TopBar";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { WaitingPill } from "@/components/WaitingPill";
 import { fetchRemote, useBackOr, useGitGraph } from "@/hooks/useGitGraph";
 import { useHost } from "@/hooks/useHost";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -47,15 +45,15 @@ function HostGate({ project }: { project: string }) {
   if (host.kind === "loading" || host.kind === "unknown") {
     return (
       <div className="flex min-h-dvh flex-col">
-        <TopBar phone={false}>
-          <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
-            <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
+        <PageHeader
+          title={
+            <>
               {project}
               <span className="font-normal text-muted-foreground"> · git</span>
-            </h1>
-            <PagesMenu actions className="sm:hidden" />
-          </div>
-        </TopBar>
+            </>
+          }
+          onBack={() => back(boardHref())}
+        />
         <main className="mx-auto flex w-full max-w-5xl min-w-0 flex-1 flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
           <Centered>
             {host.kind === "loading" ? (
@@ -153,29 +151,28 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
   return (
     <div className={cn("flex min-h-dvh flex-col", beside && "pr-(--commit-panel)")}>
       {/* Sticky, so Back and Reload stay in reach down a long log: the bar above pays the top inset. */}
-      <TopBar project={project} host={host} phone={false}>
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2 max-sm:pt-2">
-          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(boardHref())}>
-            <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
-          </Button>
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">
+      <PageHeader
+        project={project}
+        host={host}
+        onBack={() => back(boardHref())}
+        title={
+          <>
             {project}
             <span className="font-normal text-muted-foreground"> · git</span>
             {host !== null && <span className="font-normal text-muted-foreground"> on {host}</span>}
-          </h1>
-          {layout.hiddenLanes > 0 && (
-            <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">+{layout.hiddenLanes} lanes</span>
-          )}
-          <Button variant="ghost" size="icon-sm" className="shrink-0" aria-label="Reload" onClick={() => void reload()}>
-            <RotateCw
-              size={16}
-              className={cn((fetching || (graph.isFetching && !graph.isFetchingNextPage)) && "animate-spin")}
-            />
-          </Button>
-          {/* A phone has no bar above this row: what it would hold stands here. */}
-          <WaitingPill className="sm:hidden" />
-          <PagesMenu project={project} host={host} actions className="sm:hidden" />
-        </div>
+          </>
+        }
+        actions={
+          <>
+            {layout.hiddenLanes > 0 && (
+              <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">+{layout.hiddenLanes} lanes</span>
+            )}
+            <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground" aria-label="Reload" onClick={() => void reload()}>
+              <RotateCw className={cn((fetching || (graph.isFetching && !graph.isFetchingNextPage)) && "animate-spin")} />
+            </Button>
+          </>
+        }
+      >
         {fetchError && (
           <p className="mx-auto flex w-full max-w-5xl items-start gap-1.5 px-4 pb-2 text-xs text-muted-foreground">
             <TriangleAlert size={14} className="mt-px shrink-0 text-warning" aria-hidden />
@@ -190,7 +187,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
                 {summary?.branch == null && summary?.detail && <span className="wrap-anywhere">{summary.detail}</span>}
                 <BranchMenu
                   // Leading, it lines its text up with the line's start; after a message, it keeps its padding.
-                  className={summary?.branch == null && summary?.detail ? undefined : "-ml-2"}
+                  className={summary?.branch == null && summary?.detail ? undefined : "relative -left-2"}
                   label={summary?.branch ?? "Pick a branch"}
                   branches={branches}
                   current={current}
@@ -221,7 +218,7 @@ function GraphView({ host, project }: { host: string | null; project: string }) 
             )}
           </div>
         )}
-      </TopBar>
+      </PageHeader>
 
       <main className="flex min-w-0 flex-1 flex-col pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
         <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-1 flex-col">

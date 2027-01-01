@@ -51,7 +51,7 @@ box, the Mac) appear as one client, each session addressed by host and id.
 
 - Terminology: **ticket** (a Linear issue), **session** (a Claude Code or shell in tmux, `mj-…`),
   **peer** / **host** (another Mojito instance),
-  **command** (a saved prompt run as a session), **schedule**, **Home** (every session, then the tickets).
+  **command** (a saved prompt run as a session), **schedule**, **Home** (the work list: every session and open ticket, one row each, by project).
 - Session states: starting, running, idle, needs input, ended (with a reason: exited, other, gone,
   oom); on screen Starting, Working, Your turn, Needs you, Ended. Ticket statuses: Backlog, Todo, In Progress, In Review, Done.
 - Mojito never kills a session: claude is quit in its own terminal; only an ended row is forgotten.
@@ -66,6 +66,9 @@ box, the Mac) appear as one client, each session addressed by host and id.
 - Name: Mojito. The tab title names the instance (`<host> · Mojito`).
 - All copy is English: plain, short, factual, no marketing voice, no exclamation marks. The only
   Italian is the create-ticket agent's output on Linear.
+- The look is the category's standard, by the owner's choice ("the usual", 2027-01-01, over bolder proposals): a quiet
+  dark app and its light twin, grey rail, one violet accent, rail + list + detail. Craft bar: Linear, Superhuman.
+  No kanban board: the owner finds it useless.
 - The installed app's manifest `id`/`start_url`/`scope` stay `/`, and its icons stay where they are:
   changing either un-installs it.
 
@@ -93,5 +96,5 @@ box, the Mac) appear as one client, each session addressed by host and id.
 
 - Text and state colours keep at least 4.5:1 contrast in both light and dark themes.
 - Touch targets are 40 px tall on coarse pointers; every edge surface respects the safe-area insets.
-- Full keyboard use on the desk: a command palette, single-key shortcuts outside fields, card
+- Full keyboard use on the desk: a command palette, single-key shortcuts outside fields, row
   navigation, focus returned where it came from, a skip link. Every icon button has a label.

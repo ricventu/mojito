@@ -20,7 +20,7 @@ interface Props {
 const HINTS = [
   ["n", "new ticket"],
   ["s", "new session"],
-  ["j k", "cards"],
+  ["j k", "rows"],
   ["/", "search"],
   ["?", "all keys"],
 ] as const;
@@ -107,7 +107,7 @@ export function CommandPalette({ onClose, onPick }: Props) {
         <p className="flex flex-wrap gap-x-4 gap-y-1 border-t px-3 py-2 text-xs text-muted-foreground pointer-coarse:hidden">
           {HINTS.map(([keys, label]) => (
             <span key={keys}>
-              <kbd className="rounded border px-1 font-mono">{keys}</kbd> {label}
+              <kbd className="rounded border px-1">{keys}</kbd> {label}
             </span>
           ))}
         </p>

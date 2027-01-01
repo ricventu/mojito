@@ -14,7 +14,7 @@ export const canMarkDone = (status: string): boolean => status === "In Review";
 export type BoardSession = SessionMeta & { host?: string };
 
 /** A row's React key: ids are unique per instance only (`mj-<slug>-git` exists on every one). */
-export const looseKey = (s: BoardSession): string => `${s.host ?? ""}/${s.id}`;
+export const looseKey = (s: Pick<BoardSession, "id" | "host">): string => `${s.host ?? ""}/${s.id}`;
 
 /** A mapped project's tickets. */
 export interface BoardSection {
@@ -113,12 +113,6 @@ export function filterBoard(sections: BoardSection[], f: BoardFilters, sessions:
     .filter((s) => !narrowed || s.active.length + s.backlog.length > 0);
 }
 
-/** The wide view's status columns, in workflow order left to right (the list reads the other way: `LIST_ORDER`). */
-export const DESK_ORDER = ["Todo", "In Progress", "In Review"] as const;
-
-/** The narrow list's order: what is closest to done first, then the queue. */
-export const LIST_ORDER = [...STATUS_ORDER, "Other"];
-
 export interface SessionGroup<T extends SessionMeta = SessionMeta> {
   /** `null` is General: a session with no project. */
   project: string | null;
@@ -136,14 +130,14 @@ export function byProject<T extends SessionMeta>(sessions: T[]): SessionGroup<T>
     .filter((g) => g.sessions.length > 0);
 }
 
-/** How many rows a capped group (`CAPPED_COLUMNS`, a project's ended sessions) shows before "Show N more". */
+/** How many rows a capped group (`CAPPED_STATUSES`, a project's ended sessions) shows before "Show N more". */
 export const TODO_CAP = 5;
 
 /**
- * The columns whose project groups are capped: Todo (the queue) and In Review (the
- * human's, where one project's fourteen cards pushed every other group off the screen).
+ * The statuses capped in a project: Todo (the queue) and In Review (the
+ * human's, where one project's fourteen pushed every other group off the screen).
  */
-export const CAPPED_COLUMNS: ReadonlySet<string> = new Set(["Todo", "In Review"]);
+export const CAPPED_STATUSES: ReadonlySet<string> = new Set(["Todo", "In Review"]);
 
 /**
  * Whether groups are capped: on a plain board only — a search, priority, label or `live` filter must

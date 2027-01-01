@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { useLocation } from "react-router";
-import { TopBar } from "@/components/TopBar";
+import { PageHeader } from "@/components/PageHeader";
+import { useBackOr } from "@/hooks/useGitGraph";
+import { boardHref } from "@/lib/boardReturn";
 import { useProjects } from "@/hooks/useProjects";
 import { useSettings } from "@/hooks/useSettings";
 import { AwsLoginCard } from "./AwsLoginCard";
@@ -53,12 +55,12 @@ function useScrollToSection() {
 /** `/settings`: projects, quick prompts, touch keys, commands, the AWS and DigitalOcean logins, favourite filters, per-status launch defaults, prompts, sessions and theme. Full-bleed, so it pays the safe-area insets below the bar itself. */
 export function SettingsPage() {
   useScrollToSection();
+  const back = useBackOr();
   return (
     <div className="min-h-dvh">
-      <TopBar current="settings" />
+      <PageHeader current="settings" title="Settings" onBack={() => back(boardHref())} />
       <main className="pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
         <div className="@container mx-auto flex max-w-5xl flex-col gap-4 px-4 py-4">
-          <h1 className="text-base font-semibold">Settings</h1>
           {/* From `@4xl` an index of the cards sits beside them, sticky; a phone just scrolls. */}
           <div className="flex flex-col gap-4 @4xl:grid @4xl:grid-cols-[11rem_minmax(0,1fr)] @4xl:gap-8">
             <nav aria-label="Settings sections" className="hidden @4xl:block">

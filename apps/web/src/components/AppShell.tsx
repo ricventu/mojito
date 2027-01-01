@@ -1,25 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Outlet, useMatch, useNavigate } from "react-router";
+import { Outlet, useLocation, useNavigate } from "react-router";
 import { CommandPalette } from "@/components/CommandPalette";
+import { Rail } from "@/components/Rail";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
 import { NewSessionSheet } from "@/components/sheets/NewSessionSheet";
 import { NewTicketSheet } from "@/components/sheets/NewTicketSheet";
 import { usePeers } from "@/hooks/usePeers";
 import { keyboardTaken, moveCardFocus, useShortcuts } from "@/hooks/useShortcuts";
 import { useWaiting } from "@/hooks/useWaiting";
-import { boardHref } from "@/lib/boardReturn";
+import { pageOf } from "@/lib/pages";
 import type { PaletteItem } from "@/lib/palette";
 import { appTitle, newlyWaiting, waitingKey, type WaitingSession } from "@/lib/peers";
 import { sessionName } from "@/lib/sidebar";
+import { ticketHref } from "@/lib/ticketHref";
 
 interface Shell {
   /** Opens the New ticket sheet, with `project` preselected when this instance maps it. */
   newTicket(project?: string | null): void;
   /** Opens the New session sheet, with `project` (and `host`, a peer's name) preselected. */
   newSession(project?: string | null, host?: string | null): void;
-  /** A ticket the palette asked the board to open; the board takes it (`takeTicket`) once its tickets are in. */
-  pendingTicket: string | null;
-  takeTicket(): void;
 }
 
 const ShellContext = createContext<Shell | null>(null);
@@ -35,12 +34,6 @@ export const useNewTicket = (): Shell["newTicket"] => useShell().newTicket;
 
 /** Opens the New session sheet: every page shares one. */
 export const useNewSession = (): Shell["newSession"] => useShell().newSession;
-
-/** The ticket the palette asked the board to open, and how the board says it took it. */
-export const usePendingTicket = (): Pick<Shell, "pendingTicket" | "takeTicket"> => {
-  const { pendingTicket, takeTicket } = useShell();
-  return { pendingTicket, takeTicket };
-};
 
 /** What a screen reader hears when a session starts waiting: its ticket or name, and where. */
 const waitingPhrase = ({ session, host }: WaitingSession): string =>
@@ -67,8 +60,8 @@ function WaitingAnnouncer({ waiting }: { waiting: WaitingSession[] }) {
 }
 
 /**
- * What every page shares: the New ticket and New session sheets, the palette and the keyboard, the
- * tab's title and the announcer. It draws nothing of its own around the page.
+ * What every page shares: the desktop's rail, the New ticket and New session sheets, the palette and the
+ * keyboard, the tab's title and the announcer.
  */
 export function AppShell() {
   // `{ project }` preselects one; `{}` opens it with none.
@@ -85,9 +78,10 @@ export function AppShell() {
     document.title = appTitle(self, waiting.length);
   }, [self, waiting.length]);
   const [shortcuts, setShortcuts] = useState(false);
-  const [pendingTicket, setPendingTicket] = useState<string | null>(null);
-  const takeTicket = useCallback(() => setPendingTicket(null), []);
-  const terminal = useMatch("/session/:id");
+  const { pathname } = useLocation();
+  const page = pageOf(pathname);
+  // Beside the list one detail takes another's place: Back is where one came from.
+  const beside = page === "home" && pathname !== "/";
 
   const navigate = useNavigate();
   const [palette, setPalette] = useState(false);
@@ -113,24 +107,20 @@ export function AppShell() {
       return true;
     },
   });
-  const board = useMatch("/");
+  const open = (href: string) => navigate(href, { replace: beside && pageOf(href) === "home" && href !== "/" });
   const pick = (item: PaletteItem) => {
     setPalette(false);
     const { action } = item;
-    if (action.kind === "go") navigate(action.href);
+    if (action.kind === "go") open(action.href);
     else if (action.kind === "new-ticket") newTicket();
     else if (action.kind === "new-session") newSession();
     else if (action.kind === "shortcuts") setShortcuts(true);
-    else {
-      // The ticket sheet is the board's: go there (with its last filters) and let it open it.
-      setPendingTicket(action.identifier);
-      if (!board) navigate(boardHref());
-    }
+    else open(ticketHref(action.identifier));
   };
 
   return (
-    <ShellContext.Provider value={{ newTicket, newSession, pendingTicket, takeTicket }}>
-      {/* The first stop for Tab: past the bar, to the page's own content. */}
+    <ShellContext.Provider value={{ newTicket, newSession }}>
+      {/* The first stop for Tab: past the rail, to the page's own content. */}
       <a
         href="#main"
         onClick={(e) => {
@@ -143,7 +133,10 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <Outlet />
+      <Rail current={page} onPalette={() => setPalette(true)} onShortcuts={() => setShortcuts(true)} />
+      <div className="lg:pl-[var(--rail-width)]">
+        <Outlet />
+      </div>
       <WaitingAnnouncer waiting={waiting} />
       {palette && <CommandPalette onClose={() => setPalette(false)} onPick={pick} />}
       {shortcuts && <ShortcutsDialog onClose={() => setShortcuts(false)} />}
@@ -152,7 +145,7 @@ export function AppShell() {
         <NewSessionSheet
           project={sessionSheet.project}
           host={sessionSheet.host}
-          replace={terminal !== null}
+          replace={beside}
           onClose={() => setSessionSheet(null)}
         />
       )}

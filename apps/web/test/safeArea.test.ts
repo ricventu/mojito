@@ -47,25 +47,32 @@ describe("safe-area tokens", () => {
 
 describe("surfaces that touch an edge pay for it", () => {
   it.each([
-    // The bar every page starts with (the terminal from `lg`); the pages pay the other edges themselves.
-    ["src/components/TopBar.tsx", "var(--sat)"],
-    ["src/components/TopBar.tsx", "var(--sar)"],
-    ["src/components/TopBar.tsx", "var(--sal)"],
-    // On a phone every toast comes from the top (RIC-686): under the top bar (or the status bar) and the terminal's
+    // The row a page starts with; the pages pay the other edges themselves.
+    ["src/components/PageHeader.tsx", "var(--sat)"],
+    ["src/components/PageHeader.tsx", "var(--sar)"],
+    ["src/components/PageHeader.tsx", "var(--sal)"],
+    ["src/components/Rail.tsx", "var(--sat)"],
+    ["src/components/Rail.tsx", "var(--sal)"],
+    ["src/components/Rail.tsx", "var(--sab)"],
+    // On a phone every toast comes from the top (RIC-686): under the page's header (or the status bar) and the terminal's
     // header, following the band the iOS keyboard leaves visible. The terminal publishes both.
     ["src/App.tsx", "calc(var(--band-top, 0px) + var(--top-bar, var(--sat)) + var(--terminal-header, 0px) + 0.75rem)"],
     ["src/App.tsx", 'position={toastsAtTop ? "top-center" : "bottom-right"}'],
     ["src/components/terminal/TerminalPage.tsx", '"--band-top"'],
     ["src/components/terminal/TerminalPage.tsx", "ref={publishTerminalHeader}"],
-    ["src/components/home/PhoneActions.tsx", "var(--sab)"],
-    ["src/components/home/Home.tsx", "var(--sab)"],
-    ["src/components/home/Home.tsx", "var(--sar)"],
-    ["src/components/home/Home.tsx", "var(--sal)"],
-    ["src/components/terminal/TerminalPage.tsx", "pt-[var(--top-bar,var(--sat))]"],
+    ["src/components/workspace/Workspace.tsx", "var(--sab)"],
+    ["src/components/workspace/ListHeader.tsx", "var(--sat)"],
+    ["src/components/workspace/ListHeader.tsx", "var(--sar)"],
+    ["src/components/workspace/ListHeader.tsx", "var(--sal)"],
+    ["src/components/workspace/WorkList.tsx", "var(--sar)"],
+    ["src/components/workspace/WorkList.tsx", "var(--sal)"],
+    ["src/components/workspace/TicketPage.tsx", "var(--sat)"],
+    ["src/components/workspace/TicketPage.tsx", "var(--sar)"],
+    ["src/components/workspace/TicketPage.tsx", "var(--sab)"],
+    ["src/components/workspace/TicketPage.tsx", "var(--sal)"],
+    ["src/components/terminal/TerminalPage.tsx", "pt-[var(--sat)]"],
     ["src/components/terminal/AccessoryBar.tsx", "var(--sab)"],
     ["src/components/settings/SettingsPage.tsx", "var(--sab)"],
-    ["src/components/sidebar/SessionSidebar.tsx", "var(--sal)"],
-    ["src/components/sidebar/SessionSidebar.tsx", "var(--sab)"],
     ["src/components/git/GitGraphPage.tsx", "var(--sab)"],
     ["src/components/git/CommitSheet.tsx", "var(--sar)"],
     ["src/components/git/CommitSheet.tsx", "var(--sal)"],
@@ -88,40 +95,30 @@ describe("surfaces that touch an edge pay for it", () => {
   });
 
   it.each([
-    "src/components/home/Home.tsx",
     "src/components/settings/SettingsPage.tsx",
     "src/components/docker/DockerPage.tsx",
     "src/components/schedules/SchedulesPage.tsx",
     "src/components/git/GitGraphPage.tsx",
     "src/components/docs/DocsPage.tsx",
-  ])("%s leaves the status bar to the top bar", (file) => {
-    expect(code(file)).toContain("<TopBar");
+  ])("%s leaves the status bar to its header", (file) => {
+    expect(code(file)).toContain("<PageHeader");
     expect(code(file)).not.toContain("var(--sat)");
   });
 
-  // The terminal's docked sidebar is a fixed column: it touches the left and bottom edges
-  // itself, and the terminal starts after it (`--dock-width`).
-  const docked = code("src/components/sidebar/SessionSidebar.tsx").match(/data-sidebar-docked[^>]*className="([^"]*)"/)?.[1];
-  it.each(["var(--sal)", "var(--sab)"])("the docked sidebar spends %s", (token) => {
-    expect(docked).toContain(`[${token}]`);
-  });
-
-  it("the docked sidebar starts under the top bar, which pays the status bar", () => {
-    expect(docked).toContain("top-[var(--top-bar)]");
-    expect(docked).not.toContain("--sat");
-  });
-
-  it("the terminal starts after the docked sidebar, and only Home knows it too", () => {
+  // The rail and the work list are fixed columns on a desktop; what is open starts after both (`--dock-width`).
+  it("the terminal and a ticket start after the docked columns, and no other page knows them", () => {
     expect(code("src/components/terminal/TerminalPage.tsx")).toContain("[var(--dock-width)]");
+    expect(code("src/components/workspace/styles.ts")).toContain("[var(--dock-width)]");
     for (const page of ["git/GitGraphPage", "docs/DocsPage", "settings/SettingsPage", "docker/DockerPage", "schedules/SchedulesPage"]) {
       expect(code(`src/components/${page}.tsx`), page).not.toContain("--dock-width");
     }
   });
 
-  it("Home starts after its sessions column, which is docked from the desktop's width only", () => {
-    expect(code("src/components/home/Home.tsx")).toContain("lg:pl-[calc(var(--dock-width)+");
-    expect(docked).toMatch(/lg:fixed lg:top-\[var\(--top-bar\)\]/);
-    expect(read("src/index.css")).toMatch(/@media \(min-width: 1024px\) \{\s*:root:has\(\[data-sidebar-docked\]\)/);
+  it("the list is docked from the desktop's width only, and gives way to the iOS keyboard", () => {
+    const css = read("src/index.css");
+    expect(code("src/components/workspace/Workspace.tsx")).toContain("data-list-docked={wide && !listHidden");
+    expect(css).toContain(":root:has([data-list-docked])");
+    expect(css).toContain("[data-keyboard-up]");
   });
 
   // The "terminated" panel mounts no accessory bar, so on a touch screen nothing else

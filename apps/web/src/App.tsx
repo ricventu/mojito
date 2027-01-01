@@ -8,7 +8,7 @@ import { ApiError } from "@/lib/api";
 import { router } from "@/routes";
 
 /**
- * Where the toasts at the top start: under the top bar, or the status bar where there is none, and the
+ * Where the toasts at the top start: under the page's header, or the status bar where there is none, and the
  * terminal's header, inside the band the iOS keyboard leaves visible (`--band-top`, TerminalPage).
  */
 const TOAST_OFFSET = {

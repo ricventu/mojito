@@ -7,7 +7,7 @@ const look = (state: SessionState, kind: SessionKind = "claude") => stateLook({ 
 
 describe("stateLook", () => {
   it.each([
-    ["running", "Working", "text-success", "bg-success"],
+    ["running", "Working", "text-success", "bg-success-dot ring-2 ring-success-dot/30"],
     ["idle", "Your turn", "text-foreground", "bg-foreground"],
     ["needs-input", "Needs you", "text-attention-foreground", "bg-attention"],
     ["starting", "Starting", "text-info", "bg-info"],

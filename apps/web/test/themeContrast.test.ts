@@ -51,13 +51,13 @@ function contrast(a: Rgb, b: Rgb): number {
 const light = tokens(/:root \{([\s\S]*?)\n\}/);
 const dark = { ...light, ...tokens(/\n\.dark \{([\s\S]*?)\n\}/) };
 
-const TEXT = ["foreground", "muted-foreground", "primary", "success", "info", "warning", "danger", "destructive"];
-const GROUNDS = ["background", "card", "popover", "muted", "selection"];
+const TEXT = ["foreground", "muted-foreground", "link", "success", "info", "warning", "danger", "destructive"];
+const GROUNDS = ["background", "card", "popover", "muted", "selection", "rail"];
 
 describe.each([
   // `pill` is the status pill's tint (StatusBadge), `ring` the focus ring's strength (`--focus`).
   { name: "light", t: light, pill: 0.15, ring: 1 },
-  { name: "dark", t: dark, pill: 0.25, ring: 0.5 },
+  { name: "dark", t: dark, pill: 0.25, ring: 0.6 },
 ])("the $name theme", ({ t, pill, ring }) => {
   it("keeps text at 4.5:1 on every ground", () => {
     const low = GROUNDS.flatMap((g) => TEXT.map((f) => ({ pair: `${f} on ${g}`, ratio: contrast(t[f]!, t[g]!) }))).filter((p) => !(p.ratio >= 4.5));
@@ -78,6 +78,16 @@ describe.each([
 
   it("keeps the focus ring at 3:1", () => {
     for (const g of ["background", "card"]) expect(contrast(mix(t.ring!, t[g]!, ring), t[g]!), g).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("the working dot", () => {
+  it("stands out at 3:1 in both themes", () => {
+    for (const g of ["background", "selection"]) {
+      expect(contrast(light["success-dot"]!, light[g]!), `light ${g}`).toBeGreaterThanOrEqual(3);
+      // The dark one is the text green itself.
+      expect(contrast(dark.success!, dark[g]!), `dark ${g}`).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

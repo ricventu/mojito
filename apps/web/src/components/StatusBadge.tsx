@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 const NEUTRAL = "bg-secondary text-secondary-foreground hover:bg-secondary/80 dark:bg-secondary dark:hover:bg-secondary/80";
 
 /**
- * Filled tints, so a status never reads as a label (outline) or as a session state (outline, or
+ * Filled tints, so a status never reads as a label (a name after a dot) or as a session state (a dot, or
  * amber/red when it calls for attention). Violet and blue (the `review`/`progress` tokens of
  * `index.css`) because emerald, sky, amber and red mean a session's state. Literal class names:
  * Tailwind only generates what it finds in the source.

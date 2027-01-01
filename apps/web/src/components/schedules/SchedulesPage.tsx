@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Loader2, Plus, RotateCw } from "lucide-react";
 import type { ScheduleView } from "@mojito/shared";
-import { TopBar } from "@/components/TopBar";
+import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { useBackOr } from "@/hooks/useGitGraph";
 import { usePeers } from "@/hooks/usePeers";
@@ -46,27 +46,21 @@ export function SchedulesPage() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <TopBar current="schedules">
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2">
-          <Button variant="ghost" size="sm" className="shrink-0" onClick={() => back(boardHref())}>
-            <ArrowLeft size={16} /> <span className="max-[480px]:sr-only">Back</span>
-          </Button>
-          <h1 className="min-w-0 flex-1 truncate text-base font-semibold">Schedules</h1>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="shrink-0"
-            aria-label="Reload"
-            disabled={reloading}
-            onClick={() => void reload()}
-          >
-            <RotateCw size={16} className={cn(reloading && "animate-spin")} />
-          </Button>
-          <Button variant="outline" size="sm" className="shrink-0" aria-label="New schedule" onClick={() => setOpen({ kind: "new" })}>
-            <Plus size={16} /> <span className="max-[480px]:sr-only">New schedule</span>
-          </Button>
-        </div>
-      </TopBar>
+      <PageHeader
+        current="schedules"
+        title="Schedules"
+        onBack={() => back(boardHref())}
+        actions={
+          <>
+            <Button variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground" aria-label="Reload" disabled={reloading} onClick={() => void reload()}>
+              <RotateCw className={cn(reloading && "animate-spin")} />
+            </Button>
+            <Button size="sm" className="shrink-0" aria-label="New schedule" onClick={() => setOpen({ kind: "new" })}>
+              <Plus /> <span className="max-sm:sr-only">New schedule</span>
+            </Button>
+          </>
+        }
+      />
       <main className="flex-1 pr-[var(--sar)] pb-[var(--sab)] pl-[var(--sal)]">
         <div className="mx-auto w-full max-w-5xl min-w-0">
           {!peers ? (

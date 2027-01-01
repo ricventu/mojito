@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Inter, served with the app: the Latin faces only, one variable file each. */
+@import "./fonts.css";
 /* `prose` for the docs viewer's rendered markdown. */
 @plugin "@tailwindcss/typography";
 /* Layered, so the utilities that place the terminal (TerminalView) win over it: an unlayered
@@ -14,51 +16,58 @@
   --sar: env(safe-area-inset-right, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
-  /* What a docked column of sessions (the terminal's sidebar, Home's) takes of the left edge: modals centre on the rest. */
-  --dock-width: 0px;
+  /*
+   * The desktop's two fixed columns: the rail on every page, the work list in the workspace. `--dock-width`
+   * is what they take of the left edge, where the detail starts; modals centre on the rest.
+   */
+  --rail-width: 0px;
+  --list-width: 0px;
+  --dock-width: var(--rail-width);
   /* The git page's commit panel from `xl`: half the window, at most 48rem. */
   --commit-panel: min(48rem, 50vw);
 
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   /*
-   * Neutral greys (shadcn's) and lime as the one accent (chosen 2026-12-02, after a mint-tinted
-   * trial read as too green): the primary action, focus, a selected row, an active favourite, a
-   * switch. Lime is never a state: emerald, sky, amber and red stay a session's, violet and blue a
-   * ticket's status. Light mode deepens the lime to read on white.
-   *
-   * Light is composed like dark, a grey page with lighter panels on it: all white, a card, a menu
-   * and the page were one surface told apart by hairlines. `theme.ts` names the page's grey too.
+   * Cool greys a step apart and violet as the one accent (chosen 2027-01-01, "the usual"): the primary
+   * action, focus, a link, a switch. Violet is never a state: emerald, sky, amber
+   * and red are a session's. `primary` is a fill under white text; text wears `link`, which keeps 4.5:1 on
+   * every ground. `theme.ts` names the page's grey too.
    */
   color-scheme: light;
-  --background: oklch(0.975 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.988 0.001 286.4);
+  --foreground: oklch(0.227 0.008 274.6);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.227 0.008 274.6);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.495 0.143 135);
-  --primary-foreground: oklch(0.99 0.01 130);
-  --secondary: oklch(0.94 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.94 0 0);
+  --popover-foreground: oklch(0.227 0.008 274.6);
+  --primary: oklch(0.512 0.19 279.4);
+  --primary-foreground: oklch(1 0 0);
+  --link: oklch(0.48 0.186 278.9);
+  /* The rail, a shade under the page. */
+  --rail: oklch(0.968 0.003 286.3);
+  --secondary: oklch(0.956 0.004 286.3);
+  --secondary-foreground: oklch(0.227 0.008 274.6);
+  --muted: oklch(0.956 0.004 286.3);
   /* Darker than shadcn's 0.556: secondary text sits on `muted` bands too, and keeps 4.5:1 there. */
-  --muted-foreground: oklch(0.49 0 0);
-  --accent: oklch(0.94 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --muted-foreground: oklch(0.488 0.016 281.2);
+  --accent: oklch(0.956 0.004 286.3);
+  --accent-foreground: oklch(0.227 0.008 274.6);
   --destructive: oklch(0.52 0.215 27.4);
-  --border: oklch(0.89 0 0);
-  --input: oklch(0.84 0 0);
-  --ring: oklch(0.6 0.16 132);
-  /* The keyboard's focus ring. Solid here: at half strength no green reaches 3:1 on a light page. */
+  --border: oklch(0.92 0.007 286.3);
+  --input: oklch(0.87 0.009 286.3);
+  --ring: oklch(0.56 0.19 279.4);
+  /* The keyboard's focus ring. Solid here: at part strength none reaches 3:1 on a light page. */
   --focus: var(--ring);
-  /* A selected row (the rail's filtered project): a lime wash, opaque, so what lies over it can match. */
-  --selection: oklch(0.93 0.05 135);
+  /* The row that is open, and the page one is on. */
+  --selection: oklch(0.935 0.007 286.3);
 
   /*
    * A session's state (and a diff's lines): text tones that keep 4.5:1 on the card and on their own
    * 10-15% tint, in both themes. `attention` is the one fill: the waiting dot, border and pill.
    */
   --success: oklch(0.48 0.112 165.612);
+  /* A dot is no text: 3:1 is enough, and the text green read as black beside "Your turn". */
+  --success-dot: oklch(0.58 0.155 155);
   --info: oklch(0.48 0.128 242.749);
   --warning: oklch(0.51 0.145 48.998);
   --danger: oklch(0.49 0.2 27.518);
@@ -66,7 +75,7 @@
   --attention-foreground: oklch(0.279 0.077 45.635);
 
   /*
-   * A ticket's Linear status, the filled pill (`StatusBadge`): violet In Review, blue In
+   * A ticket's Linear status, a ring in the list (`StatusGlyph`), a filled pill on its page (`StatusBadge`): violet In Review, blue In
    * Progress, both hues no session state uses. `-fill` is the tint (15% here, 25% dark), the
    * plain token its text, 4.5:1 on that tint.
    */
@@ -86,38 +95,67 @@
   --graph-7: oklch(0.6 0.15 115);
 }
 
-/* Home's sessions column is in the page at every width, docked from the desktop's only. */
+/* Icons alone on the rail until there is room for the names beside a terminal worth the width. */
 @media (min-width: 1024px) {
-  :root:has([data-sidebar-docked]) {
-    --dock-width: 18rem;
+  :root {
+    --rail-width: 3.5rem;
+    --list-width: 21rem;
   }
+  :root:has([data-list-docked]) {
+    --dock-width: calc(var(--rail-width) + var(--list-width));
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --rail-width: 13.5rem;
+    --list-width: 22rem;
+  }
+}
+@media (min-width: 1440px) {
+  :root {
+    --list-width: 25rem;
+  }
+}
+/* A desk reads denser than a phone held at arm's length. */
+@media (min-width: 1024px) and (pointer: fine) {
+  :root {
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: calc(1.25 / 0.8125);
+  }
+}
+/* The iOS keyboard leaves the terminal little enough: it covers both columns meanwhile. */
+:root:has([data-keyboard-up]) {
+  --dock-width: 0px;
 }
 
 .dark {
   /* The browser's own parts too: scrollbars, the time field's clock (black on black without it). */
   color-scheme: dark;
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.85 0.16 125);
-  --primary-foreground: oklch(0.22 0.05 135);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: oklch(0.177 0.004 264.5);
+  --foreground: oklch(0.935 0.004 286.3);
+  --card: oklch(0.209 0.006 271.1);
+  --card-foreground: oklch(0.935 0.004 286.3);
+  --popover: oklch(0.227 0.008 274.6);
+  --popover-foreground: oklch(0.935 0.004 286.3);
+  --primary: oklch(0.563 0.177 280.6);
+  --primary-foreground: oklch(1 0 0);
+  --link: oklch(0.758 0.112 285.1);
+  --rail: oklch(0.157 0.004 264.5);
+  --secondary: oklch(0.257 0.009 276.7);
+  --secondary-foreground: oklch(0.935 0.004 286.3);
+  --muted: oklch(0.257 0.009 276.7);
+  --muted-foreground: oklch(0.721 0.013 281);
+  --accent: oklch(0.257 0.009 276.7);
+  --accent-foreground: oklch(0.935 0.004 286.3);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
+  --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.78 0.14 125);
-  --focus: color-mix(in oklab, var(--ring) 50%, transparent);
-  --selection: oklch(0.28 0.03 135);
+  --ring: oklch(0.72 0.14 283);
+  --focus: color-mix(in oklab, var(--ring) 60%, transparent);
+  --selection: oklch(0.274 0.011 278.1);
 
   --success: oklch(0.765 0.177 163.223);
+  --success-dot: var(--success);
   --info: oklch(0.746 0.16 232.661);
   --warning: oklch(0.879 0.169 91.605);
   --danger: oklch(0.704 0.191 22.216);
@@ -141,6 +179,7 @@
 }
 
 @theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -153,6 +192,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-link: var(--link);
+  --color-rail: var(--rail);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -166,6 +207,7 @@
   --color-focus: var(--focus);
   --color-selection: var(--selection);
   --color-success: var(--success);
+  --color-success-dot: var(--success-dot);
   --color-info: var(--info);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -181,10 +223,15 @@
   * {
     @apply border-border outline-focus;
   }
+  html {
+    caret-color: var(--link);
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 40%, transparent) transparent;
+  }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss03";
   }
-  /* Marked text wears the accent, not the browser's blue (inputs mark theirs in full lime). */
+  /* Marked text wears the accent, not the browser's blue. */
   ::selection {
     background-color: color-mix(in oklab, var(--primary) 35%, transparent);
   }
@@ -215,5 +262,42 @@
     --tw-exit-translate-y: 0;
     --tw-exit-scale: 1;
     --tw-exit-rotate: 0;
+  }
+}
+
+/*
+ * On a phone a row's terminal slides over the list, and Home slides it away (`lib/slide.ts`): the list is
+ * still there underneath. Elsewhere, and with reduced motion, the change is at once. The browser's own
+ * transition, so one without it just changes page.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+@media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+  :root[data-slide="in"]::view-transition-new(root) {
+    animation: slide-in 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :root[data-slide="in"]::view-transition-old(root) {
+    animation: recede 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :root[data-slide="out"]::view-transition-old(root) {
+    z-index: 1;
+    animation: slide-in 220ms cubic-bezier(0.22, 1, 0.36, 1) reverse;
+  }
+  :root[data-slide="out"]::view-transition-new(root) {
+    animation: recede 220ms cubic-bezier(0.22, 1, 0.36, 1) reverse;
+  }
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes recede {
+  to {
+    transform: translateX(-24%);
+    filter: brightness(0.6);
   }
 }
